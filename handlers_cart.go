@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"sort"
@@ -316,28 +317,61 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 	for _, line := range lines {
 		out := line.Plan.Output
 		left := virtualLeft[virtualUnitID(line.ID)]
-		if left <= 0 {
-			continue
-		}
 		tagJSON, _ := json.Marshal(out.Tags)
-		if _, err := q.CreateInventoryUnit(r.Context(), database.CreateInventoryUnitParams{
-			ID:        uuid.NewString(),
-			OwnerID:   u.ID,
-			Kind:      "crafted",
-			FormKind:  "item",
-			FormName:  out.FormName,
-			ItemID:    nullString(strPtrOrNil(out.ItemID)),
-			Name:      out.Name,
-			Rarity:    out.Rarity,
-			Trait:     nullString(strPtrOrNil(out.Trait)),
-			TraitQty:  int64(out.TraitQty),
-			Tier:      int64(out.Tier),
-			Magic:     boolInt(out.Magic),
-			Tags:      string(tagJSON),
-			Quantity:  int64(left),
-			Note:      nullString(nil),
-			CreatedAt: now(),
-			UpdatedAt: now(),
+
+		// Only leftovers become an inventory stack; an output consumed by a
+		// later cart line still gets a log row, just without a unit link.
+		var unitID sql.NullString
+		if left > 0 {
+			created, err := q.CreateInventoryUnit(r.Context(), database.CreateInventoryUnitParams{
+				ID:        uuid.NewString(),
+				OwnerID:   u.ID,
+				Kind:      "crafted",
+				FormKind:  "item",
+				FormName:  out.FormName,
+				ItemID:    nullString(strPtrOrNil(out.ItemID)),
+				Name:      out.Name,
+				Rarity:    out.Rarity,
+				Trait:     nullString(strPtrOrNil(out.Trait)),
+				TraitQty:  int64(out.TraitQty),
+				Tier:      int64(out.Tier),
+				Magic:     boolInt(out.Magic),
+				Tags:      string(tagJSON),
+				Quantity:  int64(left),
+				Note:      nullString(nil),
+				CreatedAt: now(),
+				UpdatedAt: now(),
+			})
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			unitID = sql.NullString{String: created.ID, Valid: true}
+		}
+
+		var recipeJSON sql.NullString
+		if line.Item != nil && line.Item.Recipe != nil {
+			if raw, err := json.Marshal(line.Item.Recipe); err == nil {
+				recipeJSON = sql.NullString{String: string(raw), Valid: true}
+			}
+		}
+		ingredientJSON, _ := json.Marshal(ingredientsFromPlan(line.Plan.Consumed))
+		if _, err := q.CreateCraftLog(r.Context(), database.CreateCraftLogParams{
+			ID:              uuid.NewString(),
+			OwnerID:         u.ID,
+			InventoryUnitID: unitID,
+			ItemID:          nullString(strPtrOrNil(out.ItemID)),
+			Name:            out.Name,
+			Quantity:        int64(out.Quantity),
+			Rarity:          out.Rarity,
+			Trait:           nullString(strPtrOrNil(out.Trait)),
+			TraitQty:        int64(out.TraitQty),
+			Tier:            int64(out.Tier),
+			Magic:           boolInt(out.Magic),
+			Tags:            string(tagJSON),
+			Recipe:          recipeJSON,
+			Ingredients:     string(ingredientJSON),
+			CreatedAt:       now(),
 		}); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

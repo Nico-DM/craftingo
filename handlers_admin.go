@@ -22,6 +22,7 @@ func (cfg *apiConfig) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	itemsCount, _ := cfg.Q.CountCatalog(r.Context())
 	recipesCount, _ := cfg.Q.CountRecipes(r.Context())
 	users, _ := cfg.Q.ListUsers(r.Context())
+	craftsCount, _ := cfg.Q.CountCraftLog(r.Context())
 	var unmatched int
 	for _, it := range items {
 		if it.MatchStatus != "matched" {
@@ -35,6 +36,7 @@ func (cfg *apiConfig) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		"Users":     len(users),
 		"Unmatched": unmatched,
 		"Loaded":    len(items),
+		"Crafts":    craftsCount,
 	})
 }
 

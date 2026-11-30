@@ -43,13 +43,61 @@ func itemSubtype(it catalog.Item) string {
 	return *it.Subtype
 }
 
+// subtypeSortRank gives the display order of subtypes within a category.
+// Weapons follow proficiency and range; armor follows its weight class. Zero
+// means no special order, so those subtypes sort first and alphabetically.
+func subtypeSortRank(category, subtype string) int {
+	switch strings.ToLower(strings.TrimSpace(category)) {
+	case "weapon":
+		switch strings.ToLower(strings.TrimSpace(subtype)) {
+		case "simple melee":
+			return 1
+		case "simple ranged":
+			return 2
+		case "martial melee":
+			return 3
+		case "martial ranged":
+			return 4
+		case "firearm":
+			return 5
+		}
+	case "armor":
+		switch strings.ToLower(strings.TrimSpace(subtype)) {
+		case "light":
+			return 1
+		case "medium":
+			return 2
+		case "heavy":
+			return 3
+		}
+	}
+	return 0
+}
+
+// compareSubtype orders subtypes within one category.
+func compareSubtype(category, a, b string) int {
+	ra, rb := subtypeSortRank(category, a), subtypeSortRank(category, b)
+	switch {
+	case ra == rb:
+		return compareFold(a, b)
+	case ra == 0:
+		return -1
+	case rb == 0:
+		return 1
+	case ra < rb:
+		return -1
+	default:
+		return 1
+	}
+}
+
 // compareItemCategory orders category, then subtype inside that category, then
 // name.
 func compareItemCategory(a, b catalog.Item) int {
 	if c := compareFold(a.Category, b.Category); c != 0 {
 		return c
 	}
-	if c := compareFold(itemSubtype(a), itemSubtype(b)); c != 0 {
+	if c := compareSubtype(a.Category, itemSubtype(a), itemSubtype(b)); c != 0 {
 		return c
 	}
 	return compareFold(a.Name, b.Name)
@@ -112,7 +160,7 @@ func compareDefaultUnits(a, b crafting.Unit) int {
 	if c := compareFold(a.Category, b.Category); c != 0 {
 		return c
 	}
-	if c := compareFold(a.Subtype, b.Subtype); c != 0 {
+	if c := compareSubtype(a.Category, a.Subtype, b.Subtype); c != 0 {
 		return c
 	}
 	return compareFold(unitDisplayName(a), unitDisplayName(b))
@@ -157,7 +205,7 @@ func sortUnits(units []crafting.Unit, sortKey, direction string) {
 		case "category":
 			c = compareFold(a.Category, b.Category)
 			if c == 0 {
-				c = compareFold(a.Subtype, b.Subtype)
+				c = compareSubtype(a.Category, a.Subtype, b.Subtype)
 			}
 			if c == 0 {
 				c = compareFold(unitDisplayName(a), unitDisplayName(b))

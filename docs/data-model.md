@@ -159,6 +159,11 @@ counting.
 - `craft_cart_lines`: ordered cart lines per user, with an optional
   `preferred_trait` tie-break. Plans are recomputed from the inventory on every
   request; nothing is consumed until the cart is finalized.
+- `craft_log`: one row per crafted output produced by finalizing a cart, with
+  the crafter, a snapshot of the recipe and consumed ingredients, and a link to
+  the created `inventory_units` row. The link is `NULL` when a later cart line
+  consumed the whole output. The DM sees every row at `/admin/crafts`; the
+  item's own page shows its entry under "How it was crafted".
 
 ## Build pipeline
 

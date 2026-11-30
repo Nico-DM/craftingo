@@ -104,6 +104,7 @@ func main() {
 	r.Group(func(r chi.Router) {
 		r.Use(cfg.requireDM)
 		r.Get("/admin", cfg.handleAdmin)
+		r.Get("/admin/crafts", cfg.handleAdminCrafts)
 		r.Get("/admin/items", cfg.handleAdminItems)
 		r.Get("/admin/items/{id}", cfg.handleAdminItem)
 		r.Post("/admin/items/{id}", cfg.handleAdminItemSave)
