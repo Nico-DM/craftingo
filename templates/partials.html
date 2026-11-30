@@ -107,7 +107,7 @@ footer{color:var(--muted);font-size:.8rem;padding:30px 0}
 </div></nav>
 {{end}}
 
-{{define "option"}}<span class="req">{{if .Tier}}+{{.Tier}} {{end}}{{if .AnyRaw}}Material{{end}}{{range $i, $f := .Forms}}{{if $i}} / {{end}}{{if eq $f.Kind "generic"}}any {{end}}{{$f.Name}}{{end}}{{range .Traits}}{{if $.Forms}} · {{end}}{{.}}{{end}}{{if .TagsAll}} <span class="muted">({{range $i, $t := .TagsAll}}{{if $i}}, {{end}}{{$t}}{{end}})</span>{{end}}{{if .TagsAny}} <span class="muted">({{range $i, $t := .TagsAny}}{{if $i}}/{{end}}{{$t}}{{end}})</span>{{end}}</span>{{end}}
+{{define "option"}}<span class="req">{{if .Tier}}+{{.Tier}} {{end}}{{if .AnyRaw}}Material{{end}}{{range $i, $f := .Forms}}{{if $i}} / {{end}}{{if eq $f.Kind "generic"}}any {{end}}{{if eq $f.Kind "item"}}{{unitName $f.ID $f.Name}}{{else}}{{$f.Name}}{{end}}{{end}}{{range .Traits}}{{if $.Forms}} · {{end}}{{.}}{{end}}{{if .TagsAll}} <span class="muted">({{range $i, $t := .TagsAll}}{{if $i}}, {{end}}{{$t}}{{end}})</span>{{end}}{{if .TagsAny}} <span class="muted">({{range $i, $t := .TagsAny}}{{if $i}}/{{end}}{{$t}}{{end}})</span>{{end}}</span>{{end}}
 
 {{define "formgroup"}}
 <div class="opt">

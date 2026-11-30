@@ -176,6 +176,11 @@ ITEM_ALIASES = {
     "Potion of Supreme Healing": "Potion of Supreme Healing (3)",
     "Elixir of Health": "Elixir of Health (3)",
     "Antitoxin": "Antitoxin",
+    # Recipes say "Paper"/"Parchment", but the catalog rows are batches
+    # ("Paper, sheet (10)"). Without this the option is left empty and matches
+    # any unit, so the items are never consumed or listed as used by a recipe.
+    "Paper": "Paper, sheet (10)",
+    "Parchment": "Parchment, sheet (10)",
 }
 
 WORD_FIXES = {"Posionous": "Poisonous", "Fuid": "Fluid"}
@@ -1057,7 +1062,11 @@ def apply_dragon_checks(groups: list[dict], item_name: str, warnings: list[str])
 
 
 def form_label(f: dict) -> str:
-    return f.get("name", f.get("id", "?"))
+    name = f.get("name", f.get("id", "?"))
+    if f.get("kind") == "item":
+        # Batch items show their unit name, not the batch size.
+        name = OUTPUT_QTY_RE.sub("", name).strip()
+    return name
 
 
 def render_option(o: dict) -> str:

@@ -402,6 +402,10 @@ func RenderOption(o catalog.Option) string {
 	var forms []string
 	for _, f := range o.Forms {
 		name := f.Name
+		if f.Kind == "item" {
+			// Batch items show their unit name, not the batch size.
+			name = catalog.StripBatchQuantity(name)
+		}
 		if f.Kind == "generic" {
 			name = "any " + name
 		}
