@@ -84,7 +84,7 @@ ORDER BY position;
 -- name: UpsertItem :exec
 INSERT INTO items (
     id, name, category, subtype, type_raw, rarity, magic, visible, source,
-    short_description, variant_of, variant_label, attunement, damage, properties,
+    short_description, variant_of, variant_label, attunement, damage, groups,
     weight, value, description, scraped_name, stat_source_code, stat_source,
     match_status, match_method, match_detail, match_confidence, intrinsic_tags,
     archetype_kind, archetype_base_kind, archetype_base_name, archetype_tier,
@@ -94,7 +94,7 @@ INSERT INTO items (
     sqlc.arg(type_raw), sqlc.arg(rarity), sqlc.arg(magic), sqlc.arg(visible),
     sqlc.arg(source), sqlc.narg(short_description), sqlc.narg(variant_of),
     sqlc.narg(variant_label), sqlc.narg(attunement), sqlc.narg(damage),
-    sqlc.narg(properties), sqlc.narg(weight), sqlc.narg(value),
+    sqlc.narg(groups), sqlc.narg(weight), sqlc.narg(value),
     sqlc.narg(description), sqlc.narg(scraped_name), sqlc.narg(stat_source_code),
     sqlc.narg(stat_source), sqlc.arg(match_status), sqlc.narg(match_method),
     sqlc.narg(match_detail), sqlc.narg(match_confidence), sqlc.arg(intrinsic_tags),
@@ -117,7 +117,7 @@ ON CONFLICT (id) DO UPDATE SET
     variant_label        = excluded.variant_label,
     attunement           = excluded.attunement,
     damage               = excluded.damage,
-    properties           = excluded.properties,
+    groups               = excluded.groups,
     weight               = excluded.weight,
     value                = excluded.value,
     description          = excluded.description,
@@ -151,7 +151,7 @@ SET name = sqlc.arg(name),
     variant_label = sqlc.narg(variant_label),
     attunement = sqlc.narg(attunement),
     damage = sqlc.narg(damage),
-    properties = sqlc.narg(properties),
+    groups = sqlc.narg(groups),
     weight = sqlc.narg(weight),
     value = sqlc.narg(value),
     description = sqlc.narg(description),
@@ -189,12 +189,12 @@ RETURNING id;
 
 -- name: InsertRecipeOption :exec
 INSERT INTO recipe_options (
-    group_id, position, any_raw, tier, forms, traits, tags_all, tags_any,
-    output_tags, output_tags_any
+    group_id, position, any_raw, tier, forms, traits, groups_all, tags_all,
+    tags_any, output_tags, output_tags_any
 ) VALUES (
     sqlc.arg(group_id), sqlc.arg(position), sqlc.arg(any_raw), sqlc.narg(tier),
-    sqlc.arg(forms), sqlc.arg(traits), sqlc.arg(tags_all), sqlc.arg(tags_any),
-    sqlc.arg(output_tags), sqlc.arg(output_tags_any)
+    sqlc.arg(forms), sqlc.arg(traits), sqlc.arg(groups_all), sqlc.arg(tags_all),
+    sqlc.arg(tags_any), sqlc.arg(output_tags), sqlc.arg(output_tags_any)
 );
 
 -- name: InsertRecipeExtra :exec

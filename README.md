@@ -103,12 +103,17 @@ of truth for items, recipes and stats; do not hand-edit `data/build`.
   as `Arrows (20)` enter the inventory as a single stack of 20.
 - **List ordering**: filters and sorting apply immediately. The combined
   **Default** order is mundane before magic, Common to Legendary, category with
-  alphabetical subtype, then name. Every sort option has a **Reverse** toggle
-  that flips the whole resulting list.
+  subtype in display order, then name. Weapons order as simple melee, simple
+  ranged, martial melee, martial ranged, firearm; armor orders as light, medium,
+  heavy. Other subtypes are alphabetical. Every sort option has a **Reverse**
+  toggle that flips the whole resulting list.
 - **Crafting cart**: add craftable items as cart lines. Reserved materials are
   excluded from later lines, a line's output can feed later lines, removing a
   line returns its materials, and only **Finalize** consumes the inventory.
   When several traits tie for the output, the crafter picks the one it keeps.
+- **Craft log**: every finalized cart line records its recipe snapshot, the
+  ingredients it consumed and the crafter. An inventory item's page shows how it
+  was made, and DMs can review every craft at `/admin/crafts`.
 - **Calculator**: can-craft result, per-group have/missing counts, bound dragon
   traits, and recursive "craft these first" suggestions. It is a feasibility
   check, not a purchase optimizer.

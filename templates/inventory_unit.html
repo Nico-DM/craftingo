@@ -17,6 +17,28 @@
 <tr><th>Acquired</th><td class="small muted">{{.Created}}</td></tr>
 </table>
 
+{{if .CraftLog}}
+<h2>How it was crafted</h2>
+{{range .CraftLog}}
+<div class="panel">
+  <div class="small muted">{{.CreatedAt}}{{if .OwnerName}} · by {{.OwnerName}}{{end}}</div>
+  <div class="small">Made {{.Quantity}}× <strong>{{.Name}}</strong>{{if .Tier}} +{{.Tier}}{{end}} · <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}} ({{.TraitQty}}){{else}} · Basic{{end}}</div>
+  {{if .Ingredients}}
+  <h3>Consumed</h3>
+  <ul class="small">
+  {{range .Ingredients}}<li>{{.Quantity}}× {{.Name}} <span class="muted">({{.Kind}}{{if .Rarity}} · {{.Rarity}}{{end}}{{if .Trait}} · {{.Trait}}{{end}})</span></li>{{end}}
+  </ul>
+  {{end}}
+  {{if .Recipe}}
+  <h3>Recipe</h3>
+  {{if eq .Recipe.Kind "groups"}}{{range .Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else if .Recipe.BaseSelector}}<div class="small muted">As {{.Recipe.BaseSelector.Name}}</div>{{end}}
+  {{template "extras" .Recipe}}
+  {{range .Recipe.Notes}}<div class="small muted">{{.}}</div>{{end}}
+  {{end}}
+</div>
+{{end}}
+{{end}}
+
 {{if .Item}}
 <h2>Catalog item</h2>
 <div class="panel">
@@ -31,5 +53,5 @@
 </div>
 {{end}}
 {{end}}
-{{if and .Item .Item.Description}}<h2>Description</h2><div class="panel" style="white-space:pre-wrap">{{desc .Item.Description}}</div>{{end}}
+{{if and .Item .Item.Description}}<h2>Description</h2><div class="panel md">{{markdown .Item.Description}}</div>{{end}}
 {{template "foot" .}}

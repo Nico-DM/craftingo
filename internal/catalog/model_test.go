@@ -9,7 +9,7 @@ func TestBatchQuantity(t *testing.T) {
 	}{
 		{"Arrows (20)", 20},
 		{"Bead of Force (7)", 7},
-		{"Luck Blade (3, Sword)", 1},
+		{"Luck Blade (3 charges)", 1},
 		{"Potion of Healing", 1},
 		{"Deck of Illusions (full)", 1},
 	}

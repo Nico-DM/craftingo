@@ -1,0 +1,38 @@
+{{template "head" .}}
+<p class="small"><a href="/admin">← DM dashboard</a></p>
+<h1>Craft log</h1>
+<p class="muted">{{.Count}} finalized craft{{if ne .Count 1}}s{{end}}, newest first.</p>
+
+{{if .Crafts}}
+<table class="panel">
+<tr><th>When</th><th>Crafter</th><th>Item</th><th>Qty</th><th>Rarity</th><th>Trait</th><th>How</th></tr>
+{{range .Crafts}}
+<tr>
+<td class="small muted">{{.CreatedAt}}</td>
+<td>{{.OwnerName}}</td>
+<td>{{if .ItemID}}<a href="/items/{{.ItemID}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}{{if .Tier}} <span class="badge">+{{.Tier}}</span>{{end}}</td>
+<td>{{.Quantity}}</td>
+<td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
+<td>{{if .Trait}}{{.Trait}} ({{.TraitQty}}){{else}}<span class="muted">Basic</span>{{end}}</td>
+<td>
+<details>
+<summary class="small muted">recipe &amp; materials</summary>
+{{if .Recipe}}
+{{if eq .Recipe.Kind "groups"}}{{range .Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else if .Recipe.BaseSelector}}<div class="small muted">As {{.Recipe.BaseSelector.Name}}</div>{{end}}
+{{template "extras" .Recipe}}
+{{end}}
+{{if .Ingredients}}
+<ul class="small muted">
+{{range .Ingredients}}<li>{{.Quantity}}× {{.Name}} ({{.Kind}}{{if .Rarity}} · {{.Rarity}}{{end}}{{if .Trait}} · {{.Trait}}{{end}})</li>{{end}}
+</ul>
+{{else}}<div class="small muted">No material ingredients recorded.</div>{{end}}
+{{if not .InventoryUnitID}}<div class="small muted">Output was consumed by a later cart line.</div>{{end}}
+</details>
+</td>
+</tr>
+{{end}}
+</table>
+{{else}}
+<div class="panel muted">No crafts have been finalized yet.</div>
+{{end}}
+{{template "foot" .}}

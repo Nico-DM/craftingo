@@ -15,7 +15,7 @@ var (
 // BatchQuantity reads the output count encoded in a catalog name. A trailing
 // bare `(N)` is how the dataset spells "one craft makes N of these"
 // ("Arrows (20)", "Bead of Force (7)"). Parentheses with any other content
-// ("Luck Blade (3, Sword)") describe the item, not a batch.
+// ("Luck Blade (3 charges)") describe the item, not a batch.
 func BatchQuantity(name string) int {
 	m := batchQuantityRE.FindStringSubmatch(name)
 	if m == nil {
@@ -97,6 +97,7 @@ type Option struct {
 	AnyRaw        bool     `json:"any_raw"`
 	Forms         []Form   `json:"forms"`
 	Traits        []string `json:"traits"`
+	GroupsAll     []string `json:"groups_all"`
 	TagsAll       []string `json:"tags_all"`
 	TagsAny       []string `json:"tags_any"`
 	OutputTags    []string `json:"output_tags"`
@@ -173,7 +174,7 @@ type Item struct {
 	VariantLabel     *string    `json:"variant_label"`
 	Attunement       *string    `json:"attunement"`
 	Damage           *string    `json:"damage"`
-	Properties       *string    `json:"properties"`
+	Groups           *string    `json:"groups"`
 	Weight           *string    `json:"weight"`
 	Value            *string    `json:"value"`
 	Description      *string    `json:"description"`
@@ -189,6 +190,22 @@ type Item struct {
 	Template         bool       `json:"template"`
 	Recipe           *Recipe    `json:"recipe"`
 	Warnings         []string   `json:"warnings"`
+}
+
+// GroupsList splits the comma-separated groups column into individual group
+// names. Groups are item metadata (Sword, Hard, ...), not material tags.
+func (it *Item) GroupsList() []string {
+	if it == nil || it.Groups == nil {
+		return nil
+	}
+	var out []string
+	for _, part := range strings.Split(*it.Groups, ",") {
+		part = strings.TrimSpace(part)
+		if part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 // RarityRank orders rarities for min/max comparisons; unknown values rank 0.

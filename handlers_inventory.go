@@ -55,6 +55,7 @@ func (cfg *apiConfig) loadUnits(r *http.Request) ([]crafting.Unit, error) {
 					unit.Subtype = *it.Subtype
 				}
 				unit.Magic = unit.Magic || it.Magic
+				unit.Groups = it.GroupsList()
 				if unit.Tier == 0 {
 					unit.Tier = it.Tier()
 				}
@@ -363,6 +364,12 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 	if item != nil && !includeHidden && !item.Visible {
 		item = nil
 	}
+	var craftLog []craftLogView
+	if rows, err := cfg.Q.ListCraftLogByUnit(r.Context(), sql.NullString{String: row.ID, Valid: true}); err == nil {
+		for _, logRow := range rows {
+			craftLog = append(craftLog, craftLogViewFromRow(logRow, u.Username))
+		}
+	}
 	var res crafting.Result
 	checked := false
 	if item != nil && item.Recipe != nil && item.Recipe.Kind == "groups" {
@@ -372,12 +379,13 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 		}
 	}
 	cfg.render(w, r, "inventory_unit.html", map[string]any{
-		"Title":   row.Name,
-		"Unit":    unit,
-		"Item":    item,
-		"Note":    row.Note.String,
-		"Created": row.CreatedAt,
-		"Result":  res,
-		"Checked": checked,
+		"Title":    row.Name,
+		"Unit":     unit,
+		"Item":     item,
+		"Note":     row.Note.String,
+		"Created":  row.CreatedAt,
+		"CraftLog": craftLog,
+		"Result":   res,
+		"Checked":  checked,
 	})
 }

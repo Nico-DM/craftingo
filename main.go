@@ -55,8 +55,16 @@ func main() {
 		"rarityClass": rarityClass,
 		"join":        joinNonEmpty,
 		"hasPrefix":   hasPrefix,
-		"desc":        descriptionText,
+		"markdown":    markdownText,
 		"add":         func(a, b int) int { return a + b },
+		// Recipe lines show the unit name, so a batch item reads
+		// "2× Paper, sheet" instead of its batch size "Paper, sheet (10)".
+		"unitName": func(id, name string) string {
+			if it, ok := store.Item(id); ok {
+				return it.UnitName()
+			}
+			return catalog.StripBatchQuantity(name)
+		},
 	}
 	tmpl := template.Must(template.New("").Funcs(funcs).ParseFS(templateFiles, "templates/*.html"))
 
@@ -96,6 +104,7 @@ func main() {
 	r.Group(func(r chi.Router) {
 		r.Use(cfg.requireDM)
 		r.Get("/admin", cfg.handleAdmin)
+		r.Get("/admin/crafts", cfg.handleAdminCrafts)
 		r.Get("/admin/items", cfg.handleAdminItems)
 		r.Get("/admin/items/{id}", cfg.handleAdminItem)
 		r.Post("/admin/items/{id}", cfg.handleAdminItemSave)

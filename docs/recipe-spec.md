@@ -77,7 +77,7 @@ instead of groups and mean "same materials as this base category/item".
 bare `(N)` in an item name sets it during the build, so `Arrows +3 (20)` yields
 20 arrows per craft and `Ammunition of Slaying, Aberrations (10)` consumes 10
 individual `+3 Arrow` units. Only parentheses containing a single number count:
-`(3, Sword)` is part of the name, not a batch size. Recipe outputs are stored as
+`(3 charges)` is part of the name, not a batch size. Recipe outputs are stored as
 one inventory stack with that quantity.
 
 Every group asks for `quantity` units (or a range via `quantity_max`). Options
@@ -92,6 +92,7 @@ per-group count, not an allocation problem.
   "any_raw": false,
   "forms": [{"kind": "raw", "name": "Metal"}],
   "traits": ["Vital"],
+  "groups_all": ["Hard"],
   "tags_all": ["Dragon"],
   "tags_any": [],
   "output_tags": ["Metal"],
@@ -110,9 +111,12 @@ per-group count, not an allocation problem.
 - `tier` on an option requires a crafted base at least that tier (`+2 Weapon`).
 - `traits` are fixed trait requirements. `Trait (Dragon)` is a raw/tag
   requirement, not a form.
+- `groups_all` lists item groups the base must belong to (`[Hard] Armor`,
+  `[Sword] Weapon`). Groups come from the item's comma-separated `groups`
+  column, not from tags. Every listed group is required.
 - `tags_all` must all be present on the unit; one of `tags_any` must be present
   when the list is non-empty. Tags are lowercase-canonical in the build
-  (`Wood`, `Hide`, `Mineral`, `Glass`, `Dragon`, `Bug`, `Sword`, ...).
+  (`Wood`, `Hide`, `Mineral`, `Glass`, `Dragon`, `Bug`, ...).
 - `output_tags` / `output_tags_any` are inherited by the crafted item when it
   is used as a material later (Staff, Shield, Flask, dragon vessels, ...).
 
@@ -152,7 +156,9 @@ Extras are displayed but do not participate in material counting.
   prominent non-Basic trait (sum of `trait_qty`); ties are the crafter's choice.
 - Overflow units still contribute their full `trait_qty`.
 - A raw unit is matched by form + trait + tags + rarity. A crafted unit is
-  matched by catalog item id (or generic category), tier, tags and trait.
+  matched by catalog item id (or generic category), tier, groups, tags and
+  trait. A crafted weapon or armor inherits the groups of the base it was
+  crafted from.
 - Form-only groups consume one crafted item per required unit, so a stack of 20
   arrows can satisfy 10 units and leave 10 behind. Trait groups count each
   crafted item as its `trait_qty` and consume only enough items to cover the
@@ -171,7 +177,8 @@ base item:
   same way. Tier recipes are not flattened into the base's raw materials.
 - `Vicious Weapon` is a named modifier, not a tier template. It replaces its
   `+2 Weapon` requirement with the chosen base (for example `+2 Greataxe`), so
-  the base is itself a sub-craft.
+  the base is itself a sub-craft. Group requirements narrow the picker: Flame
+  Tongue (`+2 [Sword] Weapon`) only offers Sword-group weapons.
 
 Each generated combo is ephemeral: it is not stored as a new catalog row.
 Crafted inventory instances refer to the base catalog item and store their own

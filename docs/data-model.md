@@ -1,8 +1,9 @@
 # Craftingo data model
 
-The catalog is built from `data/items.tsv`. `scripts/build_dataset.py` normalizes it
-into `data/build/items.jsonl`; `cmd/seed` loads that JSON into SQLite (local file or
-Turso). The database is a derived artifact and can be rebuilt at any time.
+The catalog is built from `data/items.tsv` and `data/descriptions.md`.
+`scripts/build_dataset.py` normalizes them into `data/build/items.jsonl`;
+`cmd/seed` loads that JSON into SQLite (local file or Turso). The database is a
+derived artifact and can be rebuilt at any time.
 
 ## Units
 
@@ -33,7 +34,40 @@ Raw forms are `Bone`, `Fluid`, `Food`, `Glass`, `Hide`, `Metal`, `Mineral`,
 
 Tags are freeform but canonicalized (for example `Hardwood` -> `Wood`,
 `Leather` -> `Hide`, `10-Foot` -> `10-foot`). A tag in `tags_all` is required;
-one of `tags_any` is required when that list is non-empty.
+one of `tags_any` is required when that list is non-empty. Item **groups**
+(`Sword`, `Axe`, `Hard`, ...) are separate item metadata from tags; a recipe
+requires them with `[Group]` syntax and they are read from the item's `groups`
+column, not from its tags.
+
+## Descriptions
+
+`data/descriptions.md` holds only the descriptions used by the catalog, in
+`#### Name` blocks with an optional `---` separator:
+
+```md
+#### Name
+
+---
+
+Markdown description.
+```
+
+The properties line from the original dump is ignored, and a trailing
+`***Base items.***` section is removed. Descriptions are Markdown; the server
+renders them with goldmark. Items are matched to descriptions through
+`scraped_name`, with fallbacks for a trailing ` Sword` and for normalized name
+keys. Items without a description keep `NULL` and are listed under
+`## Descriptions missing` in `data/build/report.md`.
+
+The full upstream dump is not committed. To regenerate the reduced file after
+changing `data/items.tsv`, keep it in `data/descriptions.full.md` and run:
+
+```sh
+python3 scripts/filter_descriptions.py
+```
+
+When the full dump repeats a heading, the existing entry in
+`data/descriptions.md` wins, so prior choices survive a rerun.
 
 ## Recipes
 
@@ -54,6 +88,7 @@ An option can specify:
 - one or more forms: raw form, item, or a generic category
   (`Weapon`, `Armor`, `Ammunition`, `Focus`, `Instrument`)
 - required traits
+- required item groups (`[Hard] Armor`, `[Sword] Weapon`)
 - required/optional tags
 - output tags inherited by the crafted item (only for material-like crafted items
   such as `Staff`, `Shield`, `Flask or Tankard`, dragon vessels, ...)
@@ -102,12 +137,14 @@ Two kinds are generated rather than stored as flat recipes:
 - **tier**: `Weapon +1` .. `Weapon +4`, `Armor +1` .. `Armor +3` are templates over
   any base of that category.
 - **modifier**: a named item whose recipe consumes a generic base, e.g.
-  `Vicious Weapon` consumes a `+2 Weapon`, or `Flame Tongue (Sword)` consumes a
-  `+2` sword. These are not flattened: a Vicious Greataxe is crafted from a
-  `+2 Greataxe`.
+  `Vicious Weapon` consumes a `+2 Weapon`, or `Flame Tongue` consumes a
+  `+2 [Sword] Weapon`. These are not flattened: a Vicious Greataxe is crafted
+  from a `+2 Greataxe`. A modifier's base picker is narrowed by the option's
+  group requirements, so Flame Tongue only offers Sword-group weapons.
 
 Generated combos get a composed page; each crafted inventory instance gets its own
-page.
+page. A generated weapon or armor keeps the groups of its chosen base, so a
+Flame Tongue made from a Rapier is still an Agile Sword.
 
 ## Non-material requirements
 
@@ -117,8 +154,9 @@ counting.
 
 ## Database shape
 
-- `items`: denormalized item + 5e.tools stat block, intrinsic tags, archetype,
-  and `visible` (DM-controlled; players only see visible rows).
+- `items`: denormalized item + 5e.tools stat block, comma-separated `groups`,
+  intrinsic tags, archetype, and `visible` (DM-controlled; players only see
+  visible rows).
 - `recipes`, `recipe_groups`, `recipe_options`, `recipe_extras`: the canonical
   recipe tree. Forms/traits/tags are JSON arrays because they are read and written
   as a unit.
@@ -128,6 +166,11 @@ counting.
 - `craft_cart_lines`: ordered cart lines per user, with an optional
   `preferred_trait` tie-break. Plans are recomputed from the inventory on every
   request; nothing is consumed until the cart is finalized.
+- `craft_log`: one row per crafted output produced by finalizing a cart, with
+  the crafter, a snapshot of the recipe and consumed ingredients, and a link to
+  the created `inventory_units` row. The link is `NULL` when a later cart line
+  consumed the whole output. The DM sees every row at `/admin/crafts`; the
+  item's own page shows its entry under "How it was crafted".
 
 ## Build pipeline
 
@@ -137,8 +180,9 @@ goose -dir sql/schema sqlite3 craftingo.db up
 DATABASE_URL=file:craftingo.db go run ./cmd/seed
 ```
 
-The build emits `data/build/items.jsonl`, `data/build/recipes.txt` (review aid) and
-`data/build/report.md` (conflicts/warnings).
+The build reads `data/items.tsv` and `data/descriptions.md`, and emits
+`data/build/items.jsonl`, `data/build/recipes.txt` (review aid) and
+`data/build/report.md` (conflicts, warnings and missing descriptions).
 
 Visibility is DM-owned at runtime. `cmd/seed` writes `visible` for new rows but
 does not overwrite it on existing rows, so reseeding the dataset does not undo

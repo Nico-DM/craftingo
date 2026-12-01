@@ -17,6 +17,24 @@ type CraftCartLine struct {
 	PreferredTrait string
 }
 
+type CraftLog struct {
+	ID              string
+	OwnerID         string
+	InventoryUnitID sql.NullString
+	ItemID          sql.NullString
+	Name            string
+	Quantity        int64
+	Rarity          string
+	Trait           sql.NullString
+	TraitQty        int64
+	Tier            int64
+	Magic           int64
+	Tags            string
+	Recipe          sql.NullString
+	Ingredients     string
+	CreatedAt       string
+}
+
 type InventoryUnit struct {
 	ID        string
 	OwnerID   string
@@ -52,7 +70,7 @@ type Item struct {
 	VariantLabel      sql.NullString
 	Attunement        sql.NullString
 	Damage            sql.NullString
-	Properties        sql.NullString
+	Groups            sql.NullString
 	Weight            sql.NullString
 	Value             sql.NullString
 	Description       sql.NullString
@@ -117,6 +135,7 @@ type RecipeOption struct {
 	TagsAny       string
 	OutputTags    string
 	OutputTagsAny string
+	GroupsAll     string
 }
 
 type Session struct {

@@ -203,7 +203,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source,
 		       short_description, variant_of, variant_label, attunement, damage,
-		       properties, weight, value, description, scraped_name, stat_source_code,
+		       groups, weight, value, description, scraped_name, stat_source_code,
 		       stat_source, match_status, match_method, match_detail, match_confidence,
 		       intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name,
 		       archetype_tier, is_template
@@ -219,7 +219,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 		var (
 			it                                                Item
 			subtype, variantOf, variantLabel, attunement      sql.NullString
-			damage, properties, weight, value, description    sql.NullString
+			damage, groups, weight, value, description        sql.NullString
 			scrapedName, statSourceCode, statSource           sql.NullString
 			matchMethod, matchDetail                          sql.NullString
 			matchConfidence                                   sql.NullFloat64
@@ -231,7 +231,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 		err := rows.Scan(
 			&it.ID, &it.Name, &it.Category, &subtype, &it.TypeRaw, &it.Rarity,
 			&magic, &visible, &it.Source, &it.ShortDescription, &variantOf, &variantLabel,
-			&attunement, &damage, &properties, &weight, &value, &description,
+			&attunement, &damage, &groups, &weight, &value, &description,
 			&scrapedName, &statSourceCode, &statSource, &it.MatchStatus,
 			&matchMethod, &matchDetail, &matchConfidence, &intrinsicTags,
 			&archetypeKind, &archetypeBaseKind, &archetypeBaseNm, &archetypeTier,
@@ -245,7 +245,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 		it.VariantLabel = strPtr(variantLabel)
 		it.Attunement = strPtr(attunement)
 		it.Damage = strPtr(damage)
-		it.Properties = strPtr(properties)
+		it.Groups = strPtr(groups)
 		it.Weight = strPtr(weight)
 		it.Value = strPtr(value)
 		it.Description = strPtr(description)
@@ -362,8 +362,8 @@ func (s *Store) queryAllGroupsAndOptions(ctx context.Context, recipes map[string
 	}
 
 	orows, err := s.db.QueryContext(ctx, `
-		SELECT group_id, position, any_raw, tier, forms, traits, tags_all, tags_any,
-		       output_tags, output_tags_any
+		SELECT group_id, position, any_raw, tier, forms, traits, groups_all,
+		       tags_all, tags_any, output_tags, output_tags_any
 		FROM recipe_options ORDER BY group_id, position`)
 	if err != nil {
 		return err
@@ -376,11 +376,12 @@ func (s *Store) queryAllGroupsAndOptions(ctx context.Context, recipes map[string
 			anyRaw           int64
 			tier             sql.NullInt64
 			forms, traits    string
+			groupsAll        string
 			tagsAll, tagsAny string
 			outTags, outAny  string
 		)
 		if err := orows.Scan(&groupID, &o.Position, &anyRaw, &tier, &forms, &traits,
-			&tagsAll, &tagsAny, &outTags, &outAny); err != nil {
+			&groupsAll, &tagsAll, &tagsAny, &outTags, &outAny); err != nil {
 			return err
 		}
 		o.AnyRaw = anyRaw == 1
@@ -390,6 +391,7 @@ func (s *Store) queryAllGroupsAndOptions(ctx context.Context, recipes map[string
 		}
 		_ = json.Unmarshal([]byte(forms), &o.Forms)
 		_ = json.Unmarshal([]byte(traits), &o.Traits)
+		_ = json.Unmarshal([]byte(groupsAll), &o.GroupsAll)
 		_ = json.Unmarshal([]byte(tagsAll), &o.TagsAll)
 		_ = json.Unmarshal([]byte(tagsAny), &o.TagsAny)
 		_ = json.Unmarshal([]byte(outTags), &o.OutputTags)

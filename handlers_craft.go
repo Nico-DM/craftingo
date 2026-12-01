@@ -73,6 +73,7 @@ func (cfg *apiConfig) handleGenerateArchetype(w http.ResponseWriter, r *http.Req
 	sortKey := r.URL.Query().Get("sort")
 	dir := r.URL.Query().Get("dir")
 	bases := filterVisibleItems(cfg.Store.BaseCandidates(arch.Archetype.Base.Kind, arch.Archetype.Base.Name), includeHidden)
+	bases = filterBaseCandidates(arch, bases)
 	sortItems(bases, sortKey, dir)
 	cfg.render(w, r, "generate_base.html", map[string]any{
 		"Title": "Generate " + arch.Name,
@@ -120,6 +121,54 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 		"CartItemID": arch.ID + ":" + base.ID,
 		"Checked":    checked,
 	})
+}
+
+// filterBaseCandidates narrows an archetype's base list to items that satisfy
+// the group requirement of its recipe. Flame Tongue asks for a [Sword] Weapon,
+// so a Greataxe is not offered even though both are mundane weapons.
+func filterBaseCandidates(arch *catalog.Item, bases []catalog.Item) []catalog.Item {
+	if arch == nil || arch.Recipe == nil || len(arch.Recipe.Groups) == 0 {
+		return bases
+	}
+	out := make([]catalog.Item, 0, len(bases))
+	for _, base := range bases {
+		if archetypeBaseAllowed(arch, &base) {
+			out = append(out, base)
+		}
+	}
+	return out
+}
+
+func archetypeBaseAllowed(arch, base *catalog.Item) bool {
+	for _, g := range arch.Recipe.Groups {
+		for _, o := range g.Options {
+			for _, f := range o.Forms {
+				if f.Kind != "generic" || !strings.EqualFold(base.Category, f.Name) {
+					continue
+				}
+				if groupsContainAll(base.GroupsList(), o.GroupsAll) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func groupsContainAll(have, want []string) bool {
+	for _, w := range want {
+		found := false
+		for _, h := range have {
+			if strings.EqualFold(h, w) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }
 
 // composeCombo builds the generated item page for a base + archetype pair.

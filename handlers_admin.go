@@ -22,6 +22,7 @@ func (cfg *apiConfig) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	itemsCount, _ := cfg.Q.CountCatalog(r.Context())
 	recipesCount, _ := cfg.Q.CountRecipes(r.Context())
 	users, _ := cfg.Q.ListUsers(r.Context())
+	craftsCount, _ := cfg.Q.CountCraftLog(r.Context())
 	var unmatched int
 	for _, it := range items {
 		if it.MatchStatus != "matched" {
@@ -35,6 +36,7 @@ func (cfg *apiConfig) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		"Users":     len(users),
 		"Unmatched": unmatched,
 		"Loaded":    len(items),
+		"Crafts":    craftsCount,
 	})
 }
 
@@ -110,7 +112,7 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		VariantLabel:     nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("variant_label")))),
 		Attunement:       nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("attunement")))),
 		Damage:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("damage")))),
-		Properties:       nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("properties")))),
+		Groups:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("groups")))),
 		Weight:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("weight")))),
 		Value:            nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("value")))),
 		Description:      nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("description")))),
