@@ -1089,10 +1089,10 @@ A basket holds 2 cubic feet or 40 pounds of gear.
 - **Damage:** 1d12 Slashing
 - **Weapon Size:** Two-Handed, Heavy
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Cleaver, Titan
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
@@ -1239,15 +1239,11 @@ If your attunement to the tattoo ends, the tattoo vanishes, and the needle reapp
 
 - **Damage:** 1d6 Piercing
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Ammo
-- **Reach or Range:** 9 / 36 cubes
+- **Additional Properties:** Ammunition
+- **Range:** 9 / 36 cubes
 - **MOD Rune Groups:** Ranged, Light Ammo, Muscular
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
 
@@ -1758,12 +1754,10 @@ This elegant outfit of traveler's clothes magically mends itself to counteract d
 - **Damage:** 1d8 Bludgeoning
 - **Weapon Size:** One-Handed
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Crusher, Lucky
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 #### Cobbler's Tools
 
@@ -1881,6 +1875,58 @@ Crossbow bolts are used with a weapon that has the ammunition property to make a
 
 Bolts are typically stored in a *Crossbow Bolt Case* (bought separately).
 
+#### Crossbow, hand
+
+---
+
+- **Damage:** 1d6 Piercing
+- **Weapon Size:** One-Handed
+- **Additional Properties:** Ammunition, Loading
+- **Range:** 9 / 36 cubes
+- **MOD Rune Groups:** Ranged, Light Ammo, Mechanic
+- **MOD Rune Slots:** 2
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
+
+***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
+
+***Loading.*** Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make.
+
+#### Crossbow, heavy
+
+---
+
+- **Damage:** 1d10 Piercing
+- **Weapon Size:** Two-handed, Heavy
+- **Additional Properties:** Ammunition, Loading
+- **Range:** 18 / 72 cubes
+- **MOD Rune Groups:** Ranged, Heavy Ammo, Mechanic
+- **MOD Rune Slots:** 2
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
+
+***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
+
+***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
+
+***Loading.*** Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make.
+
+#### Crossbow, light
+
+---
+
+- **Damage:** 1d8 Piercing
+- **Weapon Size:** Two-Handed
+- **Additional Properties:** Ammunition, Loading
+- **Range:** 12 / 48 cubes
+- **MOD Rune Groups:** Ranged, Light Ammo, Mechanic
+- **MOD Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
+
+***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+
+***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
+
+***Loading.*** Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make.
+
 #### Crowbar
 
 ---
@@ -1991,10 +2037,10 @@ The cube has 3 charges. Each use of the cube expends 1 charge. The cube regains 
 - **Damage:** 1d10 Bludgeoning
 - **Weapon Size:** Two-Handed
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Crusher, Lucky
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
@@ -2016,17 +2062,15 @@ The tower is made of adamantine, and its magic prevents it from being tipped ove
 
 - **Damage:** 1d6 Piercing
 - **Weapon Size:** One-Handed, Light
-- **Additional Properties:** Thrown (6 / 18 cubes)
-- **Reach or Range:** 1 cube
+- **Additional Properties:** Thrown
+- **Range:** 6 / 18 cubes
 - **MOD Rune Groups:** Melee, Impaler, Throwable
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+***Light.*** When you take the Attack action and attack with a light melee weapon that you're holding in one hand, you can use a bonus action to attack with a different light melee weapon that you're holding in the other hand. You don't add your ability modifier to the damage of the bonus attack, unless that modifier is negative. If either weapon has the thrown property, you can throw the weapon, instead of making a melee attack with it.
 
-***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons (see the rules on Two-Weapon Fighting).
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Range.*** A weapon that can be used to make a ranged attack has a range listed instead of a reach (which is 1 cube). The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
@@ -2069,17 +2113,15 @@ This amulet is fashioned from a single shard of resilient extraplanar material o
 
 - **Damage:** 1d6 Piercing
 - **Weapon Size:** One-Handed, Light
-- **Additional Properties:** Thrown (6 / 18 cubes)
-- **Reach or Range:** 1 cube
+- **Additional Properties:** Thrown
+- **Range:** 6 / 18 cubes
 - **MOD Rune Groups:** Melee, Impaler, Throwable
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+***Light.*** When you take the Attack action and attack with a light melee weapon that you're holding in one hand, you can use a bonus action to attack with a different light melee weapon that you're holding in the other hand. You don't add your ability modifier to the damage of the bonus attack, unless that modifier is negative. If either weapon has the thrown property, you can throw the weapon, instead of making a melee attack with it.
 
-***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons (see the rules on Two-Weapon Fighting).
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Range.*** A weapon that can be used to make a ranged attack has a range listed instead of a reach (which is 1 cube). The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
@@ -2843,12 +2885,10 @@ This kit includes a wooden rod, silken line, corkwood bobbers, steel hooks, lead
 - **Damage:** 1d8 Bludgeoning
 - **Weapon Size:** One-Handed
 - **Additional Properties:** Reach
-- **Reach or Range:** 2 cubes
+- **Reach:** 2 cubes
 - **MOD Rune Groups:** Melee, Crusher, Long
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Reach.*** This weapon adds 1 5-foot cube to your reach when you attack with it (already accounted for). This property also determines your reach for opportunity attacks with a reach weapon.
 
@@ -3032,15 +3072,13 @@ When you hit a giant with it, the giant takes an extra 2d6 damage of the weapon'
 
 - **Damage:** 1d8 Bludgeoning
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Thrown (6 / 18 cubes)
-- **Reach or Range:** 1 cube
+- **Additional Properties:** Thrown
+- **Range:** 6 / 18 cubes
 - **MOD Rune Groups:** Melee, Crusher, Throwable
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Range.*** A weapon that can be used to make a ranged attack has a range listed instead of a reach (which is 1 cube). The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
@@ -3051,10 +3089,10 @@ When you hit a giant with it, the giant takes an extra 2d6 damage of the weapon'
 - **Damage:** 1d10 Slashing
 - **Weapon Size:** Two-Handed
 - **Additional Properties:** Reach
-- **Reach or Range:** 2 cubes
+- **Reach:** 2 cubes
 - **MOD Rune Groups:** Melee, Cleaver, Long
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
@@ -3163,12 +3201,10 @@ As an action, you can throw the Grappling Hook at a railing, a ledge, or another
 - **Damage:** 1d12 Slashing
 - **Weapon Size:** Two-handed, Heavy
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Cleaver, Titan
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
 
@@ -3179,10 +3215,10 @@ As an action, you can throw the Grappling Hook at a railing, a ledge, or another
 - **Damage:** 1d12 Bludgeoning
 - **Weapon Size:** Two-Handed, Heavy
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Crusher, Titan
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
@@ -3195,12 +3231,10 @@ As an action, you can throw the Grappling Hook at a railing, a ledge, or another
 - **Damage:** 1d12 Slashing
 - **Weapon Size:** Two-handed, Heavy
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Cleaver, Lucky
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
 
@@ -3239,10 +3273,10 @@ Setting fire to a container full of gunpowder can cause it to explode, dealing f
 - **Damage:** 1d10 Slashing
 - **Weapon Size:** Two-Handed
 - **Additional Properties:** Reach
-- **Reach or Range:** 2 cubes
+- **Reach:** 2 cubes
 - **MOD Rune Groups:** Melee, Cleaver, Long
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
@@ -3270,41 +3304,19 @@ The hammer also has 5 charges. While attuned to it, you can expend 1 charge and 
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
-#### Hand Crossbow
-
----
-
-- **Damage:** 1d6 Piercing
-- **Weapon Size:** One-Handed
-- **Additional Properties:** Ammo, Loading
-- **Reach or Range:** 9 / 36 cubes
-- **MOD Rune Groups:** Ranged, Light Ammo, Mechanic
-- **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
-
-***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
-
-***Loading.*** Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make.
-
 #### Handaxe
 
 ---
 
 - **Damage:** 1d8 Slashing
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Thrown (6 / 18 cubes)
-- **Reach or Range:** 1 cube
+- **Additional Properties:** Thrown
+- **Range:** 6 / 18 cubes
 - **MOD Rune Groups:** Melee, Cleaver, Throwable
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Range.*** A weapon that can be used to make a ranged attack has a range listed instead of a reach (which is 1 cube). The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
@@ -3353,28 +3365,6 @@ The book has 3 charges, and it regains 1d3 expended charges daily at dawn. You c
 
 - If you spend 1 minute studying the book, you can expend 1 charge to replace one of your prepared wizard spells with a different spell in the book. The new spell must be of the enchantment school.
 - When you cast an enchantment spell, you can expend 1 charge to impose disadvantage on the first saving throw one target makes against the spell.
-
-#### Heavy Crossbow
-
----
-
-- **Damage:** 1d10 Piercing
-- **Weapon Size:** Two-handed, Heavy
-- **Additional Properties:** Ammo, Loading
-- **Reach or Range:** 18 / 72 cubes
-- **MOD Rune Groups:** Ranged, Heavy Ammo, Mechanic
-- **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
-
-***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
-
-***Loading.*** Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make.
 
 #### Helm of Brilliance
 
@@ -3498,14 +3488,12 @@ A hooded lantern casts bright light in a 30-foot radius and dim light for an add
 - **Damage:** 1d6 Slashing
 - **Weapon Size:** One-Handed, Light
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Cleaver, Titan
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons (see the rules on Two-Weapon Fighting).
+***Light.*** When you take the Attack action and attack with a light melee weapon that you're holding in one hand, you can use a bonus action to attack with a different light melee weapon that you're holding in the other hand. You don't add your ability modifier to the damage of the bonus attack, unless that modifier is negative. If either weapon has the thrown property, you can throw the weapon, instead of making a melee attack with it.
 
 #### Horn
 
@@ -3709,26 +3697,6 @@ These iron horseshoes come in a set of four. While all four shoes are affixed to
 ---
 
 These iron horseshoes come in a set of four. While all four shoes are affixed to the hooves of a horse or similar creature, they allow the creature to move normally while floating 4 inches above the ground. This effect means the creature can cross or stand above nonsolid or unstable surfaces, such as water or lava. The creature leaves no tracks and ignores difficult terrain. In addition, the creature can move at normal speed for up to 12 hours a day without suffering exhaustion from a forced march.
-
-#### Hunting Rifle
-
----
-
-- **Damage:** 1d8 Piercing
-- **Weapon Size:** Two-Handed
-- **Additional Properties:** Ammo, Reload (6 Shots)
-- **Reach or Range:** 18 / 72 cubes
-- **MOD Rune Groups:** Ranged, Light Ammo, Firearm
-- **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
-
-***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
-
-***Reload.*** A limited number of shots can be made with a weapon that has the reload property. You must then reload it using an action or a bonus action (your choice).
 
 #### Hunting Trap
 
@@ -4298,15 +4266,13 @@ Iron Spikes come in bundles of ten. As an action, you can use a blunt object, su
 
 - **Damage:** 1d8 Piercing
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Thrown (6 / 18 cubes)
-- **Reach or Range:** 1 cube
+- **Additional Properties:** Thrown
+- **Range:** 6 / 18 cubes
 - **MOD Rune Groups:** Melee, Impaler, Throwable
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Range.*** A weapon that can be used to make a ranged attack has a range listed instead of a reach (which is 1 cube). The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
@@ -4377,10 +4343,10 @@ A lamp casts bright light in a 15-foot radius and dim light for an additional 30
 - **Damage:** 1d10 Piercing
 - **Weapon Size:** Two-Handed
 - **Additional Properties:** Reach
-- **Reach or Range:** 2 cubes
+- **Reach:** 2 cubes
 - **MOD Rune Groups:** Melee, Impaler, Long
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
@@ -4449,41 +4415,19 @@ If your attunement to the tattoo ends, the tattoo vanishes, and the needle reapp
 
 ***Life Ward.*** When you would be reduced to 0 hit points, you drop to 1 hit point instead. Once used, this property can't be used again until the next dawn.
 
-#### Light Crossbow
-
----
-
-- **Damage:** 1d8 Piercing
-- **Weapon Size:** Two-Handed
-- **Additional Properties:** Ammo, Loading
-- **Reach or Range:** 12 / 48 cubes
-- **MOD Rune Groups:** Ranged, Light Ammo, Mechanic
-- **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
-
-***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
-
-***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
-
-***Loading.*** Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make.
-
-#### Light Hammer
+#### Light hammer
 
 ---
 
 - **Damage:** 1d8 Bludgeoning
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Thrown (6 / 18 cubes)
-- **Reach or Range:** 1 cube
+- **Additional Properties:** Thrown
+- **Range:** 6 / 18 cubes
 - **MOD Rune Groups:** Melee, Crusher, Throwable
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Range.*** A weapon that can be used to make a ranged attack has a range listed instead of a reach (which is 1 cube). The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
@@ -4519,17 +4463,13 @@ This lock appears to be an ordinary lock (of the type described in chapter 5 of 
 
 - **Damage:** 1d10 Piercing
 - **Weapon Size:** Two-handed, Heavy
-- **Additional Properties:** Ammo
-- **Reach or Range:** 18 / 72 cubes
+- **Additional Properties:** Ammunition
+- **Range:** 18 / 72 cubes
 - **MOD Rune Groups:** Ranged, Heavy Ammo, Muscular
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
 
@@ -4540,10 +4480,10 @@ This lock appears to be an ordinary lock (of the type described in chapter 5 of 
 - **Damage:** 1d10 Slashing
 - **Weapon Size:** Two-Handed
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Cleaver, Lucky
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
@@ -4637,12 +4577,10 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 - **Damage:** 1d8 Bludgeoning
 - **Weapon Size:** One-Handed
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Crusher, Lucky
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 #### Mace of Disruption
 
@@ -4682,15 +4620,11 @@ This lens allows a closer look at small objects. It is also useful as a substitu
 
 - **Damage:** 1d6 Piercing
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Ammo, Reload (6 Shots)
-- **Reach or Range:** 9 / 36 cubes
+- **Additional Properties:** Ammunition, Reload (6 Shots)
+- **Range:** 9 / 36 cubes
 - **MOD Rune Groups:** Ranged, Heavy Ammo, Firearm
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
 
@@ -4823,12 +4757,10 @@ If your attunement to the tattoo ends, the tattoo vanishes, and the needle reapp
 - **Damage:** 1d12 Bludgeoning
 - **Weapon Size:** Two-handed, Heavy
 - **Additional Properties:** Reach
-- **Reach or Range:** 2 cubes
+- **Reach:** 2 cubes
 - **MOD Rune Groups:** Melee, Crusher, Long
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
 
@@ -4907,12 +4839,10 @@ In darkness, the unsheathed blade of this sword sheds moonlight, creating bright
 - **Damage:** 1d8 Piercing
 - **Weapon Size:** One-Handed
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Impaler, Lucky
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 #### Musical Instrument
 
@@ -5291,12 +5221,10 @@ The next time you see a creature within 10 minutes after drinking this philter, 
 - **Damage:** 1d12 Piercing
 - **Weapon Size:** Two-handed, Heavy
 - **Additional Properties:** Reach
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Impaler, Long
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
 
@@ -5895,12 +5823,10 @@ As a bonus action on your turn, you can direct the whip to fly up to 20 feet and
 - **Damage:** 1d8 Bludgeoning
 - **Weapon Size:** One-Handed
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Crusher, Lucky
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 #### Quiver
 
@@ -5937,12 +5863,10 @@ If your attunement to the tattoo ends, the tattoo vanishes, and the needle reapp
 - **Damage:** 1d8 Piercing
 - **Weapon Size:** One-Handed
 - **Additional Properties:** Finesse
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Impaler, Agile
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Finesse.*** When making an attack with a finesse weapon, you use your choice of your Strength or Dexterity modifier for the attack and damage rolls. You must use the same modifier for both rolls.
 
@@ -6003,15 +5927,29 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 
 - **Damage:** 1d6 Piercing
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Ammo, Reload (6 Shots)
-- **Reach or Range:** 9 / 36 cubes
+- **Additional Properties:** Ammunition, Reload (6 Shots)
+- **Range:** 9 / 36 cubes
 - **MOD Rune Groups:** Ranged, Light Ammo, Firearm
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
 
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Reload.*** A limited number of shots can be made with a weapon that has the reload property. You must then reload it using an action or a bonus action (your choice).
+
+#### Rifle
+
+---
+
+- **Damage:** 1d8 Piercing
+- **Weapon Size:** Two-Handed
+- **Additional Properties:** Ammunition, Reload (6 Shots)
+- **Range:** 18 / 72 cubes
+- **MOD Rune Groups:** Ranged, Light Ammo, Firearm
+- **MOD Rune Slots:** 2
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
+
+***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
 
@@ -6548,14 +6486,12 @@ If you hold this beetle-shaped medallion in your hand for 1 round, an inscriptio
 - **Damage:** 1d6 Slashing
 - **Weapon Size:** One-Handed, Light
 - **Additional Properties:** Finesse
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Cleaver, Agile
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons (see the rules on Two-Weapon Fighting).
+***Light.*** When you take the Attack action and attack with a light melee weapon that you're holding in one hand, you can use a bonus action to attack with a different light melee weapon that you're holding in the other hand. You don't add your ability modifier to the damage of the bonus attack, unless that modifier is negative. If either weapon has the thrown property, you can throw the weapon, instead of making a melee attack with it.
 
 ***Finesse.*** When making an attack with a finesse weapon, you use your choice of your Strength or Dexterity modifier for the attack and damage rolls. You must use the same modifier for both rolls.
 
@@ -6715,15 +6651,13 @@ The front of this shield is shaped in the likeness of a face. While bearing the 
 
 - **Damage:** 1d8 Piercing
 - **Weapon Size:** Two-Handed
-- **Additional Properties:** Ammo
-- **Reach or Range:** 12 / 48 cubes
+- **Additional Properties:** Ammunition
+- **Range:** 12 / 48 cubes
 - **MOD Rune Groups:** Ranged, Light Ammo, Muscular
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
 
@@ -6734,14 +6668,12 @@ The front of this shield is shaped in the likeness of a face. While bearing the 
 - **Damage:** 1d6 Piercing
 - **Weapon Size:** One-Handed, Light
 - **Additional Properties:** Finesse
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Impaler, Agile
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons (see the rules on Two-Weapon Fighting).
+***Light.*** When you take the Attack action and attack with a light melee weapon that you're holding in one hand, you can use a bonus action to attack with a different light melee weapon that you're holding in the other hand. You don't add your ability modifier to the damage of the bonus attack, unless that modifier is negative. If either weapon has the thrown property, you can throw the weapon, instead of making a melee attack with it.
 
 ***Finesse.*** When making an attack with a finesse weapon, you use your choice of your Strength or Dexterity modifier for the attack and damage rolls. You must use the same modifier for both rolls.
 
@@ -6751,17 +6683,15 @@ The front of this shield is shaped in the likeness of a face. While bearing the 
 
 - **Damage:** 1d10 Piercing
 - **Weapon Size:** Two-Handed, Heavy
-- **Additional Properties:** Ammo, Reload (6 Shots)
-- **Reach or Range:** 18 / 72 cubes
+- **Additional Properties:** Ammunition, Reload (6 Shots)
+- **Range:** 18 / 72 cubes
 - **MOD Rune Groups:** Ranged, Heavy Ammo, Firearm
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
 
 ***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
 
@@ -6780,14 +6710,12 @@ Working for 1 hour, you can use a Shovel to dig a hole that is 5 feet on each si
 - **Damage:** 1d6 Slashing
 - **Weapon Size:** One-Handed, Light
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Cleaver, Lucky
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons (see the rules on Two-Weapon Fighting).
+***Light.*** When you take the Attack action and attack with a light melee weapon that you're holding in one hand, you can use a bonus action to attack with a different light melee weapon that you're holding in the other hand. You don't add your ability modifier to the damage of the bonus attack, unless that modifier is negative. If either weapon has the thrown property, you can throw the weapon, instead of making a melee attack with it.
 
 #### Signal Whistle
 
@@ -6827,17 +6755,13 @@ Some monsters that have immunity or resistance to nonmagical weapons are suscept
 
 ---
 
-- **Damage:** 1d6 Piercing
+- **Damage:** 1d6 Bludgeoning
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Ammo
-- **Reach or Range:** 9 / 36 cubes
+- **Additional Properties:** Ammunition
+- **Range:** 9 / 36 cubes
 - **MOD Rune Groups:** Ranged, Light Ammo, Muscular
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
 
@@ -6932,15 +6856,13 @@ One ounce of the glue can cover a 1-foot square surface. The glue takes 1 minute
 
 - **Damage:** 1d8 Piercing
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Thrown (6 / 18 cubes)
-- **Reach or Range:** 1 cube
+- **Additional Properties:** Thrown
+- **Range:** 6 / 18 cubes
 - **MOD Rune Groups:** Melee, Impaler, Throwable
 - **MOD Rune Slots:** 1
-- **Power Rune Slots:** 0
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Range.*** A weapon that can be used to make a ranged attack has a range listed instead of a reach (which is 1 cube). The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
@@ -7793,14 +7715,12 @@ Vecna watches anyone using this tome. He can also write cryptic messages in the 
 - **Damage:** 1d6 Bludgeoning
 - **Weapon Size:** One-Handed, Light
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Crusher, Agile
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons (see the rules on Two-Weapon Fighting).
+***Light.*** When you take the Attack action and attack with a light melee weapon that you're holding in one hand, you can use a bonus action to attack with a different light melee weapon that you're holding in the other hand. You don't add your ability modifier to the damage of the bonus attack, unless that modifier is negative. If either weapon has the thrown property, you can throw the weapon, instead of making a melee attack with it.
 
 #### Topaz Annihilator
 
@@ -7846,15 +7766,13 @@ Traveler's Clothes are resilient garments designed for travel in various environ
 
 - **Damage:** 1d8 Piercing
 - **Weapon Size:** One-Handed
-- **Additional Properties:** Thrown (6 / 18 cubes)
-- **Reach or Range:** 1 cube
+- **Additional Properties:** Thrown
+- **Range:** 6 / 18 cubes
 - **MOD Rune Groups:** Melee, Impaler, Throwable
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Range.*** A weapon that can be used to make a ranged attack has a range shown in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
+***Range.*** A weapon that can be used to make a ranged attack has a range listed instead of a reach (which is 1 cube). The range lists two numbers. The first is the weapon's normal range in 5-foot cubes, and the second indicates the weapon's maximum range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can't attack a target beyond the weapon's long range.
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
@@ -8162,19 +8080,17 @@ The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand'
 | 96-97 | The target's skin turns bright blue for 1d10 days. If you chose a point in space, the creature nearest to that point is affected.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 98-00 | If you targeted a creature, it must make a DC 15 Constitution saving throw. If you didn't target a creature, you become the target and must make the saving throw. If the saving throw fails by 5 or more, the target is instantly petrified. On any other failed save, the target is restrained and begins to turn to stone. While restrained in this way, the target must repeat the saving throw at the end of its next turn, becoming petrified on a failure or ending the effect on a success. The petrification lasts until the target is freed by the *greater restoration* spell or similar magic. |
 
-#### War Pick
+#### War pick
 
 ---
 
 - **Damage:** 1d12 Piercing
 - **Weapon Size:** Two-handed, Heavy
 - **Additional Properties:** -
-- **Reach or Range:** 1 cube
+- **Reach:** 1 cube
 - **MOD Rune Groups:** Melee, Impaler, Titan
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
 
@@ -8185,12 +8101,10 @@ The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand'
 - **Damage:** 1d12 Bludgeoning
 - **Weapon Size:** Two-handed, Heavy
 - **Additional Properties:** Reach
-- **Reach or Range:** 2 cubes
+- **Reach:** 2 cubes
 - **MOD Rune Groups:** Melee, Crusher, Long
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
-
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Heavy.*** Creatures that are Small or Tiny have disadvantage on attack rolls with heavy weapons. A heavy weapon's size and bulk make it too large for a Small or Tiny creature to use effectively.
 
@@ -8250,14 +8164,12 @@ You can use an action to unfold and place the well of many worlds on a solid sur
 - **Damage:** 1d6 Slashing
 - **Weapon Size:** One-Handed, Light
 - **Additional Properties:** Reach
-- **Reach or Range:** 2 cubes
+- **Reach:** 2 cubes
 - **MOD Rune Groups:** Melee, Cleaver, Long
 - **MOD Rune Slots:** 2
-- **Power Rune Slots:** 1
+- **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-***One-Handed.*** This weapon requires one hand to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
-
-***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons (see the rules on Two-Weapon Fighting).
+***Light.*** When you take the Attack action and attack with a light melee weapon that you're holding in one hand, you can use a bonus action to attack with a different light melee weapon that you're holding in the other hand. You don't add your ability modifier to the damage of the bonus attack, unless that modifier is negative. If either weapon has the thrown property, you can throw the weapon, instead of making a melee attack with it.
 
 ***Reach.*** This weapon adds 1 5-foot cube to your reach when you attack with it (already accounted for). This property also determines your reach for opportunity attacks with a reach weapon.
 
