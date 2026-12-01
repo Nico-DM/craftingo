@@ -46,20 +46,32 @@ func TestMatchOption(t *testing.T) {
 			want: true,
 		},
 		{
+			name: "group all",
+			unit: Unit{Kind: "crafted", ItemID: "longsword", Category: "Weapon", Groups: []string{"Melee", "Sword"}, Quantity: 1},
+			opt:  catalog.Option{Forms: []catalog.Form{{Kind: "generic", Name: "Weapon"}}, GroupsAll: []string{"Sword"}},
+			want: true,
+		},
+		{
+			name: "group missing",
+			unit: Unit{Kind: "crafted", ItemID: "greataxe", Category: "Weapon", Groups: []string{"Melee", "Axe"}, Quantity: 1},
+			opt:  catalog.Option{Forms: []catalog.Form{{Kind: "generic", Name: "Weapon"}}, GroupsAll: []string{"Sword"}},
+			want: false,
+		},
+		{
 			name: "generic tier met",
-			unit: Unit{Kind: "crafted", ItemID: "longsword", Category: "Weapon", Tier: 2, Tags: []string{"Sword"}, Quantity: 1},
+			unit: Unit{Kind: "crafted", ItemID: "longsword", Category: "Weapon", Tier: 2, Groups: []string{"Sword"}, Quantity: 1},
 			opt: catalog.Option{
-				Forms:   []catalog.Form{{Kind: "generic", Name: "Weapon"}},
-				TagsAll: []string{"Sword"}, Tier: intPtr(2),
+				Forms:     []catalog.Form{{Kind: "generic", Name: "Weapon"}},
+				GroupsAll: []string{"Sword"}, Tier: intPtr(2),
 			},
 			want: true,
 		},
 		{
 			name: "generic tier too low",
-			unit: Unit{Kind: "crafted", ItemID: "longsword", Category: "Weapon", Tier: 1, Tags: []string{"Sword"}, Quantity: 1},
+			unit: Unit{Kind: "crafted", ItemID: "longsword", Category: "Weapon", Tier: 1, Groups: []string{"Sword"}, Quantity: 1},
 			opt: catalog.Option{
-				Forms:   []catalog.Form{{Kind: "generic", Name: "Weapon"}},
-				TagsAll: []string{"Sword"}, Tier: intPtr(2),
+				Forms:     []catalog.Form{{Kind: "generic", Name: "Weapon"}},
+				GroupsAll: []string{"Sword"}, Tier: intPtr(2),
 			},
 			want: false,
 		},
@@ -270,6 +282,65 @@ func TestPlanOutputTraitAndRarity(t *testing.T) {
 	}
 	if plan.Output.Rarity != "Rare" {
 		t.Fatalf("output rarity = %q, want Rare (lowest consumed material)", plan.Output.Rarity)
+	}
+}
+
+func TestPlanOutputInheritsBaseGroups(t *testing.T) {
+	item := &catalog.Item{
+		ID: "flame-tongue", Name: "Flame Tongue", Category: "Weapon", Magic: true,
+		Groups: strPtr("Sword"),
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{{
+			Quantity: 1,
+			Options: []catalog.Option{{
+				Forms:     []catalog.Form{{Kind: "item", Name: "Longsword", ID: "longsword"}},
+				GroupsAll: []string{"Sword"},
+			}},
+		}}},
+	}
+	units := []Unit{{
+		ID: "sword", Kind: "crafted", FormKind: "item", FormName: "Longsword",
+		ItemID: "longsword", Category: "Weapon", Groups: []string{"Melee", "Cleaver", "Lucky", "Sword"},
+		Quantity: 1,
+	}}
+	plan := (&Calculator{}).Plan(item, units)
+	if !plan.Valid {
+		t.Fatalf("expected a valid plan: %s", plan.Error)
+	}
+	for _, want := range []string{"Melee", "Cleaver", "Lucky", "Sword"} {
+		if !containsFold(plan.Output.Groups, want) {
+			t.Fatalf("output groups = %v, missing %q", plan.Output.Groups, want)
+		}
+	}
+}
+
+func TestPlanOutputUsesChosenBaseGroups(t *testing.T) {
+	// Dragon Wing Bow can be made from a shortbow or a longbow, so its catalog
+	// row lists the union. The crafted instance keeps only the chosen bow's
+	// groups.
+	item := &catalog.Item{
+		ID: "dragon-wing-bow", Name: "Dragon Wing Bow", Category: "Weapon", Magic: true,
+		Groups: strPtr("Bow, Heavy Ammo, Light Ammo, Muscular, Ranged"),
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{{
+			Quantity: 1,
+			Options: []catalog.Option{{
+				Forms: []catalog.Form{{Kind: "item", Name: "Shortbow", ID: "shortbow"}},
+			}},
+		}}},
+	}
+	units := []Unit{{
+		ID: "bow", Kind: "crafted", FormKind: "item", FormName: "Shortbow",
+		ItemID: "shortbow", Category: "Weapon", Groups: []string{"Ranged", "Light Ammo", "Muscular", "Bow"},
+		Quantity: 1,
+	}}
+	plan := (&Calculator{}).Plan(item, units)
+	if !plan.Valid {
+		t.Fatalf("expected a valid plan: %s", plan.Error)
+	}
+	if !containsFold(plan.Output.Groups, "Light Ammo") {
+		t.Fatalf("output groups = %v, missing Light Ammo", plan.Output.Groups)
+	}
+	if containsFold(plan.Output.Groups, "Heavy Ammo") {
+		t.Fatalf("output groups = %v, should not contain the unchosen base's Heavy Ammo", plan.Output.Groups)
 	}
 }
 

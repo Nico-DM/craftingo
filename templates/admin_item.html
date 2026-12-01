@@ -29,7 +29,7 @@
 <div><label>Archetype base</label><input name="archetype_base_name" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Name}}{{end}}"></div>
 <div><label>Archetype tier</label><input name="archetype_tier" type="number" min="0" max="4" value="{{if .Item.Archetype}}{{if .Item.Archetype.Tier}}{{.Item.Archetype.Tier}}{{end}}{{end}}"></div>
 </div>
-<label>Properties</label><input name="properties" value="{{if .Item.Properties}}{{.Item.Properties}}{{end}}" style="width:100%">
+<label>Groups</label><input name="groups" value="{{if .Item.Groups}}{{.Item.Groups}}{{end}}" style="width:100%">
 <label>Short description</label><input name="short_description" value="{{if .Item.ShortDescription}}{{.Item.ShortDescription}}{{end}}" style="width:100%">
 <label>Intrinsic tags (comma separated)</label><input name="intrinsic_tags" value="{{.Tags}}" style="width:100%">
 <label>Description (Markdown)</label><textarea name="description" rows="8" style="width:100%">{{if .Item.Description}}{{.Item.Description}}{{end}}</textarea>

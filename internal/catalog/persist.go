@@ -80,6 +80,7 @@ func SaveRecipe(ctx context.Context, q *database.Queries, itemID string, r *Reci
 		for j, o := range g.Options {
 			forms, _ := json.Marshal(o.Forms)
 			traits, _ := json.Marshal(o.Traits)
+			groupsAll, _ := json.Marshal(o.GroupsAll)
 			tagsAll, _ := json.Marshal(o.TagsAll)
 			tagsAny, _ := json.Marshal(o.TagsAny)
 			outTags, _ := json.Marshal(o.OutputTags)
@@ -95,6 +96,7 @@ func SaveRecipe(ctx context.Context, q *database.Queries, itemID string, r *Reci
 				Tier:          tier,
 				Forms:         string(forms),
 				Traits:        string(traits),
+				GroupsAll:     string(groupsAll),
 				TagsAll:       string(tagsAll),
 				TagsAny:       string(tagsAny),
 				OutputTags:    string(outTags),

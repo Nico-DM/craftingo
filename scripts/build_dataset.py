@@ -95,11 +95,8 @@ TAG_ALIASES = {
     "wax": "Fluid",
     "10-foot": "10-foot",
     "10 foot": "10-foot",
-    "sword": "Sword",
-    "axe": "Axe",
     "dragon": "Dragon",
     "bug": "Bug",
-    "slashing": "Slashing",
 }
 TAG_DISPLAY = {t.lower(): t for t in RAW_FORMS + TRAITS + sorted(GENERIC_FORMS)}
 
@@ -138,17 +135,16 @@ DRAGONS = {
     "Green": ("Poisonous", ["Bone", "Hide", "Fluid"]),
     "Red": ("Fiery", ["Bone", "Hide", "Fluid"]),
     "White": ("Cold", ["Bone", "Hide", "Fluid"]),
-    "Brass": ("Fiery", ["Bone", "Hide", "Fluid"]),
-    "Bronze": ("Lightning", ["Bone", "Hide", "Fluid"]),
-    "Copper": ("Acidic", ["Bone", "Hide", "Fluid"]),
-    "Gold": ("Fiery", ["Bone", "Hide", "Fluid"]),
-    "Silver": ("Cold", ["Bone", "Hide", "Fluid"]),
-    "Amethyst": ("Forceful", ["Mineral"]),
-    "Crystal": ("Radiant", ["Mineral"]),
-    "Emerald": ("Psychic", ["Mineral"]),
-    "Sapphire": ("Thundering", ["Mineral"]),
-    "Topaz": ("Necrotic", ["Mineral"]),
-    "Brass (metallic)": ("Fiery", ["Metal"]),
+    "Brass": ("Fiery", ["Bone", "Metal", "Fluid"]),
+    "Bronze": ("Lightning", ["Bone", "Metal", "Fluid"]),
+    "Copper": ("Acidic", ["Bone", "Metal", "Fluid"]),
+    "Gold": ("Fiery", ["Bone", "Metal", "Fluid"]),
+    "Silver": ("Cold", ["Bone", "Metal", "Fluid"]),
+    "Amethyst": ("Forceful", ["Bone", "Mineral", "Fluid"]),
+    "Crystal": ("Radiant", ["Bone", "Mineral", "Fluid"]),
+    "Emerald": ("Psychic", ["Bone", "Mineral", "Fluid"]),
+    "Sapphire": ("Thundering", ["Bone", "Mineral", "Fluid"]),
+    "Topaz": ("Necrotic", ["Bone", "Mineral", "Fluid"]),
 }
 
 # Recipe names that mean a catalog item but are spelled differently. These are
@@ -185,15 +181,6 @@ ITEM_ALIASES = {
 
 WORD_FIXES = {"Posionous": "Poisonous", "Fuid": "Fluid"}
 
-# Weapon bases get the grouping tag the recipes use ("Sword of Wounding" needs a
-# "Sword" weapon). Curated; append as needed.
-BASE_TAGS = {
-    "Longsword": ["Sword"], "Shortsword": ["Sword"], "Greatsword": ["Sword"],
-    "Rapier": ["Sword"], "Scimitar": ["Sword"], "Claymore": ["Sword"],
-    "Battleaxe": ["Axe"], "Greataxe": ["Axe"], "Handaxe": ["Axe"],
-    "Halberd": ["Axe"], "Glaive": ["Axe"],
-}
-
 # Explicit recipe rewrites agreed with the data owner.
 RECIPE_OVERRIDES = {
     "Flask or Tankard": ["1x Metal, 2x Glass/Hide/Bone/Metal"],
@@ -217,6 +204,8 @@ RARITY_RE = re.compile(r"^(C|UC|R|VR|L)\s+(.+)$")
 TIER_RE = re.compile(r"^\+(\d)\s+(.+)$")
 PAREN_RE = re.compile(r"\(([^()]*)\)")
 LEADING_PAREN_RE = re.compile(r"^\(([^()]*)\)\s*")
+BRACKET_RE = re.compile(r"\[([^\[\]]*)\]")
+LEADING_BRACKET_RE = re.compile(r"^\[([^\[\]]*)\]\s*")
 AS_RE = re.compile(r"^As\s+(?:\(([^()]*)\)\s*)?(.+)$")
 TRAILING_COUNT_RE = re.compile(r"\s*\(\s*\d[\d,]*[^)]*\)\s*$")
 OUTPUT_QTY_RE = re.compile(r"\((\d+)\)\s*$")
@@ -263,7 +252,7 @@ def output_quantity(name: str) -> int:
     """A trailing `(N)` is the batch size one craft produces: `Arrows (20)`.
 
     Only a bare number counts; parentheses that carry a qualifier
-    (`Luck Blade (3, Sword)`) describe the item, not a quantity.
+    (`Luck Blade (3 charges)`) describe the item, not a quantity.
     """
     m = OUTPUT_QTY_RE.search(name)
     if not m:
@@ -321,7 +310,7 @@ class ItemIndex:
         return self.find(base), tier
 
 
-def item_intrinsic_tags(name: str, index: ItemIndex | None = None) -> list[str]:
+def item_intrinsic_tags(name: str) -> list[str]:
     tags = []
     for m in re.finditer(r"\(([^()]*)\)\s*$", name):
         content = m.group(1).strip()
@@ -330,12 +319,6 @@ def item_intrinsic_tags(name: str, index: ItemIndex | None = None) -> list[str]:
             if not part or re.fullmatch(r"[\d,]+", part):
                 continue
             tag = canon_tag(part)
-            if tag not in tags:
-                tags.append(tag)
-    if index:
-        base = re.sub(r"\s*\([^()]*\)\s*$", "", name).strip()
-        for t in BASE_TAGS.get(base, []):
-            tag = canon_tag(t)
             if tag not in tags:
                 tags.append(tag)
     return tags
@@ -351,6 +334,7 @@ def new_option() -> dict:
         "any_raw": False,
         "forms": [],        # [{"kind": raw|item|generic, "name": ..., "id": ...}]
         "traits": [],
+        "groups_all": [],   # item groups the base must belong to, e.g. Hard
         "tags_all": [],
         "tags_any": [],
         "output_tags": [],      # tags the crafted item definitely carries
@@ -370,6 +354,14 @@ def normalize_option(opt: dict) -> dict:
         opt[key] = seen
     # A tag that is required cannot also be a free choice.
     opt["tags_any"] = [t for t in opt["tags_any"] if t not in opt["tags_all"]]
+
+    seen_groups, groups = set(), []
+    for g in opt["groups_all"]:
+        group = re.sub(r"\s+", " ", g).strip()
+        if group and group.lower() not in seen_groups:
+            seen_groups.add(group.lower())
+            groups.append(group)
+    opt["groups_all"] = groups
 
     seen_forms, forms = set(), []
     for f in opt["forms"]:
@@ -396,6 +388,18 @@ def classify_part(part: str, index: ItemIndex):
     # leading parenthesised qualifiers were already peeled off by the caller
     inner = PAREN_RE.findall(part)
     name = PAREN_RE.sub(" ", part)
+    # [Group] is a required item group ("[Hard] Armor"), distinct from a
+    # material tag ("(Metal) Armor"). [Trait] is the variable-trait marker.
+    groups_all = []
+    for content in BRACKET_RE.findall(name):
+        for chunk in content.split(","):
+            chunk = chunk.strip()
+            if chunk and chunk.lower() != "trait" and chunk not in groups_all:
+                groups_all.append(chunk)
+    name = BRACKET_RE.sub(
+        lambda m: m.group(0) if m.group(1).strip().lower() == "trait" else " ",
+        name,
+    )
     name = clean(name)
     for content in inner:
         for chunk in content.split(","):
@@ -411,6 +415,7 @@ def classify_part(part: str, index: ItemIndex):
                 tags_all.append(chunk)
 
     opt = new_option()
+    opt["groups_all"] = groups_all
     opt["tags_all"], opt["tags_any"] = tags_all, tags_any
 
     if not name:
@@ -528,8 +533,22 @@ def parse_token(raw: str, index: ItemIndex) -> tuple[str, Any]:
         break
 
     # Leading parenthesised qualifiers apply to every alternative in the token.
-    global_tags_all, global_tags_any = [], []
+    # Bracketed qualifiers are required item groups ("[Hard] Armor").
+    global_tags_all, global_tags_any, global_groups_all = [], [], []
+    variable = False
     while True:
+        bm = LEADING_BRACKET_RE.match(rest)
+        if bm:
+            content = bm.group(1).strip()
+            if content.lower() == "trait":
+                variable = True
+            else:
+                for chunk in content.split(","):
+                    group = chunk.strip()
+                    if group and group.lower() not in (g.lower() for g in global_groups_all):
+                        global_groups_all.append(group)
+            rest = rest[bm.end():]
+            continue
         lm = LEADING_PAREN_RE.match(rest)
         if not lm:
             break
@@ -548,19 +567,21 @@ def parse_token(raw: str, index: ItemIndex) -> tuple[str, Any]:
                     global_tags_all.append(tag)
         rest = rest[lm.end():]
 
-    variable = "of the same trait" in rest or "[Trait]" in rest
+    variable = variable or "of the same trait" in rest or "[Trait]" in rest
     if variable:
         rest = rest.replace("of the same trait", " ")
         rest = rest.replace("[Trait]", " ")
         rest = re.sub(r"[\s()]+", " ", rest).strip()
         if not rest:
+            opt = new_option()
+            opt["groups_all"] = list(global_groups_all)
             return "group", ({
                 "quantity": qty,
                 "quantity_max": qty_max,
                 "min_rarity": min_rarity,
                 "trait_mode": "variable",
                 "trait_var": None,
-                "options": [new_option()],
+                "options": [opt],
             }, [])
 
     parts = split_alternatives(rest)
@@ -570,6 +591,7 @@ def parse_token(raw: str, index: ItemIndex) -> tuple[str, Any]:
     options, notes = [], []
     for part in parts:
         opt, note = classify_part(part, index)
+        opt["groups_all"] = list(dict.fromkeys(global_groups_all + opt["groups_all"]))
         opt["tags_all"] = list(dict.fromkeys(global_tags_all + opt["tags_all"]))
         opt["tags_any"] = list(dict.fromkeys(global_tags_any + opt["tags_any"]))
         if opt["tier"] is None and token_tier is not None:
@@ -636,6 +658,7 @@ def opt_sig(o: dict):
         o["any_raw"],
         tuple(sorted((f["kind"], f.get("id") or f["name"]) for f in o["forms"])),
         tuple(sorted(o["traits"])),
+        tuple(sorted(g.lower() for g in o["groups_all"])),
         tuple(sorted(o["tags_all"])),
         tuple(sorted(o["tags_any"])),
         o["tier"],
@@ -952,12 +975,16 @@ def collapse_generic_material_options(groups: list[dict], log: list[str]) -> Non
         name = first["forms"][0]["name"]
         tier = first["tier"]
         traits = sorted(first["traits"])
+        groups = sorted(first["groups_all"])
         collapse = True
         for o in options:
             if len(o["forms"]) != 1 or o["forms"][0]["kind"] != "generic":
                 collapse = False
                 break
             if o["forms"][0]["name"] != name or o["tier"] != tier or sorted(o["traits"]) != traits:
+                collapse = False
+                break
+            if sorted(o["groups_all"]) != groups:
                 collapse = False
                 break
             for tag in o["tags_all"] + o["tags_any"]:
@@ -1009,7 +1036,7 @@ def validate_groups(item_name: str, groups: list[dict], warnings: list[str]) -> 
         if g["trait_mode"] == "variable":
             continue
         for o in g["options"]:
-            if not (o["forms"] or o["traits"] or o["any_raw"]):
+            if not (o["forms"] or o["traits"] or o["any_raw"] or o["groups_all"]):
                 warnings.append(f"{item_name}: option has no form, trait or Material")
             if o["tags_all"] and set(o["tags_all"]) & set(o["tags_any"]):
                 warnings.append(f"{item_name}: tag both required and optional")
@@ -1074,10 +1101,12 @@ def render_option(o: dict) -> str:
         base = "Material"
     else:
         base = "/".join(form_label(f) for f in o["forms"]) or ""
-    if o["tier"]:
-        base = f"+{o['tier']} {base}"
     if o["traits"]:
         base = "/".join(o["traits"]) + (" " + base if base else "")
+    if o["groups_all"]:
+        base = "[" + ", ".join(o["groups_all"]) + "] " + base
+    if o["tier"]:
+        base = f"+{o['tier']} {base}"
     if o["tags_all"]:
         base += " (" + ", ".join(o["tags_all"]) + ")"
     if o["tags_any"]:
@@ -1259,7 +1288,7 @@ def add_synthetic_tier_templates(items: list[dict]) -> None:
             "scraped_type": "Ammunition",
             "attunement": "",
             "damage": "",
-            "properties": "",
+            "groups": "",
             "weight": "",
             "value": "",
         })
@@ -1458,7 +1487,7 @@ def build() -> int:
             "variant_label": variant_label,
             "attunement": r.get("attunement") or None,
             "damage": r.get("damage") or None,
-            "properties": r.get("properties") or None,
+            "groups": r.get("groups") or None,
             "weight": r.get("weight") or None,
             "value": r.get("value") or None,
             "description": r.get("_description") or None,
@@ -1469,7 +1498,7 @@ def build() -> int:
             "match_method": r.get("match_method") or None,
             "match_detail": r.get("match_detail") or None,
             "match_confidence": float(r["match_confidence"]) if r.get("match_confidence") else None,
-            "intrinsic_tags": item_intrinsic_tags(r["name"], index),
+            "intrinsic_tags": item_intrinsic_tags(r["name"]),
             "archetype": r["_archetype"],
             "template": r.get("_template", False),
             "recipe": r["_recipe"],

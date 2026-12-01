@@ -23,6 +23,7 @@ type Unit struct {
 	Trait    string
 	TraitQty int
 	Tier     int
+	Groups   []string
 	Tags     []string
 	Quantity int
 	Magic    bool
@@ -82,6 +83,11 @@ func MatchOption(unit Unit, opt catalog.Option) bool {
 	}
 	if len(opt.Traits) > 0 && !containsFold(opt.Traits, unit.Trait) {
 		return false
+	}
+	for _, group := range opt.GroupsAll {
+		if !containsFold(unit.Groups, group) {
+			return false
+		}
 	}
 	for _, tag := range opt.TagsAll {
 		if !containsFold(unit.Tags, tag) {
@@ -323,6 +329,9 @@ func (c *Calculator) derive(units []Unit) {
 				units[i].Name = it.Name
 			}
 			units[i].Magic = units[i].Magic || it.Magic
+			if len(units[i].Groups) == 0 {
+				units[i].Groups = it.GroupsList()
+			}
 			if units[i].Tier == 0 && units[i].Kind == "crafted" {
 				units[i].Tier = itemTier(it)
 			}
@@ -419,6 +428,9 @@ func RenderOption(o catalog.Option) string {
 	}
 	if len(o.Traits) > 0 {
 		parts = append(parts, strings.Join(o.Traits, " + "))
+	}
+	if len(o.GroupsAll) > 0 {
+		parts = append(parts, "["+strings.Join(o.GroupsAll, ", ")+"]")
 	}
 	if len(o.TagsAll) > 0 {
 		parts = append(parts, "("+strings.Join(o.TagsAll, ", ")+")")

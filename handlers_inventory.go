@@ -55,6 +55,7 @@ func (cfg *apiConfig) loadUnits(r *http.Request) ([]crafting.Unit, error) {
 					unit.Subtype = *it.Subtype
 				}
 				unit.Magic = unit.Magic || it.Magic
+				unit.Groups = it.GroupsList()
 				if unit.Tier == 0 {
 					unit.Tier = it.Tier()
 				}

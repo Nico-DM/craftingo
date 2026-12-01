@@ -70,7 +70,7 @@ type Item struct {
 	VariantLabel      sql.NullString
 	Attunement        sql.NullString
 	Damage            sql.NullString
-	Properties        sql.NullString
+	Groups            sql.NullString
 	Weight            sql.NullString
 	Value             sql.NullString
 	Description       sql.NullString
@@ -135,6 +135,7 @@ type RecipeOption struct {
 	TagsAny       string
 	OutputTags    string
 	OutputTagsAny string
+	GroupsAll     string
 }
 
 type Session struct {

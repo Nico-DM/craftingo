@@ -34,7 +34,10 @@ Raw forms are `Bone`, `Fluid`, `Food`, `Glass`, `Hide`, `Metal`, `Mineral`,
 
 Tags are freeform but canonicalized (for example `Hardwood` -> `Wood`,
 `Leather` -> `Hide`, `10-Foot` -> `10-foot`). A tag in `tags_all` is required;
-one of `tags_any` is required when that list is non-empty.
+one of `tags_any` is required when that list is non-empty. Item **groups**
+(`Sword`, `Axe`, `Hard`, ...) are separate item metadata from tags; a recipe
+requires them with `[Group]` syntax and they are read from the item's `groups`
+column, not from its tags.
 
 ## Descriptions
 
@@ -85,6 +88,7 @@ An option can specify:
 - one or more forms: raw form, item, or a generic category
   (`Weapon`, `Armor`, `Ammunition`, `Focus`, `Instrument`)
 - required traits
+- required item groups (`[Hard] Armor`, `[Sword] Weapon`)
 - required/optional tags
 - output tags inherited by the crafted item (only for material-like crafted items
   such as `Staff`, `Shield`, `Flask or Tankard`, dragon vessels, ...)
@@ -133,12 +137,14 @@ Two kinds are generated rather than stored as flat recipes:
 - **tier**: `Weapon +1` .. `Weapon +4`, `Armor +1` .. `Armor +3` are templates over
   any base of that category.
 - **modifier**: a named item whose recipe consumes a generic base, e.g.
-  `Vicious Weapon` consumes a `+2 Weapon`, or `Flame Tongue (Sword)` consumes a
-  `+2` sword. These are not flattened: a Vicious Greataxe is crafted from a
-  `+2 Greataxe`.
+  `Vicious Weapon` consumes a `+2 Weapon`, or `Flame Tongue` consumes a
+  `+2 [Sword] Weapon`. These are not flattened: a Vicious Greataxe is crafted
+  from a `+2 Greataxe`. A modifier's base picker is narrowed by the option's
+  group requirements, so Flame Tongue only offers Sword-group weapons.
 
 Generated combos get a composed page; each crafted inventory instance gets its own
-page.
+page. A generated weapon or armor keeps the groups of its chosen base, so a
+Flame Tongue made from a Rapier is still an Agile Sword.
 
 ## Non-material requirements
 
@@ -148,8 +154,9 @@ counting.
 
 ## Database shape
 
-- `items`: denormalized item + 5e.tools stat block, intrinsic tags, archetype,
-  and `visible` (DM-controlled; players only see visible rows).
+- `items`: denormalized item + 5e.tools stat block, comma-separated `groups`,
+  intrinsic tags, archetype, and `visible` (DM-controlled; players only see
+  visible rows).
 - `recipes`, `recipe_groups`, `recipe_options`, `recipe_extras`: the canonical
   recipe tree. Forms/traits/tags are JSON arrays because they are read and written
   as a unit.

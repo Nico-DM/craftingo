@@ -112,7 +112,7 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		VariantLabel:     nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("variant_label")))),
 		Attunement:       nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("attunement")))),
 		Damage:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("damage")))),
-		Properties:       nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("properties")))),
+		Groups:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("groups")))),
 		Weight:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("weight")))),
 		Value:            nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("value")))),
 		Description:      nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("description")))),

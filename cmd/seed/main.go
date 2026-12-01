@@ -155,7 +155,7 @@ func toUpsertParams(it catalog.Item, now string) database.UpsertItemParams {
 		VariantLabel:     narg(it.VariantLabel),
 		Attunement:       narg(it.Attunement),
 		Damage:           narg(it.Damage),
-		Properties:       narg(it.Properties),
+		Groups:           narg(it.Groups),
 		Weight:           narg(it.Weight),
 		Value:            narg(it.Value),
 		Description:      narg(it.Description),

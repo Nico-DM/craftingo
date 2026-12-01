@@ -129,6 +129,7 @@ func (c *Calculator) PlanWithTrait(item *catalog.Item, units []Unit, preferredTr
 		TraitQty: traitTotals[chosenTrait],
 		Quantity: item.Recipe.OutputQty(),
 		Magic:    item.Magic,
+		Groups:   outputGroups(item, groups, byID),
 		Tags:     outputTags(item, groups, byID),
 	}
 	out.Tier = itemTier(item)
@@ -399,6 +400,30 @@ func mergeConsumed(groups []GroupPlan) []Allocation {
 	return out
 }
 
+func outputGroups(item *catalog.Item, groups []GroupPlan, byID map[string]Unit) []string {
+	var out []string
+	// A magic item keeps the groups of the base it was crafted from, so a
+	// Flame Tongue made from a Rapier is still an Agile Sword. Prefer the
+	// consumed base over the item's own groups: an item with several possible
+	// bases (Dragon Wing Bow) lists the union on its catalog row, but only the
+	// chosen base's groups belong on the crafted instance.
+	for _, gp := range groups {
+		for _, a := range gp.Consumed {
+			for _, g := range byID[a.UnitID].Groups {
+				out = appendUniqueFold(out, g)
+			}
+		}
+	}
+	if len(out) > 0 {
+		return out
+	}
+	// Items made only from raw materials have no base groups to inherit.
+	for _, g := range item.GroupsList() {
+		out = appendUniqueFold(out, g)
+	}
+	return out
+}
+
 func outputTags(item *catalog.Item, groups []GroupPlan, byID map[string]Unit) []string {
 	var tags []string
 	for _, t := range item.IntrinsicTags {
@@ -438,6 +463,9 @@ func cloneUnits(units []Unit) []Unit {
 	for i := range out {
 		if units[i].Tags != nil {
 			out[i].Tags = append([]string(nil), units[i].Tags...)
+		}
+		if units[i].Groups != nil {
+			out[i].Groups = append([]string(nil), units[i].Groups...)
 		}
 	}
 	return out
