@@ -58,32 +58,14 @@ func TestMatchOption(t *testing.T) {
 			want: false,
 		},
 		{
-			name: "generic tier met",
-			unit: Unit{Kind: "crafted", ItemID: "longsword", Category: "Weapon", Tier: 2, Groups: []string{"Sword"}, Quantity: 1},
-			opt: catalog.Option{
-				Forms:     []catalog.Form{{Kind: "generic", Name: "Weapon"}},
-				GroupsAll: []string{"Sword"}, Tier: intPtr(2),
-			},
-			want: true,
-		},
-		{
-			name: "generic tier too low",
-			unit: Unit{Kind: "crafted", ItemID: "longsword", Category: "Weapon", Tier: 1, Groups: []string{"Sword"}, Quantity: 1},
-			opt: catalog.Option{
-				Forms:     []catalog.Form{{Kind: "generic", Name: "Weapon"}},
-				GroupsAll: []string{"Sword"}, Tier: intPtr(2),
-			},
-			want: false,
-		},
-		{
 			name: "generic base rejects magic item",
-			unit: Unit{Kind: "crafted", ItemID: "greataxe", Category: "Weapon", Magic: true, Tier: 2, Quantity: 1},
+			unit: Unit{Kind: "crafted", ItemID: "greataxe", Category: "Weapon", Magic: true, Quantity: 1},
 			opt:  catalog.Option{Forms: []catalog.Form{{Kind: "generic", Name: "Weapon"}}},
 			want: false,
 		},
 		{
 			name: "mundane item form rejects magic variant",
-			unit: Unit{Kind: "crafted", ItemID: "greataxe", Category: "Weapon", Magic: true, Tier: 2, Quantity: 1},
+			unit: Unit{Kind: "crafted", ItemID: "greataxe", Category: "Weapon", Magic: true, Quantity: 1},
 			opt:  catalog.Option{Forms: []catalog.Form{{Kind: "item", Name: "Greataxe", ID: "greataxe", Mundane: true}}},
 			want: false,
 		},
@@ -175,7 +157,7 @@ func TestCraftedTraitQuantityCountsTowardTraitGroup(t *testing.T) {
 				Quantity: 1, TraitMode: "fixed",
 				Options: []catalog.Option{{
 					Forms:   []catalog.Form{{Kind: "generic", Name: "Weapon"}},
-					TagsAll: []string{"Sword"}, Tier: intPtr(2),
+					TagsAll: []string{"Sword"},
 				}},
 			},
 			{
@@ -188,7 +170,7 @@ func TestCraftedTraitQuantityCountsTowardTraitGroup(t *testing.T) {
 		{
 			ID: "shortsword", Kind: "crafted", FormKind: "item", ItemID: "shortsword",
 			Category: "Weapon", Name: "Shortsword", Rarity: "Rare", Trait: "Fiery",
-			TraitQty: 5, Tier: 2, Tags: []string{"Sword"}, Quantity: 1,
+			TraitQty: 5, Tags: []string{"Sword"}, Quantity: 1,
 		},
 		{ID: "ore", Kind: "material", FormKind: "raw", FormName: "Mineral", Rarity: "Uncommon", Trait: "Fiery", Quantity: 3},
 	}
@@ -346,9 +328,9 @@ func TestPlanOutputUsesChosenBaseGroups(t *testing.T) {
 
 func TestPlanBatchOutput(t *testing.T) {
 	item := &catalog.Item{
-		ID: "arrows-plus-3", Name: "Arrows +3 (20)", Rarity: "Very Rare", Category: "Ammunition",
-		ScrapedName: strPtr("+3 Arrow"), Magic: true,
-		Recipe: &catalog.Recipe{Kind: "groups", Rarity: "Very Rare", OutputQuantity: 20, Groups: []catalog.Group{{
+		ID: "arrows", Name: "Arrows (20)", Rarity: "Common", Category: "Ammunition",
+		ScrapedName: strPtr("Arrow"),
+		Recipe: &catalog.Recipe{Kind: "groups", Rarity: "Common", OutputQuantity: 20, Groups: []catalog.Group{{
 			Quantity: 2, TraitMode: "fixed",
 			Options: []catalog.Option{{Forms: []catalog.Form{{Kind: "raw", Name: "Metal"}}}},
 		}}},
@@ -361,11 +343,8 @@ func TestPlanBatchOutput(t *testing.T) {
 	if plan.Output.Quantity != 20 {
 		t.Fatalf("output quantity = %d, want 20", plan.Output.Quantity)
 	}
-	if plan.Output.Name != "+3 Arrow" {
-		t.Fatalf("output name = %q, want +3 Arrow", plan.Output.Name)
-	}
-	if plan.Output.Tier != 3 {
-		t.Fatalf("output tier = %d, want 3 from the name", plan.Output.Tier)
+	if plan.Output.Name != "Arrow" {
+		t.Fatalf("output name = %q, want Arrow", plan.Output.Name)
 	}
 }
 
@@ -377,18 +356,16 @@ func TestBatchConsumptionAndOutput(t *testing.T) {
 			Quantity: 10, TraitMode: "fixed",
 			Options: []catalog.Option{{
 				Forms: []catalog.Form{{Kind: "generic", Name: "Ammunition"}},
-				Tier:  intPtr(3),
 			}},
 		}}},
 	}
 	units := []Unit{{
-		ID: "arrows", Kind: "crafted", FormKind: "item", ItemID: "arrows-plus-3",
-		Category: "Ammunition", Name: "+3 Arrow", Rarity: "Very Rare",
-		Tier: 3, Magic: true, Quantity: 20,
+		ID: "arrows", Kind: "crafted", FormKind: "item", ItemID: "arrows",
+		Category: "Ammunition", Name: "Arrow", Rarity: "Common", Quantity: 20,
 	}}
 	plan := (&Calculator{}).Plan(slaying, units)
 	if !plan.Valid {
-		t.Fatalf("expected 20 arrows to satisfy 10x +3 ammunition: %s", plan.Error)
+		t.Fatalf("expected 20 arrows to satisfy 10x ammunition: %s", plan.Error)
 	}
 	if len(plan.Consumed) != 1 || plan.Consumed[0].Quantity != 10 {
 		t.Fatalf("expected 10 arrows consumed, got %+v", plan.Consumed)

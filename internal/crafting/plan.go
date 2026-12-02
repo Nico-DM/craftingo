@@ -132,7 +132,6 @@ func (c *Calculator) PlanWithTrait(item *catalog.Item, units []Unit, preferredTr
 		Groups:   outputGroups(item, groups, byID),
 		Tags:     outputTags(item, groups, byID),
 	}
-	out.Tier = itemTier(item)
 
 	p.TraitTotals = traitTotals
 	p.Output = out
@@ -476,12 +475,6 @@ func itemSubtypeOf(it *catalog.Item) string {
 		return ""
 	}
 	return *it.Subtype
-}
-
-// itemTier reads the tier from the archetype, falling back to the name for
-// named batch rows such as "Arrows +3 (20)" that are not generated templates.
-func itemTier(it *catalog.Item) int {
-	return it.Tier()
 }
 
 func rarityName(rank int, fallback string) string {

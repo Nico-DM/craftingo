@@ -2,8 +2,8 @@
 
 A D&D 5e crafting catalog and calculator. It normalizes a homebrew crafting
 dataset into one canonical recipe per item, serves a public catalog, and adds
-accounts, inventory, a can-craft calculator, a DM editor, and a modular
-generator for tiered/modifier items.
+accounts, inventory, a can-craft calculator, a DM editor, and a generator for
+modifier items.
 
 Stack: Go, chi, sqlc, SQLite (local) or Turso (libsql).
 
@@ -98,7 +98,7 @@ of truth for items, recipes and stats; do not hand-edit `data/build`.
 - **Accounts**: DM and player roles, password + session cookie. DMs create
   accounts; there is no signup.
 - **Inventory**: raw material stacks (form + rarity + optional trait + tags) and
-  crafted item stacks (tier, magic, trait, tags, quantity). Materials and
+  crafted item stacks (magic, trait, tags, quantity). Materials and
   crafted items have separate add forms, filters and sorting. Batch crafts such
   as `Arrows (20)` enter the inventory as a single stack of 20.
 - **List ordering**: filters and sorting apply immediately. The combined
@@ -119,10 +119,9 @@ of truth for items, recipes and stats; do not hand-edit `data/build`.
   check, not a purchase optimizer.
 - **DM editor**: edit item metadata, intrinsic tags, archetypes and the recipe
   JSON, with validation and transactional replacement.
-- **Generator**: tier templates (`Weapon +1` .. `+4`, `Armor +1` .. `+3`,
-  `Ammunition +1` .. `+4`) and named modifiers composed over a chosen base.
-  Nothing is flattened. `Vicious Weapon` is a named modifier, not a tier
-  template.
+- **Generator**: named modifiers composed over a chosen mundane base. Nothing is
+  flattened. `Vicious Weapon` is a named modifier: a Vicious Greataxe is
+  crafted from a mundane Greataxe.
 
 ## Recipe model
 

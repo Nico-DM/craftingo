@@ -8,12 +8,6 @@ While holding this tool, you gain a +1 bonus to the spell attack rolls and the s
 
 As an action, you can focus on the tool to channel your creative forces. Choose a cantrip that you don't know from any class list. For 8 hours, you can cast that cantrip, and it counts as an artificer cantrip for you. Once this property is used, it can't be used again until the next dawn.
 
-#### +1 Ammunition
-
----
-
-You have a +1 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
 #### +1 Amulet of the Devout
 
 ---
@@ -30,24 +24,6 @@ While you are holding this leather-bound book, you can use it as a spellcasting 
 
 You can use this book as a spellbook. In addition, when you use your Arcane Recovery feature, you can increase the number of spell slot levels you regain by 1.
 
-#### +1 Armor
-
----
-
-You have a +1 bonus to AC while wearing this armor.
-
-#### +1 Arrow
-
----
-
-You have a +1 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
-#### +1 Battling Clothes
-
----
-
-This magical set of clothes grants a +1 bonus to AC and counts as rare armor for the purposes of applying runes and gaining their effects. It doesn't require any proficiency to use. If you are wearing a set of armor over the clothes, the clothes’ runes and bonus to AC get suppressed until you remove the armor.
-
 #### +1 Bloodwell Vial
 
 ---
@@ -55,18 +31,6 @@ This magical set of clothes grants a +1 bonus to AC and counts as rare armor for
 To attune to this vial, you must place a few drops of your blood into it. The vial can't be opened while your attunement to it lasts. If your attunement to the vial ends, the contained blood turns to ash. You can use the vial as a spellcasting focus for your spells while wearing or holding it, and you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your sorcerer spells.
 
 In addition, when you roll any Hit Dice to recover hit points while you are carrying the vial, you can regain 5 sorcery points. This property of the vial can't be used again until the next dawn.
-
-#### +1 Blowgun Needle
-
----
-
-You have a +1 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
-#### +1 Crossbow Bolt
-
----
-
-You have a +1 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
 
 #### +1 Dragonhide Belt
 
@@ -119,37 +83,11 @@ While holding this rod, you gain a +1 bonus to spell attack rolls and to the sav
 
 In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
 
-#### +1 Shield
-
----
-
-While holding this shield, you have a +1 bonus to AC. This bonus is in addition to the shield's normal bonus to AC.
-
-A shield is made from wood or metal and is carried in one hand. Wielding a shield increases your Armor Class by 2. You can benefit from only one shield at a time.
-
-#### +1 Sling Bullet
-
----
-
-You have a +1 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
 #### +1 Wand of the War Mage
 
 ---
 
 While you are holding this wand, you gain a +1 bonus to spell attack rolls. In addition, you ignore half cover when making a spell attack.
-
-#### +1 Weapon
-
----
-
-You have a +1 bonus to attack and damage rolls made with this magic weapon.
-
-#### +1 Wraps of Unarmed Power
-
----
-
-While wearing these wraps, you have a +1 bonus to attack rolls and damage rolls made with your Unarmed Strikes. Your unarmed strikes also count as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage.
 
 #### +2 All-Purpose Tool
 
@@ -160,12 +98,6 @@ This simple screwdriver can transform into a variety of tools; as an action, you
 While holding this tool, you gain a +2 bonus to the spell attack rolls and the saving throw DCs of your artificer spells.
 
 As an action, you can focus on the tool to channel your creative forces. Choose a cantrip that you don't know from any class list. For 8 hours, you can cast that cantrip, and it counts as an artificer cantrip for you. Once this property is used, it can't be used again until the next dawn.
-
-#### +2 Ammunition
-
----
-
-You have a +2 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
 
 #### +2 Amulet of the Devout
 
@@ -183,24 +115,6 @@ While you are holding this leather-bound book, you can use it as a spellcasting 
 
 You can use this book as a spellbook. In addition, when you use your Arcane Recovery feature, you can increase the number of spell slot levels you regain by 1.
 
-#### +2 Armor
-
----
-
-You have a +2 bonus to AC while wearing this armor.
-
-#### +2 Arrow
-
----
-
-You have a +2 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
-#### +2 Battling Clothes
-
----
-
-This magical set of clothes grants a +2 bonus to AC and counts as very rare armor for the purposes of applying runes and gaining their effects. It doesn't require any proficiency to use. If you are wearing a set of armor over the clothes, the clothes’ runes and bonus to AC get suppressed until you remove the armor.
-
 #### +2 Bloodwell Vial
 
 ---
@@ -208,18 +122,6 @@ This magical set of clothes grants a +2 bonus to AC and counts as very rare armo
 To attune to this vial, you must place a few drops of your blood into it. The vial can't be opened while your attunement to it lasts. If your attunement to the vial ends, the contained blood turns to ash. You can use the vial as a spellcasting focus for your spells while wearing or holding it, and you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your sorcerer spells.
 
 In addition, when you roll any Hit Dice to recover hit points while you are carrying the vial, you can regain 5 sorcery points. This property of the vial can't be used again until the next dawn.
-
-#### +2 Blowgun Needle
-
----
-
-You have a +2 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
-#### +2 Crossbow Bolt
-
----
-
-You have a +2 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
 
 #### +2 Dragonhide Belt
 
@@ -272,37 +174,11 @@ While holding this rod, you gain a +2 bonus to spell attack rolls and to the sav
 
 In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
 
-#### +2 Shield
-
----
-
-While holding this shield, you have a +2 bonus to AC. This bonus is in addition to the shield's normal bonus to AC.
-
-A shield is made from wood or metal and is carried in one hand. Wielding a shield increases your Armor Class by 2. You can benefit from only one shield at a time.
-
-#### +2 Sling Bullet
-
----
-
-You have a +2 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
 #### +2 Wand of the War Mage
 
 ---
 
 While you are holding this wand, you gain a +2 bonus to spell attack rolls. In addition, you ignore half cover when making a spell attack.
-
-#### +2 Weapon
-
----
-
-You have a +2 bonus to attack and damage rolls made with this magic weapon.
-
-#### +2 Wraps of Unarmed Power
-
----
-
-While wearing these wraps, you have a +2 bonus to attack rolls and damage rolls made with your Unarmed Strikes. Your unarmed strikes also count as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage.
 
 #### +3 All-Purpose Tool
 
@@ -313,12 +189,6 @@ This simple screwdriver can transform into a variety of tools; as an action, you
 While holding this tool, you gain a +3 bonus to the spell attack rolls and the saving throw DCs of your artificer spells.
 
 As an action, you can focus on the tool to channel your creative forces. Choose a cantrip that you don't know from any class list. For 8 hours, you can cast that cantrip, and it counts as an artificer cantrip for you. Once this property is used, it can't be used again until the next dawn.
-
-#### +3 Ammunition
-
----
-
-You have a +3 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
 
 #### +3 Amulet of the Devout
 
@@ -336,24 +206,6 @@ While you are holding this leather-bound book, you can use it as a spellcasting 
 
 You can use this book as a spellbook. In addition, when you use your Arcane Recovery feature, you can increase the number of spell slot levels you regain by 1.
 
-#### +3 Armor
-
----
-
-You have a +3 bonus to AC while wearing this armor.
-
-#### +3 Arrow
-
----
-
-You have a +3 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
-#### +3 Battling Clothes
-
----
-
-This magical set of clothes grants a +3 bonus to AC and counts as legendary armor for the purposes of applying runes and gaining their effects. It doesn't require any proficiency to use. If you are wearing a set of armor over the clothes, the clothes’ runes and bonus to AC get suppressed until you remove the armor.
-
 #### +3 Bloodwell Vial
 
 ---
@@ -361,18 +213,6 @@ This magical set of clothes grants a +3 bonus to AC and counts as legendary armo
 To attune to this vial, you must place a few drops of your blood into it. The vial can't be opened while your attunement to it lasts. If your attunement to the vial ends, the contained blood turns to ash. You can use the vial as a spellcasting focus for your spells while wearing or holding it, and you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your sorcerer spells.
 
 In addition, when you roll any Hit Dice to recover hit points while you are carrying the vial, you can regain 5 sorcery points. This property of the vial can't be used again until the next dawn.
-
-#### +3 Blowgun Needle
-
----
-
-You have a +3 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
-#### +3 Crossbow Bolt
-
----
-
-You have a +3 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
 
 #### +3 Dragonhide Belt
 
@@ -425,63 +265,11 @@ While holding this rod, you gain a +3 bonus to spell attack rolls and to the sav
 
 In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
 
-#### +3 Shield
-
----
-
-While holding this shield, you have a +3 bonus to AC. This bonus is in addition to the shield's normal bonus to AC.
-
-A shield is made from wood or metal and is carried in one hand. Wielding a shield increases your Armor Class by 2. You can benefit from only one shield at a time.
-
-#### +3 Sling Bullet
-
----
-
-You have a +3 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
 #### +3 Wand of the War Mage
 
 ---
 
 While you are holding this wand, you gain a +3 bonus to spell attack rolls. In addition, you ignore half cover when making a spell attack.
-
-#### +3 Weapon
-
----
-
-You have a +3 bonus to attack and damage rolls made with this magic weapon.
-
-#### +3 Wraps of Unarmed Power
-
----
-
-While wearing these wraps, you have a +3 bonus to attack rolls and damage rolls made with your Unarmed Strikes. Your unarmed strikes also count as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage.
-
-#### +4 Ammunition
-
----
-
-You have a +4 bonus to attack and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.
-
-#### +4 Shield
-
----
-
-While holding this shield, you have a +4 bonus to AC. This bonus is in addition to the shield's normal bonus to AC.
-
-A shield is made from wood or metal and is carried in one hand. Wielding a shield increases your Armor Class by 2. You can benefit from only one shield at a time.
-
-#### +4 Weapon
-
----
-
-You have a +4 bonus to attack and damage rolls made with this magic weapon.
-
-#### +4 Wraps of Unarmed Power
-
----
-
-While wearing these wraps, you have a +4 bonus to attack rolls and damage rolls made with your Unarmed Strikes. Your unarmed strikes also count as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage.
 
 #### Acid (vial)
 

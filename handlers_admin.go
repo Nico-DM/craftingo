@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi"
@@ -87,8 +86,7 @@ func (cfg *apiConfig) handleAdminItem(w http.ResponseWriter, r *http.Request) {
 
 func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	it, ok := cfg.Store.Item(id)
-	if !ok {
+	if _, ok := cfg.Store.Item(id); !ok {
 		http.NotFound(w, r)
 		return
 	}
@@ -117,7 +115,6 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		Value:            nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("value")))),
 		Description:      nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("description")))),
 		IntrinsicTags:    string(tagJSON),
-		IsTemplate:       boolInt(it.Template),
 		UpdatedAt:        now(),
 		ID:               id,
 	}
@@ -126,9 +123,6 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		params.ArchetypeKind = sql.NullString{String: archKind, Valid: true}
 		params.ArchetypeBaseKind = nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("archetype_base_kind"))))
 		params.ArchetypeBaseName = nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("archetype_base_name"))))
-		if tier, err := strconv.Atoi(r.FormValue("archetype_tier")); err == nil {
-			params.ArchetypeTier = sql.NullInt64{Int64: int64(tier), Valid: true}
-		}
 	}
 	if params.Name == "" {
 		redirectErr(w, r, "/admin/items/"+id+"?error=Name+is+required")
@@ -297,12 +291,8 @@ func normalizeRecipe(r *catalog.Recipe) error {
 				}
 			}
 		}
-	case "inherit":
-		if r.BaseSelector == nil || r.BaseSelector.Name == "" {
-			return fmt.Errorf("inherit recipe needs a base_selector")
-		}
 	default:
-		return fmt.Errorf("recipe kind must be groups or inherit")
+		return fmt.Errorf("recipe kind must be groups")
 	}
 	for i := range r.Extras {
 		if r.Extras[i].Kind == "" {

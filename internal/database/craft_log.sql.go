@@ -24,14 +24,14 @@ func (q *Queries) CountCraftLog(ctx context.Context) (int64, error) {
 const createCraftLog = `-- name: CreateCraftLog :one
 INSERT INTO craft_log (
     id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait,
-    trait_qty, tier, magic, tags, recipe, ingredients, created_at
+    trait_qty, magic, tags, recipe, ingredients, created_at
 ) VALUES (
     ?1, ?2, ?3,
     ?4, ?5, ?6, ?7,
-    ?8, ?9, ?10, ?11,
-    ?12, ?13, ?14, ?15
+    ?8, ?9, ?10,
+    ?11, ?12, ?13, ?14
 )
-RETURNING id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, tier, magic, tags, recipe, ingredients, created_at
+RETURNING id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, magic, tags, recipe, ingredients, created_at
 `
 
 type CreateCraftLogParams struct {
@@ -44,7 +44,6 @@ type CreateCraftLogParams struct {
 	Rarity          string
 	Trait           sql.NullString
 	TraitQty        int64
-	Tier            int64
 	Magic           int64
 	Tags            string
 	Recipe          sql.NullString
@@ -63,7 +62,6 @@ func (q *Queries) CreateCraftLog(ctx context.Context, arg CreateCraftLogParams) 
 		arg.Rarity,
 		arg.Trait,
 		arg.TraitQty,
-		arg.Tier,
 		arg.Magic,
 		arg.Tags,
 		arg.Recipe,
@@ -81,7 +79,6 @@ func (q *Queries) CreateCraftLog(ctx context.Context, arg CreateCraftLogParams) 
 		&i.Rarity,
 		&i.Trait,
 		&i.TraitQty,
-		&i.Tier,
 		&i.Magic,
 		&i.Tags,
 		&i.Recipe,
@@ -92,7 +89,7 @@ func (q *Queries) CreateCraftLog(ctx context.Context, arg CreateCraftLogParams) 
 }
 
 const listCraftLog = `-- name: ListCraftLog :many
-SELECT id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, tier, magic, tags, recipe, ingredients, created_at
+SELECT id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, magic, tags, recipe, ingredients, created_at
 FROM craft_log
 ORDER BY created_at DESC, id DESC
 `
@@ -116,7 +113,6 @@ func (q *Queries) ListCraftLog(ctx context.Context) ([]CraftLog, error) {
 			&i.Rarity,
 			&i.Trait,
 			&i.TraitQty,
-			&i.Tier,
 			&i.Magic,
 			&i.Tags,
 			&i.Recipe,
@@ -137,7 +133,7 @@ func (q *Queries) ListCraftLog(ctx context.Context) ([]CraftLog, error) {
 }
 
 const listCraftLogByUnit = `-- name: ListCraftLogByUnit :many
-SELECT id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, tier, magic, tags, recipe, ingredients, created_at
+SELECT id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, magic, tags, recipe, ingredients, created_at
 FROM craft_log
 WHERE inventory_unit_id = ?1
 ORDER BY created_at, id
@@ -162,7 +158,6 @@ func (q *Queries) ListCraftLogByUnit(ctx context.Context, inventoryUnitID sql.Nu
 			&i.Rarity,
 			&i.Trait,
 			&i.TraitQty,
-			&i.Tier,
 			&i.Magic,
 			&i.Tags,
 			&i.Recipe,

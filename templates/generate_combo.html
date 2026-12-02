@@ -5,7 +5,6 @@
 <span class="badge {{rarityClass .Combo.Rarity}}">{{.Combo.Rarity}}</span>
 <span class="badge">generated</span>
 <span class="badge">base: {{.Base.Name}}</span>
-{{if .Arch.Archetype.Tier}}<span class="badge">+{{.Arch.Archetype.Tier}}</span>{{end}}
 </div>
 
 {{if .Checked}}
@@ -19,11 +18,8 @@
 <h2>Composed recipe</h2>
 <div class="panel">
 {{if .Combo.Recipe}}
-  {{if eq .Combo.Recipe.Kind "inherit"}}<p>Same materials as <a href="/items/{{.Base.ID}}">{{.Base.Name}}</a>.</p>
-  {{else}}
-    {{range .Combo.Recipe.Groups}}{{template "formgroup" .}}{{end}}
-    {{template "extras" .Combo.Recipe}}
-  {{end}}
+  {{range .Combo.Recipe.Groups}}{{template "formgroup" .}}{{end}}
+  {{template "extras" .Combo.Recipe}}
   {{range .Combo.Recipe.Notes}}<div class="small muted">note: {{.}}</div>{{end}}
 {{else}}<p class="muted">No recipe.</p>{{end}}
 </div>
@@ -43,7 +39,7 @@
 <h2>This craft would reserve</h2>
 <div class="panel">
 {{range .Plan.Groups}}<div class="opt"><div><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div><div class="small muted">{{range .Consumed}}{{.Name}} ×{{.Quantity}} · {{end}}</div></div>{{end}}
-<p class="small muted">Output: {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Tier}} · +{{.Plan.Output.Tier}}{{end}}{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</p>
+<p class="small muted">Output: {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</p>
 </div>
 {{end}}
 {{end}}
@@ -52,7 +48,7 @@
 <div class="panel">
 <strong><a href="/items/{{.Base.ID}}">{{.Base.Name}}</a></strong>
 {{if .Base.Recipe}}
-  {{if eq .Base.Recipe.Kind "groups"}}{{range .Base.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else}}<div class="small muted">As {{.Base.Recipe.BaseSelector.Name}}</div>{{end}}
+  {{range .Base.Recipe.Groups}}{{template "formgroup" .}}{{end}}
 {{else}}<div class="small muted">No recipe.</div>{{end}}
 </div>
 {{if .Combo.Description}}<h2>Description</h2><div class="panel md">{{markdown .Combo.Description}}</div>{{end}}

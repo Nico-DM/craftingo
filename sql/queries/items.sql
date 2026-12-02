@@ -38,7 +38,6 @@ ORDER BY name;
 SELECT *
 FROM items
 WHERE category = sqlc.arg(category)
-  AND is_template = 0
 ORDER BY name;
 
 -- name: ListCategories :many
@@ -87,8 +86,8 @@ INSERT INTO items (
     short_description, variant_of, variant_label, attunement, damage, groups,
     weight, value, description, scraped_name, stat_source_code, stat_source,
     match_status, match_method, match_detail, match_confidence, intrinsic_tags,
-    archetype_kind, archetype_base_kind, archetype_base_name, archetype_tier,
-    is_template, created_at, updated_at
+    archetype_kind, archetype_base_kind, archetype_base_name,
+    created_at, updated_at
 ) VALUES (
     sqlc.arg(id), sqlc.arg(name), sqlc.arg(category), sqlc.narg(subtype),
     sqlc.arg(type_raw), sqlc.arg(rarity), sqlc.arg(magic), sqlc.arg(visible),
@@ -99,7 +98,7 @@ INSERT INTO items (
     sqlc.narg(stat_source), sqlc.arg(match_status), sqlc.narg(match_method),
     sqlc.narg(match_detail), sqlc.narg(match_confidence), sqlc.arg(intrinsic_tags),
     sqlc.narg(archetype_kind), sqlc.narg(archetype_base_kind),
-    sqlc.narg(archetype_base_name), sqlc.narg(archetype_tier), sqlc.arg(is_template),
+    sqlc.narg(archetype_base_name),
     sqlc.arg(created_at), sqlc.arg(updated_at)
 )
 ON CONFLICT (id) DO UPDATE SET
@@ -132,8 +131,6 @@ ON CONFLICT (id) DO UPDATE SET
     archetype_kind       = excluded.archetype_kind,
     archetype_base_kind  = excluded.archetype_base_kind,
     archetype_base_name  = excluded.archetype_base_name,
-    archetype_tier       = excluded.archetype_tier,
-    is_template          = excluded.is_template,
     updated_at           = excluded.updated_at;
 
 -- name: UpdateItemMeta :exec
@@ -159,8 +156,6 @@ SET name = sqlc.arg(name),
     archetype_kind = sqlc.narg(archetype_kind),
     archetype_base_kind = sqlc.narg(archetype_base_kind),
     archetype_base_name = sqlc.narg(archetype_base_name),
-    archetype_tier = sqlc.narg(archetype_tier),
-    is_template = sqlc.arg(is_template),
     updated_at = sqlc.arg(updated_at)
 WHERE id = sqlc.arg(id);
 
@@ -170,10 +165,10 @@ WHERE item_id = sqlc.arg(item_id);
 
 -- name: InsertRecipe :one
 INSERT INTO recipes (
-    item_id, position, kind, rarity, output_quantity, base_kind, base_name, notes
+    item_id, position, kind, rarity, output_quantity, notes
 ) VALUES (
     sqlc.arg(item_id), sqlc.arg(position), sqlc.arg(kind), sqlc.arg(rarity),
-    sqlc.arg(output_quantity), sqlc.narg(base_kind), sqlc.narg(base_name), sqlc.arg(notes)
+    sqlc.arg(output_quantity), sqlc.arg(notes)
 )
 RETURNING id;
 
@@ -189,10 +184,10 @@ RETURNING id;
 
 -- name: InsertRecipeOption :exec
 INSERT INTO recipe_options (
-    group_id, position, any_raw, tier, forms, traits, groups_all, tags_all,
+    group_id, position, any_raw, forms, traits, groups_all, tags_all,
     tags_any, output_tags, output_tags_any
 ) VALUES (
-    sqlc.arg(group_id), sqlc.arg(position), sqlc.arg(any_raw), sqlc.narg(tier),
+    sqlc.arg(group_id), sqlc.arg(position), sqlc.arg(any_raw),
     sqlc.arg(forms), sqlc.arg(traits), sqlc.arg(groups_all), sqlc.arg(tags_all),
     sqlc.arg(tags_any), sqlc.arg(output_tags), sqlc.arg(output_tags_any)
 );

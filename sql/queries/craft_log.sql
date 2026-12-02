@@ -1,11 +1,11 @@
 -- name: CreateCraftLog :one
 INSERT INTO craft_log (
     id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait,
-    trait_qty, tier, magic, tags, recipe, ingredients, created_at
+    trait_qty, magic, tags, recipe, ingredients, created_at
 ) VALUES (
     sqlc.arg(id), sqlc.arg(owner_id), sqlc.narg(inventory_unit_id),
     sqlc.narg(item_id), sqlc.arg(name), sqlc.arg(quantity), sqlc.arg(rarity),
-    sqlc.narg(trait), sqlc.arg(trait_qty), sqlc.arg(tier), sqlc.arg(magic),
+    sqlc.narg(trait), sqlc.arg(trait_qty), sqlc.arg(magic),
     sqlc.arg(tags), sqlc.narg(recipe), sqlc.arg(ingredients), sqlc.arg(created_at)
 )
 RETURNING *;

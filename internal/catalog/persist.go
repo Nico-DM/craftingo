@@ -20,11 +20,6 @@ func SaveRecipe(ctx context.Context, q *database.Queries, itemID string, r *Reci
 	if kind == "" {
 		kind = "groups"
 	}
-	var baseKind, baseName sql.NullString
-	if r.BaseSelector != nil {
-		baseKind = sql.NullString{String: r.BaseSelector.Kind, Valid: true}
-		baseName = sql.NullString{String: r.BaseSelector.Name, Valid: true}
-	}
 	notes, _ := json.Marshal(r.Notes)
 	rarity := r.Rarity
 	if rarity == "" {
@@ -36,8 +31,6 @@ func SaveRecipe(ctx context.Context, q *database.Queries, itemID string, r *Reci
 		Kind:           kind,
 		Rarity:         rarity,
 		OutputQuantity: int64(r.OutputQty()),
-		BaseKind:       baseKind,
-		BaseName:       baseName,
 		Notes:          string(notes),
 	})
 	if err != nil {
@@ -85,15 +78,10 @@ func SaveRecipe(ctx context.Context, q *database.Queries, itemID string, r *Reci
 			tagsAny, _ := json.Marshal(o.TagsAny)
 			outTags, _ := json.Marshal(o.OutputTags)
 			outTagsAny, _ := json.Marshal(o.OutputTagsAny)
-			var tier sql.NullInt64
-			if o.Tier != nil {
-				tier = sql.NullInt64{Int64: int64(*o.Tier), Valid: true}
-			}
 			err := q.InsertRecipeOption(ctx, database.InsertRecipeOptionParams{
 				GroupID:       groupID,
 				Position:      int64(j + 1),
 				AnyRaw:        boolToInt(o.AnyRaw),
-				Tier:          tier,
 				Forms:         string(forms),
 				Traits:        string(traits),
 				GroupsAll:     string(groupsAll),

@@ -19,7 +19,6 @@ func TestCraftLogViewFromRow(t *testing.T) {
 		Rarity:          "Common",
 		Trait:           sql.NullString{String: "Vital", Valid: true},
 		TraitQty:        3,
-		Tier:            1,
 		Magic:           1,
 		Tags:            `["Wood"]`,
 		Recipe:          sql.NullString{String: `{"kind":"groups","groups":[]}`, Valid: true},

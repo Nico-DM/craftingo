@@ -43,7 +43,6 @@ func (cfg *apiConfig) loadUnits(r *http.Request) ([]crafting.Unit, error) {
 			Rarity:   row.Rarity,
 			Trait:    row.Trait.String,
 			TraitQty: int(row.TraitQty),
-			Tier:     int(row.Tier),
 			Magic:    row.Magic == 1,
 			Quantity: int(row.Quantity),
 		}
@@ -56,9 +55,6 @@ func (cfg *apiConfig) loadUnits(r *http.Request) ([]crafting.Unit, error) {
 				}
 				unit.Magic = unit.Magic || it.Magic
 				unit.Groups = it.GroupsList()
-				if unit.Tier == 0 {
-					unit.Tier = it.Tier()
-				}
 			}
 		}
 		out = append(out, unit)
@@ -149,7 +145,6 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 	rarity := r.FormValue("rarity")
 	trait := strings.TrimSpace(r.FormValue("trait"))
 	tags := splitTags(r.FormValue("tags"))
-	tier, _ := strconv.Atoi(r.FormValue("tier"))
 	traitQty, _ := strconv.Atoi(r.FormValue("trait_qty"))
 	quantity, _ := strconv.Atoi(r.FormValue("quantity"))
 	if quantity < 1 {
@@ -158,7 +153,6 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 	formKind := "raw"
 	if kind == "material" {
 		name = formName
-		tier = 0
 	} else {
 		kind = "crafted"
 		formKind = "item"
@@ -177,7 +171,6 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var itemID *string
-	var category string
 	magic := false
 	if it, ok := cfg.Store.ItemByName(name); ok && kind == "crafted" {
 		if !isDM(r) && !it.Visible {
@@ -185,15 +178,11 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 			return
 		}
 		itemID = &it.ID
-		category = it.Category
 		magic = it.Magic
 		name = it.UnitName()
 		formName = name
 		if rarity == "" {
 			rarity = it.Rarity
-		}
-		if tier == 0 {
-			tier = it.Tier()
 		}
 		// A crafted item inherits its name/type tags (Sword, Axe, ...), which
 		// recipes use to narrow a generic Weapon/Armor base.
@@ -205,9 +194,6 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 	}
 	if rarity == "" {
 		rarity = "Common"
-	}
-	if kind == "crafted" && tier > 0 {
-		magic = true
 	}
 	if trait != "" && traitQty == 0 {
 		traitQty = 1
@@ -256,7 +242,6 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		Rarity:    rarity,
 		Trait:     nullString(strPtrOrNil(trait)),
 		TraitQty:  int64(traitQty),
-		Tier:      int64(tier),
 		Magic:     boolInt(magic),
 		Tags:      string(tagJSON),
 		Quantity:  int64(quantity),
@@ -268,7 +253,6 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
 		return
 	}
-	_ = category
 	http.Redirect(w, r, "/inventory", http.StatusSeeOther)
 }
 
@@ -345,7 +329,7 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 	unit := crafting.Unit{
 		ID: row.ID, Kind: row.Kind, FormKind: row.FormKind, FormName: row.FormName,
 		ItemID: row.ItemID.String, Name: row.Name, Rarity: row.Rarity,
-		Trait: row.Trait.String, TraitQty: int(row.TraitQty), Tier: int(row.Tier),
+		Trait: row.Trait.String, TraitQty: int(row.TraitQty),
 		Quantity: int(row.Quantity),
 	}
 	_ = json.Unmarshal([]byte(row.Tags), &unit.Tags)
@@ -355,9 +339,6 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 			item = found
 			unit.Category = found.Category
 			unit.Magic = found.Magic
-			if unit.Tier == 0 {
-				unit.Tier = found.Tier()
-			}
 		}
 	}
 	includeHidden := isDM(r)

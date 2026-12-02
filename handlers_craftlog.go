@@ -31,7 +31,6 @@ type craftLogView struct {
 	Rarity          string
 	Trait           string
 	TraitQty        int
-	Tier            int
 	Magic           bool
 	Tags            []string
 	Recipe          *catalog.Recipe
@@ -50,7 +49,6 @@ func craftLogViewFromRow(row database.CraftLog, ownerName string) craftLogView {
 		Rarity:          row.Rarity,
 		Trait:           row.Trait.String,
 		TraitQty:        int(row.TraitQty),
-		Tier:            int(row.Tier),
 		Magic:           row.Magic == 1,
 		CreatedAt:       row.CreatedAt,
 	}

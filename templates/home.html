@@ -18,7 +18,7 @@
   <div class="card">
     <a href="/items/{{.ID}}">{{.Name}}</a>
     <div class="small muted">{{join .Category .Subtype}}</div>
-    <div><span class="badge {{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Magic}}<span class="badge">magic</span>{{end}}{{if .Template}}<span class="badge">template</span>{{end}}</div>
+    <div><span class="badge {{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Magic}}<span class="badge">magic</span>{{end}}</div>
     {{if .ShortDescription}}<div class="small">{{.ShortDescription}}</div>{{end}}
   </div>
 {{else}}

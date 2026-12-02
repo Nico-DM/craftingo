@@ -2,7 +2,6 @@
 package crafting
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 
@@ -22,7 +21,6 @@ type Unit struct {
 	Rarity   string
 	Trait    string
 	TraitQty int
-	Tier     int
 	Groups   []string
 	Tags     []string
 	Quantity int
@@ -72,7 +70,7 @@ func MatchOption(unit Unit, opt catalog.Option) bool {
 	if len(opt.Forms) > 0 {
 		ok := false
 		for _, f := range opt.Forms {
-			if matchForm(unit, f, opt.Tier) {
+			if matchForm(unit, f) {
 				ok = true
 				break
 			}
@@ -109,7 +107,7 @@ func MatchOption(unit Unit, opt catalog.Option) bool {
 	return true
 }
 
-func matchForm(unit Unit, f catalog.Form, optionTier *int) bool {
+func matchForm(unit Unit, f catalog.Form) bool {
 	switch f.Kind {
 	case "raw":
 		return unit.Kind == "material" && unit.FormKind == "raw" && strings.EqualFold(unit.FormName, f.Name)
@@ -120,27 +118,14 @@ func matchForm(unit Unit, f catalog.Form, optionTier *int) bool {
 		if f.Mundane && unit.Magic {
 			return false
 		}
-		if optionTier != nil && unit.Tier < *optionTier {
-			return false
-		}
 		return true
 	case "generic":
-		if unit.Kind != "crafted" {
+		// Generic "any Weapon/Armor" bases mean mundane items; a magic variant
+		// does not satisfy them.
+		if unit.Kind != "crafted" || unit.Magic {
 			return false
 		}
-		// Generic "any Weapon/Armor" bases mean mundane items. A recipe that
-		// explicitly asks for a tiered base (e.g. Vicious Weapon's +2 Weapon)
-		// may use a magic item once it reaches that tier.
-		if unit.Magic && (optionTier == nil || unit.Tier < *optionTier) {
-			return false
-		}
-		if !strings.EqualFold(unit.Category, f.Name) {
-			return false
-		}
-		if optionTier != nil && unit.Tier < *optionTier {
-			return false
-		}
-		return true
+		return strings.EqualFold(unit.Category, f.Name)
 	}
 	return false
 }
@@ -332,9 +317,6 @@ func (c *Calculator) derive(units []Unit) {
 			if len(units[i].Groups) == 0 {
 				units[i].Groups = it.GroupsList()
 			}
-			if units[i].Tier == 0 && units[i].Kind == "crafted" {
-				units[i].Tier = itemTier(it)
-			}
 		}
 	}
 }
@@ -385,7 +367,7 @@ func dedupeSubcrafts(in []Subcraft) []Subcraft {
 func (c *Calculator) Craftable(units []Unit, limit int) []Result {
 	var out []Result
 	for _, it := range c.Store.Items() {
-		if it.Recipe == nil || it.Recipe.Kind != "groups" || it.Template {
+		if it.Recipe == nil || it.Recipe.Kind != "groups" {
 			continue
 		}
 		if c.VisibleOnly && !it.Visible {
@@ -422,9 +404,6 @@ func RenderOption(o catalog.Option) string {
 	}
 	if len(forms) > 0 {
 		parts = append(parts, strings.Join(forms, "/"))
-	}
-	if o.Tier != nil {
-		parts = append([]string{fmt.Sprintf("+%d", *o.Tier)}, parts...)
 	}
 	if len(o.Traits) > 0 {
 		parts = append(parts, strings.Join(o.Traits, " + "))

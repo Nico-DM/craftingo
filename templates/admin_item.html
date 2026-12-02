@@ -24,10 +24,9 @@
 <div><label>Value</label><input name="value" value="{{if .Item.Value}}{{.Item.Value}}{{end}}"></div>
 <div><label>Variant of (base name)</label><input name="variant_of" value="{{if .Item.VariantOf}}{{.Item.VariantOf}}{{end}}"></div>
 <div><label>Variant label</label><input name="variant_label" value="{{if .Item.VariantLabel}}{{.Item.VariantLabel}}{{end}}"></div>
-<div><label>Archetype kind</label><input name="archetype_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Kind}}{{end}}" placeholder="tier or modifier"></div>
+<div><label>Archetype kind</label><input name="archetype_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Kind}}{{end}}" placeholder="modifier"></div>
 <div><label>Archetype base kind</label><input name="archetype_base_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Kind}}{{end}}" placeholder="category or item"></div>
 <div><label>Archetype base</label><input name="archetype_base_name" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Name}}{{end}}"></div>
-<div><label>Archetype tier</label><input name="archetype_tier" type="number" min="0" max="4" value="{{if .Item.Archetype}}{{if .Item.Archetype.Tier}}{{.Item.Archetype.Tier}}{{end}}{{end}}"></div>
 </div>
 <label>Groups</label><input name="groups" value="{{if .Item.Groups}}{{.Item.Groups}}{{end}}" style="width:100%">
 <label>Short description</label><input name="short_description" value="{{if .Item.ShortDescription}}{{.Item.ShortDescription}}{{end}}" style="width:100%">

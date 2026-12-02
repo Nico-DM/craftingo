@@ -75,7 +75,7 @@ An item has one recipe. A recipe is a list of **requirement groups**. Each group
 
 - asks for `quantity` units (optionally a minimum..maximum range)
 - the recipe itself has an `output_quantity` batch size (default 1), derived
-  from a trailing bare `(N)` in the item name such as `Arrows +3 (20)`
+  from a trailing bare `(N)` in the item name such as `Arrows (20)`
 - has one or more **options**; every unit in the group must satisfy the same option
   (homogeneous options)
 - can require a minimum input rarity (`C`, `UC`, `R`, `VR`, `L`)
@@ -84,7 +84,6 @@ An item has one recipe. A recipe is a list of **requirement groups**. Each group
 An option can specify:
 
 - `any_raw` (`Material` = any raw form)
-- a tier (`+1`, `+2`, ...)
 - one or more forms: raw form, item, or a generic category
   (`Weapon`, `Armor`, `Ammunition`, `Focus`, `Instrument`)
 - required traits
@@ -107,9 +106,12 @@ shared by every alternative stay as groups, and the differing ingredient becomes
 one group with one option per alternative. If alternatives differ in more than one
 ingredient, the build reports a conflict instead of guessing.
 
-`As X` inherit recipes are expanded from `X`; material qualifiers filter the
-inherited options. Fully generic material sets such as `(Metal/Bone/Wood) Staff`
-collapse to `Staff`.
+`+N` weapon, armor, ammunition and shield tokens are not catalog items. The
+build strips the `+N` and requires the mundane base instead, so `+2 Dagger`
+becomes `Dagger` and `+2 [Sword] Weapon` becomes `[Sword] Weapon`. A `+N` that
+names a non-gear item such as `Rod of the Pact Keeper +1` keeps its full item.
+Material qualifiers still filter the item's material set, and fully generic
+material sets such as `(Metal/Bone/Wood) Staff` collapse to `Staff`.
 
 ## Rarity
 
@@ -132,15 +134,12 @@ collapse to `Staff`.
 
 ## Archetypes
 
-Two kinds are generated rather than stored as flat recipes:
-
-- **tier**: `Weapon +1` .. `Weapon +4`, `Armor +1` .. `Armor +3` are templates over
-  any base of that category.
-- **modifier**: a named item whose recipe consumes a generic base, e.g.
-  `Vicious Weapon` consumes a `+2 Weapon`, or `Flame Tongue` consumes a
-  `+2 [Sword] Weapon`. These are not flattened: a Vicious Greataxe is crafted
-  from a `+2 Greataxe`. A modifier's base picker is narrowed by the option's
-  group requirements, so Flame Tongue only offers Sword-group weapons.
+Named **modifiers** are generated rather than stored as flat recipes: a named
+item whose recipe consumes a generic mundane base, e.g. `Vicious Weapon`
+consumes any `Weapon`, or `Flame Tongue` consumes a `[Sword] Weapon`. These are
+not flattened: a Vicious Greataxe is crafted from a mundane Greataxe. A
+modifier's base picker is narrowed by the option's group requirements, so Flame
+Tongue only offers Sword-group weapons.
 
 Generated combos get a composed page; each crafted inventory instance gets its own
 page. A generated weapon or armor keeps the groups of its chosen base, so a
@@ -162,7 +161,7 @@ counting.
   as a unit.
 - `users`, `sessions`: DM/player accounts and cookie sessions.
 - `inventory_units`: stacks of raw materials and crafted items, including the
-  snapshot `magic` flag, tier, trait, tags and stack quantity.
+  snapshot `magic` flag, trait, tags and stack quantity.
 - `craft_cart_lines`: ordered cart lines per user, with an optional
   `preferred_trait` tie-break. Plans are recomputed from the inventory on every
   request; nothing is consumed until the cart is finalized.

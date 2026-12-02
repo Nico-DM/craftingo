@@ -7,7 +7,6 @@
 {{if .Item.Subtype}}<span class="badge">{{.Item.Subtype}}</span>{{end}}
 {{if .Item.Magic}}<span class="badge">magic</span>{{end}}
 {{if .Item.Attunement}}<span class="badge">attunement: {{.Item.Attunement}}</span>{{end}}
-{{if .Item.Template}}<span class="badge">template over a base</span>{{end}}
 </div>
 {{if .Item.ShortDescription}}<p>{{.Item.ShortDescription}}</p>{{end}}
 
@@ -27,8 +26,6 @@
 <h2>Recipe</h2>
 <div class="panel">
 {{if not .Item.Recipe}}<p class="muted">No recipe recorded.</p>
-{{else if eq .Item.Recipe.Kind "inherit"}}
-  <p>Same materials as the base <strong>{{.Item.Recipe.BaseSelector.Name}}</strong>.</p>
 {{else}}
   {{range .Item.Recipe.Groups}}{{template "formgroup" .}}{{else}}<p class="muted">No material groups.</p>{{end}}
   {{template "extras" .Item.Recipe}}

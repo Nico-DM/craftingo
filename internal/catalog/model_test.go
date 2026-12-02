@@ -51,20 +51,3 @@ func TestOutputQty(t *testing.T) {
 		t.Fatalf("output quantity = %d, want 20", got)
 	}
 }
-
-func TestTier(t *testing.T) {
-	if got := TierFromName("Arrows +3 (20)"); got != 3 {
-		t.Fatalf("TierFromName = %d, want 3", got)
-	}
-	if got := TierFromName("+2 Greataxe"); got != 2 {
-		t.Fatalf("TierFromName = %d, want 2", got)
-	}
-	if got := TierFromName("Longsword"); got != 0 {
-		t.Fatalf("TierFromName = %d, want 0", got)
-	}
-	tier := 4
-	it := Item{Name: "Weapon +1", Archetype: &Archetype{Tier: &tier}}
-	if got := it.Tier(); got != 4 {
-		t.Fatalf("Item.Tier = %d, want archetype tier 4", got)
-	}
-}

@@ -27,7 +27,6 @@ type CraftLog struct {
 	Rarity          string
 	Trait           sql.NullString
 	TraitQty        int64
-	Tier            int64
 	Magic           int64
 	Tags            string
 	Recipe          sql.NullString
@@ -46,13 +45,12 @@ type InventoryUnit struct {
 	Rarity    string
 	Trait     sql.NullString
 	TraitQty  int64
-	Tier      int64
+	Magic     int64
 	Tags      string
 	Quantity  int64
 	Note      sql.NullString
 	CreatedAt string
 	UpdatedAt string
-	Magic     int64
 }
 
 type Item struct {
@@ -85,8 +83,6 @@ type Item struct {
 	ArchetypeKind     sql.NullString
 	ArchetypeBaseKind sql.NullString
 	ArchetypeBaseName sql.NullString
-	ArchetypeTier     sql.NullInt64
-	IsTemplate        int64
 	CreatedAt         string
 	UpdatedAt         string
 }
@@ -97,10 +93,8 @@ type Recipe struct {
 	Position       int64
 	Kind           string
 	Rarity         string
-	BaseKind       sql.NullString
-	BaseName       sql.NullString
-	Notes          string
 	OutputQuantity int64
+	Notes          string
 }
 
 type RecipeExtra struct {
@@ -128,7 +122,6 @@ type RecipeOption struct {
 	GroupID       int64
 	Position      int64
 	AnyRaw        int64
-	Tier          sql.NullInt64
 	Forms         string
 	Traits        string
 	TagsAll       string

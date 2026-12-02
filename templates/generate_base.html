@@ -2,7 +2,7 @@
 <p class="small"><a href="/generate">← generator</a></p>
 <h1>{{.Arch.Name}}</h1>
 <p class="muted">Pick the base {{.Arch.Archetype.Base.Name}} this recipe should be built on.</p>
-{{if .Arch.Recipe}}{{if eq .Arch.Recipe.Kind "inherit"}}<p class="small muted">The tier is applied over one mundane base item.</p>{{else}}<div class="panel">{{range .Arch.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{template "extras" .Arch.Recipe}}</div>{{end}}{{end}}
+{{if .Arch.Recipe}}<div class="panel">{{range .Arch.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{template "extras" .Arch.Recipe}}</div>{{end}}
 
 <h2>Bases ({{len .Bases}})</h2>
 <form class="row" method="get" action="/generate/{{.Arch.ID}}" data-live>

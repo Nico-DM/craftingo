@@ -50,13 +50,10 @@ func (cfg *apiConfig) handleGenerateIndex(w http.ResponseWriter, r *http.Request
 	sortKey := r.URL.Query().Get("sort")
 	dir := r.URL.Query().Get("dir")
 	includeHidden := isDM(r)
-	templates := filterVisibleItems(cfg.Store.Templates(), includeHidden)
 	modifiers := filterVisibleItems(cfg.Store.Modifiers(), includeHidden)
-	sortItems(templates, sortKey, dir)
 	sortItems(modifiers, sortKey, dir)
 	cfg.render(w, r, "generate.html", map[string]any{
 		"Title":     "Generator",
-		"Templates": templates,
 		"Modifiers": modifiers,
 		"Sort":      sortKey,
 		"Dir":       dir,
@@ -171,13 +168,11 @@ func groupsContainAll(have, want []string) bool {
 	return true
 }
 
-// composeCombo builds the generated item page for a base + archetype pair.
+// composeCombo builds the generated item page for a base + modifier pair.
 //
-// Tier archetypes ("Weapon +1") compose over the base item: a +2 Greataxe is
-// crafted from one mundane Greataxe, not flattened into its raw recipe.
-// Modifier archetypes ("Vicious Weapon") replace their generic "+2 Weapon"
-// requirement with the concrete base, so a Vicious Greataxe is crafted from a
-// +2 Greataxe rather than being flattened into generic materials.
+// A modifier archetype ("Vicious Weapon") replaces its generic "any Weapon"
+// requirement with the concrete mundane base, so a Vicious Greataxe is crafted
+// from a mundane Greataxe rather than being flattened into generic materials.
 func composeCombo(arch, base *catalog.Item) *catalog.Item {
 	combo := *base
 	// The composed item keeps the base's catalog identity for recipe matching
@@ -187,7 +182,6 @@ func composeCombo(arch, base *catalog.Item) *catalog.Item {
 	combo.Rarity = arch.Rarity
 	combo.Magic = arch.Magic || base.Magic
 	combo.Archetype = arch.Archetype
-	combo.Template = false
 	combo.ShortDescription = base.ShortDescription
 	combo.VariantOf = nil
 	combo.VariantLabel = nil
@@ -196,28 +190,11 @@ func composeCombo(arch, base *catalog.Item) *catalog.Item {
 		combo.Recipe = nil
 		return &combo
 	}
-	if arch.Recipe.Kind == "inherit" {
-		// Tier templates are base-over compositions too: a +2 Greataxe is
-		// crafted from a Greataxe, not from the Greataxe's raw materials.
-		combo.Recipe = &catalog.Recipe{
-			Kind:   "groups",
-			Rarity: arch.Rarity,
-			Groups: []catalog.Group{{
-				Quantity: 1, TraitMode: "fixed", Position: 1,
-				Options: []catalog.Option{{
-					Forms: []catalog.Form{{Kind: "item", Name: base.Name, ID: base.ID, Mundane: true}},
-				}},
-			}},
-			Notes: []string{"Tier " + arch.Name + " applied over " + base.Name},
-		}
-		return &combo
-	}
 
 	combo.Recipe = cloneRecipe(arch.Recipe)
 	if combo.Recipe == nil {
 		return &combo
 	}
-	combo.Recipe.AddNotes("Base: " + base.Name + " (craft the tiered base first)")
 	baseCategory := ""
 	if arch.Archetype != nil {
 		baseCategory = arch.Archetype.Base.Name
@@ -229,7 +206,7 @@ func composeCombo(arch, base *catalog.Item) *catalog.Item {
 			for fi := range o.Forms {
 				f := &o.Forms[fi]
 				if f.Kind == "generic" && strings.EqualFold(f.Name, baseCategory) {
-					o.Forms[fi] = catalog.Form{Kind: "item", Name: base.Name, ID: base.ID}
+					o.Forms[fi] = catalog.Form{Kind: "item", Name: base.Name, ID: base.ID, Mundane: true}
 				}
 			}
 		}

@@ -18,20 +18,15 @@ editor accepts on `/admin/items/{id}`.
   "source": "Crafting",
   "intrinsic_tags": [],
   "archetype": null,
-  "template": false,
   "recipe": { "...": "see below" }
 }
 ```
 
-`archetype` marks generated rows:
+`archetype` marks generated modifier rows:
 
 ```json
-{"kind": "tier", "base": {"kind": "category", "name": "Weapon"}, "tier": 1}
-{"kind": "modifier", "base": {"kind": "category", "name": "Weapon"}, "tier": 2}
+{"kind": "modifier", "base": {"kind": "category", "name": "Weapon"}}
 ```
-
-`template` is true for the generic `Weapon +N` / `Armor +N` rows and for
-`Vicious Weapon`; templates are pickers, not ordinary craftable catalog rows.
 
 ## Recipe
 
@@ -70,13 +65,13 @@ editor accepts on `/admin/items/{id}`.
 }
 ```
 
-`kind` is `groups` or `inherit`. `inherit` recipes have a `base_selector`
-instead of groups and mean "same materials as this base category/item".
+`kind` is `groups`. Recipes are stored as a group tree; there is no inheritance
+kind.
 
 `output_quantity` is the batch size of one craft and defaults to 1. A trailing
-bare `(N)` in an item name sets it during the build, so `Arrows +3 (20)` yields
-20 arrows per craft and `Ammunition of Slaying, Aberrations (10)` consumes 10
-individual `+3 Arrow` units. Only parentheses containing a single number count:
+bare `(N)` in an item name sets it during the build, so `Arrows (20)` yields 20
+arrows per craft and `Ammunition of Slaying, Aberrations (10)` consumes 10
+individual `Arrow` units. Only parentheses containing a single number count:
 `(3 charges)` is part of the name, not a batch size. Recipe outputs are stored as
 one inventory stack with that quantity.
 
@@ -96,8 +91,7 @@ per-group count, not an allocation problem.
   "tags_all": ["Dragon"],
   "tags_any": [],
   "output_tags": ["Metal"],
-  "output_tags_any": [],
-  "tier": null
+  "output_tags_any": []
 }
 ```
 
@@ -106,9 +100,9 @@ per-group count, not an allocation problem.
   - `raw` names one of Bone, Fluid, Food, Glass, Hide, Metal, Mineral,
     Textile, Wood.
   - `item` names a catalog item and keeps its `id`; it is also a sub-craft.
+    `"mundane": true` rejects an already-enchanted instance of that item.
   - `generic` is one of Weapon, Armor, Ammunition, Focus, Instrument. It
-    matches a crafted unit whose catalog category is that value.
-- `tier` on an option requires a crafted base at least that tier (`+2 Weapon`).
+    matches a mundane crafted unit whose catalog category is that value.
 - `traits` are fixed trait requirements. `Trait (Dragon)` is a raw/tag
   requirement, not a form.
 - `groups_all` lists item groups the base must belong to (`[Hard] Armor`,
@@ -156,7 +150,7 @@ Extras are displayed but do not participate in material counting.
   prominent non-Basic trait (sum of `trait_qty`); ties are the crafter's choice.
 - Overflow units still contribute their full `trait_qty`.
 - A raw unit is matched by form + trait + tags + rarity. A crafted unit is
-  matched by catalog item id (or generic category), tier, groups, tags and
+  matched by catalog item id (or generic category), groups, tags and
   trait. A crafted weapon or armor inherits the groups of the base it was
   crafted from.
 - Form-only groups consume one crafted item per required unit, so a stack of 20
@@ -169,20 +163,16 @@ Extras are displayed but do not participate in material counting.
 
 ## Generated combos
 
-Tier and modifier rows are not flattened. The generator composes a page from a
-base item:
+Modifier rows are not flattened. The generator composes a page from a base item:
 
-- `Weapon +1` is crafted from one mundane `Weapon` base (for example a plain
-  Greataxe), then labelled with the tier. `Ammunition +1` .. `+4` are built the
-  same way. Tier recipes are not flattened into the base's raw materials.
-- `Vicious Weapon` is a named modifier, not a tier template. It replaces its
-  `+2 Weapon` requirement with the chosen base (for example `+2 Greataxe`), so
-  the base is itself a sub-craft. Group requirements narrow the picker: Flame
-  Tongue (`+2 [Sword] Weapon`) only offers Sword-group weapons.
+- `Vicious Weapon` is a named modifier. It replaces its `Weapon` requirement
+  with the chosen mundane base (for example a plain Greataxe), so the base is
+  itself a sub-craft. Group requirements narrow the picker: Flame Tongue
+  (`[Sword] Weapon`) only offers Sword-group weapons.
 
 Each generated combo is ephemeral: it is not stored as a new catalog row.
 Crafted inventory instances refer to the base catalog item and store their own
-tier, magic flag, trait, trait quantity and tags.
+magic flag, trait, trait quantity and tags.
 
 ## Admin editing
 

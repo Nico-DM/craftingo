@@ -37,7 +37,6 @@ def main() -> int:
     lookup = bd.description_lookup(descriptions)
 
     items = bd.load_items()
-    bd.add_synthetic_tier_templates(items)
 
     out = bd.DATA / "descriptions.md"
     existing = bd.parse_descriptions(out.read_text()) if out.exists() else {}

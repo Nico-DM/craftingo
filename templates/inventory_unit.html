@@ -4,7 +4,6 @@
 <div>
 <span class="badge {{rarityClass .Unit.Rarity}}">{{.Unit.Rarity}}</span>
 <span class="badge">{{if eq .Unit.Kind "material"}}material{{else}}crafted{{end}}</span>
-{{if .Unit.Tier}}<span class="badge">+{{.Unit.Tier}}</span>{{end}}
 {{if .Unit.Trait}}<span class="badge">{{.Unit.Trait}} ({{.Unit.TraitQty}})</span>{{else}}<span class="badge">Basic</span>{{end}}
 </div>
 
@@ -22,7 +21,7 @@
 {{range .CraftLog}}
 <div class="panel">
   <div class="small muted">{{.CreatedAt}}{{if .OwnerName}} · by {{.OwnerName}}{{end}}</div>
-  <div class="small">Made {{.Quantity}}× <strong>{{.Name}}</strong>{{if .Tier}} +{{.Tier}}{{end}} · <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}} ({{.TraitQty}}){{else}} · Basic{{end}}</div>
+  <div class="small">Made {{.Quantity}}× <strong>{{.Name}}</strong> · <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}} ({{.TraitQty}}){{else}} · Basic{{end}}</div>
   {{if .Ingredients}}
   <h3>Consumed</h3>
   <ul class="small">
@@ -31,7 +30,7 @@
   {{end}}
   {{if .Recipe}}
   <h3>Recipe</h3>
-  {{if eq .Recipe.Kind "groups"}}{{range .Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else if .Recipe.BaseSelector}}<div class="small muted">As {{.Recipe.BaseSelector.Name}}</div>{{end}}
+  {{if eq .Recipe.Kind "groups"}}{{range .Recipe.Groups}}{{template "formgroup" .}}{{end}}{{end}}
   {{template "extras" .Recipe}}
   {{range .Recipe.Notes}}<div class="small muted">{{.}}</div>{{end}}
   {{end}}
@@ -44,7 +43,7 @@
 <div class="panel">
 <strong><a href="/items/{{.Item.ID}}">{{.Item.Name}}</a></strong>
 <span class="small muted">{{join .Item.Category .Item.Subtype}} · <span class="{{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span></span>
-{{if .Item.Recipe}}{{if eq .Item.Recipe.Kind "groups"}}{{range .Item.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else}}<div class="small muted">As {{.Item.Recipe.BaseSelector.Name}}</div>{{end}}{{else}}<div class="small muted">No recipe.</div>{{end}}
+{{if .Item.Recipe}}{{range .Item.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else}}<div class="small muted">No recipe.</div>{{end}}
 </div>
 {{if .Checked}}
 <div class="panel small {{if .Result.CanCraft}}have-ok{{else}}have-bad{{end}}">

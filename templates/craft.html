@@ -40,7 +40,7 @@ have {{.Have}} / {{.Required}}{{if .Missing}} · missing {{.Missing}}{{end}}
 <div class="small muted">{{range .Consumed}}{{.Name}} ×{{.Quantity}}{{if .Trait}} ({{.Trait}}){{end}} · {{end}}</div>
 </div>
 {{end}}
-<p class="small muted">Output: {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Tier}} · +{{.Plan.Output.Tier}}{{end}}{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}{{range .Plan.Output.Tags}} · <span class="badge">{{.}}</span>{{end}}</p>
+<p class="small muted">Output: {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}{{range .Plan.Output.Tags}} · <span class="badge">{{.}}</span>{{end}}</p>
 </div>
 {{end}}
 

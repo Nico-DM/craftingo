@@ -74,7 +74,7 @@ func (q *Queries) DeleteRecipeForItem(ctx context.Context, itemID string) error 
 }
 
 const getItem = `-- name: GetItem :one
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, archetype_tier, is_template, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
 FROM items
 WHERE id = ?1
 `
@@ -112,8 +112,6 @@ func (q *Queries) GetItem(ctx context.Context, id string) (Item, error) {
 		&i.ArchetypeKind,
 		&i.ArchetypeBaseKind,
 		&i.ArchetypeBaseName,
-		&i.ArchetypeTier,
-		&i.IsTemplate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -121,7 +119,7 @@ func (q *Queries) GetItem(ctx context.Context, id string) (Item, error) {
 }
 
 const getItemByName = `-- name: GetItemByName :one
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, archetype_tier, is_template, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
 FROM items
 WHERE name = ?1
 `
@@ -159,8 +157,6 @@ func (q *Queries) GetItemByName(ctx context.Context, name string) (Item, error) 
 		&i.ArchetypeKind,
 		&i.ArchetypeBaseKind,
 		&i.ArchetypeBaseName,
-		&i.ArchetypeTier,
-		&i.IsTemplate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -168,7 +164,7 @@ func (q *Queries) GetItemByName(ctx context.Context, name string) (Item, error) 
 }
 
 const getRecipeForItem = `-- name: GetRecipeForItem :one
-SELECT id, item_id, position, kind, rarity, base_kind, base_name, notes, output_quantity
+SELECT id, item_id, position, kind, rarity, output_quantity, notes
 FROM recipes
 WHERE item_id = ?1
 ORDER BY position
@@ -184,20 +180,18 @@ func (q *Queries) GetRecipeForItem(ctx context.Context, itemID string) (Recipe, 
 		&i.Position,
 		&i.Kind,
 		&i.Rarity,
-		&i.BaseKind,
-		&i.BaseName,
-		&i.Notes,
 		&i.OutputQuantity,
+		&i.Notes,
 	)
 	return i, err
 }
 
 const insertRecipe = `-- name: InsertRecipe :one
 INSERT INTO recipes (
-    item_id, position, kind, rarity, output_quantity, base_kind, base_name, notes
+    item_id, position, kind, rarity, output_quantity, notes
 ) VALUES (
     ?1, ?2, ?3, ?4,
-    ?5, ?6, ?7, ?8
+    ?5, ?6
 )
 RETURNING id
 `
@@ -208,8 +202,6 @@ type InsertRecipeParams struct {
 	Kind           string
 	Rarity         string
 	OutputQuantity int64
-	BaseKind       sql.NullString
-	BaseName       sql.NullString
 	Notes          string
 }
 
@@ -220,8 +212,6 @@ func (q *Queries) InsertRecipe(ctx context.Context, arg InsertRecipeParams) (int
 		arg.Kind,
 		arg.Rarity,
 		arg.OutputQuantity,
-		arg.BaseKind,
-		arg.BaseName,
 		arg.Notes,
 	)
 	var id int64
@@ -291,12 +281,12 @@ func (q *Queries) InsertRecipeGroup(ctx context.Context, arg InsertRecipeGroupPa
 
 const insertRecipeOption = `-- name: InsertRecipeOption :exec
 INSERT INTO recipe_options (
-    group_id, position, any_raw, tier, forms, traits, groups_all, tags_all,
+    group_id, position, any_raw, forms, traits, groups_all, tags_all,
     tags_any, output_tags, output_tags_any
 ) VALUES (
-    ?1, ?2, ?3, ?4,
-    ?5, ?6, ?7, ?8,
-    ?9, ?10, ?11
+    ?1, ?2, ?3,
+    ?4, ?5, ?6, ?7,
+    ?8, ?9, ?10
 )
 `
 
@@ -304,7 +294,6 @@ type InsertRecipeOptionParams struct {
 	GroupID       int64
 	Position      int64
 	AnyRaw        int64
-	Tier          sql.NullInt64
 	Forms         string
 	Traits        string
 	GroupsAll     string
@@ -319,7 +308,6 @@ func (q *Queries) InsertRecipeOption(ctx context.Context, arg InsertRecipeOption
 		arg.GroupID,
 		arg.Position,
 		arg.AnyRaw,
-		arg.Tier,
 		arg.Forms,
 		arg.Traits,
 		arg.GroupsAll,
@@ -332,10 +320,9 @@ func (q *Queries) InsertRecipeOption(ctx context.Context, arg InsertRecipeOption
 }
 
 const listBaseCandidates = `-- name: ListBaseCandidates :many
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, archetype_tier, is_template, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
 FROM items
 WHERE category = ?1
-  AND is_template = 0
 ORDER BY name
 `
 
@@ -378,8 +365,6 @@ func (q *Queries) ListBaseCandidates(ctx context.Context, category string) ([]It
 			&i.ArchetypeKind,
 			&i.ArchetypeBaseKind,
 			&i.ArchetypeBaseName,
-			&i.ArchetypeTier,
-			&i.IsTemplate,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -426,7 +411,7 @@ func (q *Queries) ListCategories(ctx context.Context) ([]string, error) {
 }
 
 const listItems = `-- name: ListItems :many
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, archetype_tier, is_template, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
 FROM items
 WHERE (?1 IS NULL OR name LIKE '%' || ?1 || '%')
   AND (?2 IS NULL OR category = ?2)
@@ -494,8 +479,6 @@ func (q *Queries) ListItems(ctx context.Context, arg ListItemsParams) ([]Item, e
 			&i.ArchetypeKind,
 			&i.ArchetypeBaseKind,
 			&i.ArchetypeBaseName,
-			&i.ArchetypeTier,
-			&i.IsTemplate,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -618,7 +601,7 @@ func (q *Queries) ListRecipeGroups(ctx context.Context, recipeID int64) ([]Recip
 }
 
 const listRecipeOptions = `-- name: ListRecipeOptions :many
-SELECT id, group_id, position, any_raw, tier, forms, traits, tags_all, tags_any, output_tags, output_tags_any, groups_all
+SELECT id, group_id, position, any_raw, forms, traits, tags_all, tags_any, output_tags, output_tags_any, groups_all
 FROM recipe_options
 WHERE group_id = ?1
 ORDER BY position
@@ -638,7 +621,6 @@ func (q *Queries) ListRecipeOptions(ctx context.Context, groupID int64) ([]Recip
 			&i.GroupID,
 			&i.Position,
 			&i.AnyRaw,
-			&i.Tier,
 			&i.Forms,
 			&i.Traits,
 			&i.TagsAll,
@@ -690,7 +672,7 @@ func (q *Queries) ListSources(ctx context.Context) ([]string, error) {
 }
 
 const listVariants = `-- name: ListVariants :many
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, archetype_tier, is_template, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
 FROM items
 WHERE variant_of = ?1
 ORDER BY name
@@ -735,8 +717,6 @@ func (q *Queries) ListVariants(ctx context.Context, variantOf sql.NullString) ([
 			&i.ArchetypeKind,
 			&i.ArchetypeBaseKind,
 			&i.ArchetypeBaseName,
-			&i.ArchetypeTier,
-			&i.IsTemplate,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -776,10 +756,8 @@ SET name = ?1,
     archetype_kind = ?19,
     archetype_base_kind = ?20,
     archetype_base_name = ?21,
-    archetype_tier = ?22,
-    is_template = ?23,
-    updated_at = ?24
-WHERE id = ?25
+    updated_at = ?22
+WHERE id = ?23
 `
 
 type UpdateItemMetaParams struct {
@@ -804,8 +782,6 @@ type UpdateItemMetaParams struct {
 	ArchetypeKind     sql.NullString
 	ArchetypeBaseKind sql.NullString
 	ArchetypeBaseName sql.NullString
-	ArchetypeTier     sql.NullInt64
-	IsTemplate        int64
 	UpdatedAt         string
 	ID                string
 }
@@ -833,8 +809,6 @@ func (q *Queries) UpdateItemMeta(ctx context.Context, arg UpdateItemMetaParams) 
 		arg.ArchetypeKind,
 		arg.ArchetypeBaseKind,
 		arg.ArchetypeBaseName,
-		arg.ArchetypeTier,
-		arg.IsTemplate,
 		arg.UpdatedAt,
 		arg.ID,
 	)
@@ -865,8 +839,8 @@ INSERT INTO items (
     short_description, variant_of, variant_label, attunement, damage, groups,
     weight, value, description, scraped_name, stat_source_code, stat_source,
     match_status, match_method, match_detail, match_confidence, intrinsic_tags,
-    archetype_kind, archetype_base_kind, archetype_base_name, archetype_tier,
-    is_template, created_at, updated_at
+    archetype_kind, archetype_base_kind, archetype_base_name,
+    created_at, updated_at
 ) VALUES (
     ?1, ?2, ?3, ?4,
     ?5, ?6, ?7, ?8,
@@ -877,8 +851,8 @@ INSERT INTO items (
     ?21, ?22, ?23,
     ?24, ?25, ?26,
     ?27, ?28,
-    ?29, ?30, ?31,
-    ?32, ?33
+    ?29,
+    ?30, ?31
 )
 ON CONFLICT (id) DO UPDATE SET
     name                 = excluded.name,
@@ -910,8 +884,6 @@ ON CONFLICT (id) DO UPDATE SET
     archetype_kind       = excluded.archetype_kind,
     archetype_base_kind  = excluded.archetype_base_kind,
     archetype_base_name  = excluded.archetype_base_name,
-    archetype_tier       = excluded.archetype_tier,
-    is_template          = excluded.is_template,
     updated_at           = excluded.updated_at
 `
 
@@ -945,8 +917,6 @@ type UpsertItemParams struct {
 	ArchetypeKind     sql.NullString
 	ArchetypeBaseKind sql.NullString
 	ArchetypeBaseName sql.NullString
-	ArchetypeTier     sql.NullInt64
-	IsTemplate        int64
 	CreatedAt         string
 	UpdatedAt         string
 }
@@ -982,8 +952,6 @@ func (q *Queries) UpsertItem(ctx context.Context, arg UpsertItemParams) error {
 		arg.ArchetypeKind,
 		arg.ArchetypeBaseKind,
 		arg.ArchetypeBaseName,
-		arg.ArchetypeTier,
-		arg.IsTemplate,
 		arg.CreatedAt,
 		arg.UpdatedAt,
 	)

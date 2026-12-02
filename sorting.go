@@ -195,13 +195,6 @@ func sortUnits(units []crafting.Unit, sortKey, direction string) {
 			case a.Quantity < b.Quantity:
 				c = 1
 			}
-		case "tier":
-			switch {
-			case a.Tier > b.Tier:
-				c = -1
-			case a.Tier < b.Tier:
-				c = 1
-			}
 		case "category":
 			c = compareFold(a.Category, b.Category)
 			if c == 0 {

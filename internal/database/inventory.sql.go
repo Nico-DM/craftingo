@@ -13,14 +13,14 @@ import (
 const createInventoryUnit = `-- name: CreateInventoryUnit :one
 INSERT INTO inventory_units (
     id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait,
-    trait_qty, tier, magic, tags, quantity, note, created_at, updated_at
+    trait_qty, magic, tags, quantity, note, created_at, updated_at
 ) VALUES (
     ?1, ?2, ?3, ?4,
     ?5, ?6, ?7, ?8,
-    ?9, ?10, ?11, ?12, ?13,
-    ?14, ?15, ?16, ?17
+    ?9, ?10, ?11, ?12,
+    ?13, ?14, ?15, ?16
 )
-RETURNING id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, tier, tags, quantity, note, created_at, updated_at, magic
+RETURNING id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, magic, tags, quantity, note, created_at, updated_at
 `
 
 type CreateInventoryUnitParams struct {
@@ -34,7 +34,6 @@ type CreateInventoryUnitParams struct {
 	Rarity    string
 	Trait     sql.NullString
 	TraitQty  int64
-	Tier      int64
 	Magic     int64
 	Tags      string
 	Quantity  int64
@@ -55,7 +54,6 @@ func (q *Queries) CreateInventoryUnit(ctx context.Context, arg CreateInventoryUn
 		arg.Rarity,
 		arg.Trait,
 		arg.TraitQty,
-		arg.Tier,
 		arg.Magic,
 		arg.Tags,
 		arg.Quantity,
@@ -75,13 +73,12 @@ func (q *Queries) CreateInventoryUnit(ctx context.Context, arg CreateInventoryUn
 		&i.Rarity,
 		&i.Trait,
 		&i.TraitQty,
-		&i.Tier,
+		&i.Magic,
 		&i.Tags,
 		&i.Quantity,
 		&i.Note,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Magic,
 	)
 	return i, err
 }
@@ -102,7 +99,7 @@ func (q *Queries) DeleteInventoryUnit(ctx context.Context, arg DeleteInventoryUn
 }
 
 const getInventoryUnit = `-- name: GetInventoryUnit :one
-SELECT id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, tier, tags, quantity, note, created_at, updated_at, magic
+SELECT id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, magic, tags, quantity, note, created_at, updated_at
 FROM inventory_units
 WHERE id = ?1 AND owner_id = ?2
 `
@@ -126,19 +123,18 @@ func (q *Queries) GetInventoryUnit(ctx context.Context, arg GetInventoryUnitPara
 		&i.Rarity,
 		&i.Trait,
 		&i.TraitQty,
-		&i.Tier,
+		&i.Magic,
 		&i.Tags,
 		&i.Quantity,
 		&i.Note,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Magic,
 	)
 	return i, err
 }
 
 const listInventory = `-- name: ListInventory :many
-SELECT id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, tier, tags, quantity, note, created_at, updated_at, magic
+SELECT id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, magic, tags, quantity, note, created_at, updated_at
 FROM inventory_units
 WHERE owner_id = ?1
 ORDER BY kind, name, created_at
@@ -164,13 +160,12 @@ func (q *Queries) ListInventory(ctx context.Context, ownerID string) ([]Inventor
 			&i.Rarity,
 			&i.Trait,
 			&i.TraitQty,
-			&i.Tier,
+			&i.Magic,
 			&i.Tags,
 			&i.Quantity,
 			&i.Note,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.Magic,
 		); err != nil {
 			return nil, err
 		}
@@ -237,13 +232,12 @@ SET name = ?1,
     rarity = ?2,
     trait = ?3,
     trait_qty = ?4,
-    tier = ?5,
-    magic = ?6,
-    tags = ?7,
-    quantity = ?8,
-    note = ?9,
-    updated_at = ?10
-WHERE id = ?11 AND owner_id = ?12
+    magic = ?5,
+    tags = ?6,
+    quantity = ?7,
+    note = ?8,
+    updated_at = ?9
+WHERE id = ?10 AND owner_id = ?11
 `
 
 type UpdateInventoryUnitParams struct {
@@ -251,7 +245,6 @@ type UpdateInventoryUnitParams struct {
 	Rarity    string
 	Trait     sql.NullString
 	TraitQty  int64
-	Tier      int64
 	Magic     int64
 	Tags      string
 	Quantity  int64
@@ -267,7 +260,6 @@ func (q *Queries) UpdateInventoryUnit(ctx context.Context, arg UpdateInventoryUn
 		arg.Rarity,
 		arg.Trait,
 		arg.TraitQty,
-		arg.Tier,
 		arg.Magic,
 		arg.Tags,
 		arg.Quantity,

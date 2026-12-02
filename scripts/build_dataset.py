@@ -10,8 +10,9 @@ unit can satisfy several groups at once, so the calculator only needs per-group
 counts.
 
 Everything the source data expresses ambiguously is resolved here: alternatives
-are merged into option groups, deprecated forms are replaced, `As X` inheritance
-is expanded, and anything that cannot be merged is reported instead of guessed.
+are merged into option groups, deprecated forms are replaced, `+N` gear tokens
+are mapped to their mundane base, and anything that cannot be merged is reported
+instead of guessed.
 
 Descriptions live in data/descriptions.md as Markdown blocks. They are matched
 to items through `scraped_name`; the dataset no longer stores plain scraped
@@ -77,6 +78,9 @@ EXTRA_FORMS = {"Feather": "Textile"}
 EXTRA_FORM_KEYS = {k.lower(): v for k, v in EXTRA_FORMS.items()}
 
 GENERIC_FORMS = {"Weapon", "Armor", "Ammunition", "Focus", "Instrument"}
+# +N weapons, armor, ammunition and shields are not catalog items. A recipe
+# that used to require one now requires the mundane base item instead.
+GEAR_CATEGORIES = {"Weapon", "Armor", "Ammunition", "Shield"}
 MATERIAL_TAGS = RAW_SET | set(DEPRECATED) | set(EXTRA_FORMS)
 
 # Tags are freeform text, but the same concept must not appear twice under
@@ -194,7 +198,7 @@ RECIPE_OVERRIDES = {
         "1x (Metal/Bone/Wood) Staff, 3x Lightning, 4x Thundering"
     ],
     "Dragon Wing Bow": [
-        "1x +2 Shortbow/Longbow, 1x (Dragon) Material, 7x [Trait] (of the same trait)"
+        "1x Shortbow/Longbow, 1x (Dragon) Material, 7x [Trait] (of the same trait)"
     ],
 }
 
@@ -206,7 +210,6 @@ PAREN_RE = re.compile(r"\(([^()]*)\)")
 LEADING_PAREN_RE = re.compile(r"^\(([^()]*)\)\s*")
 BRACKET_RE = re.compile(r"\[([^\[\]]*)\]")
 LEADING_BRACKET_RE = re.compile(r"^\[([^\[\]]*)\]\s*")
-AS_RE = re.compile(r"^As\s+(?:\(([^()]*)\)\s*)?(.+)$")
 TRAILING_COUNT_RE = re.compile(r"\s*\(\s*\d[\d,]*[^)]*\)\s*$")
 OUTPUT_QTY_RE = re.compile(r"\((\d+)\)\s*$")
 NARRATIVE_RE = re.compile(r"magic circle|Djinni", re.IGNORECASE)
@@ -297,17 +300,9 @@ class ItemIndex:
                 return self.by_key[k]
         return None
 
-    def find_tiered(self, name: str):
-        """'+2 Dagger' -> (Dagger item, 2); '+1 Sickle' -> (Sickle item, 1)."""
-        m = re.match(r"^\+(\d)\s+(.+)$", name)
-        if not m:
-            m = re.match(r"^(.+?)\s+\+(\d)$", name)
-            if not m:
-                return None, None
-            base, tier = m.group(1), int(m.group(2))
-        else:
-            tier, base = int(m.group(1)), m.group(2)
-        return self.find(base), tier
+def raw_category(item: dict) -> str:
+    """The leading category of a raw TSV row's `type` column."""
+    return (item.get("type") or "").split(",", 1)[0].strip()
 
 
 def item_intrinsic_tags(name: str) -> list[str]:
@@ -339,7 +334,6 @@ def new_option() -> dict:
         "tags_any": [],
         "output_tags": [],      # tags the crafted item definitely carries
         "output_tags_any": [],  # tags the crafter picks one of
-        "tier": None,
     }
 
 
@@ -434,10 +428,17 @@ def classify_part(part: str, index: ItemIndex):
         if not name:
             return opt, None
 
-    # tier prefix ("+2 Dagger")
+    # Tier prefix ("+2 Dagger", "Mercurial +1 Sickle"). The +N gear rows are
+    # gone, so the prefix is stripped and the mundane base is required instead.
+    # A +N that names a non-gear item (a rod, wand, ...) is left intact.
+    tiered = False
     m = TIER_RE.match(name)
     if m:
-        opt["tier"] = int(m.group(1))
+        full = index.find(name)
+        if full is not None and raw_category(full) not in GEAR_CATEGORIES:
+            opt["forms"].append({"kind": "item", "id": full["id"], "name": full["name"]})
+            return opt, None
+        tiered = True
         name = m.group(2).strip()
 
     if not name:
@@ -470,7 +471,10 @@ def classify_part(part: str, index: ItemIndex):
 
     found = index.find(name)
     if found:
-        opt["forms"].append({"kind": "item", "id": found["id"], "name": found["name"]})
+        form = {"kind": "item", "id": found["id"], "name": found["name"]}
+        if tiered:
+            form["mundane"] = True
+        opt["forms"].append(form)
         return opt, None
 
     if name.lower() in EXTRA_FORM_KEYS:
@@ -479,24 +483,12 @@ def classify_part(part: str, index: ItemIndex):
         note = f"mapped {name}->{mapped}"
         return opt, note
 
-    base, tier = index.find_tiered(name)
-    if base:
-        opt["forms"].append({"kind": "item", "id": base["id"], "name": base["name"]})
-        opt["tier"] = tier
-        note = f"tiered item {name}->{base['name']} +{tier}"
-        return opt, note
-
     return opt, f"unresolved: {name}"
 
 
 def parse_token(raw: str, index: ItemIndex) -> tuple[str, Any]:
-    """Return ('group', group) or ('extra', extra) or ('as', info) or ('error', note)."""
+    """Return ('group', group) or ('extra', extra) or ('error', note)."""
     text = clean(raw)
-    if text.startswith("As "):
-        m = AS_RE.match(text)
-        if m:
-            return "as", {"qualifier": m.group(1), "target": m.group(2).strip(), "raw": raw}
-        return "error", f"bad As: {raw}"
 
     qty, qty_max, rest = 1, None, text
     m = QTY_RE.match(text)
@@ -518,18 +510,17 @@ def parse_token(raw: str, index: ItemIndex) -> tuple[str, Any]:
         return "extra", {"kind": "narrative", "quantity": qty, "raw": raw}
 
     min_rarity = None
-    token_tier = None
-    # Rarity and tier may both prefix the token, in either order
-    # ("+2 (Metal) Weapon", "UC (Leather) ...").
+    token_tiered = False
+    # A rarity prefix may start the token ("UC (Leather) ..."). A tier prefix
+    # ("+2 Dagger/Flail") applies to every alternative, so it is only noted
+    # here and left in the text for classify_part to strip.
     while True:
         m = RARITY_RE.match(rest)
         if m:
             min_rarity, rest = m.group(1), m.group(2).strip()
             continue
-        m = TIER_RE.match(rest)
-        if m:
-            token_tier, rest = int(m.group(1)), m.group(2).strip()
-            continue
+        if TIER_RE.match(rest):
+            token_tiered = True
         break
 
     # Leading parenthesised qualifiers apply to every alternative in the token.
@@ -594,8 +585,13 @@ def parse_token(raw: str, index: ItemIndex) -> tuple[str, Any]:
         opt["groups_all"] = list(dict.fromkeys(global_groups_all + opt["groups_all"]))
         opt["tags_all"] = list(dict.fromkeys(global_tags_all + opt["tags_all"]))
         opt["tags_any"] = list(dict.fromkeys(global_tags_any + opt["tags_any"]))
-        if opt["tier"] is None and token_tier is not None:
-            opt["tier"] = token_tier
+        if token_tiered:
+            for f in opt["forms"]:
+                if f["kind"] != "item":
+                    continue
+                target = index.by_id.get(f.get("id") or "")
+                if target is not None and raw_category(target) in GEAR_CATEGORIES:
+                    f["mundane"] = True
         normalize_option(opt)
         if note:
             notes.append(note)
@@ -627,8 +623,6 @@ def parse_alternative(alt: str, index: ItemIndex):
                     notes.append(note)
         elif kind == "extra":
             extras.append(payload)
-        elif kind == "as":
-            errors.append(f"inheritance inside an alternative: {token}")
         else:
             errors.append(payload)
     return groups, extras, notes, errors
@@ -661,7 +655,6 @@ def opt_sig(o: dict):
         tuple(sorted(g.lower() for g in o["groups_all"])),
         tuple(sorted(o["tags_all"])),
         tuple(sorted(o["tags_any"])),
-        o["tier"],
     )
 
 
@@ -799,26 +792,13 @@ def merge_alternatives(per_alt: list[list[dict]], log: list[str]):
 # ---------------------------------------------------------------------------
 
 
-def item_material_tags(item: dict | None, index: ItemIndex, seen: set[str] | None = None) -> set[str]:
-    """Material tags a crafted instance of this item can carry.
-
-    Inherited recipes follow their base selector, so a tier row like '+1 Shield'
-    reports the tags of the Shield it is built from.
-    """
+def item_material_tags(item: dict | None) -> set[str]:
+    """Material tags a crafted instance of this item can carry."""
     if item is None:
         return set()
-    seen = seen if seen is not None else set()
-    if item["id"] in seen:
-        return set()
-    seen.add(item["id"])
     recipe = item.get("_recipe")
     if not recipe:
         return set()
-    if recipe["kind"] == "inherit":
-        selector = recipe.get("base_selector") or {}
-        if selector.get("kind") != "item":
-            return set()
-        return item_material_tags(index.find(selector.get("name", "")), index, seen)
     tags = set()
     for g in recipe["groups"]:
         for o in g["options"]:
@@ -845,7 +825,6 @@ def simplify_material_tags(groups: list[dict], index: ItemIndex, log: list[str])
             current = (
                 o["forms"][0]["kind"],
                 o["forms"][0].get("id") or o["forms"][0]["name"],
-                o["tier"],
                 tuple(sorted(o["traits"])),
             )
             if sig is None:
@@ -860,7 +839,7 @@ def simplify_material_tags(groups: list[dict], index: ItemIndex, log: list[str])
         target = index.by_id.get(form.get("id") or "") or index.find(form["name"])
         if target is None:
             continue
-        universal = item_material_tags(target, index)
+        universal = item_material_tags(target)
 
         mat_tags, other_tags = set(), []
         for o in options:
@@ -973,7 +952,6 @@ def collapse_generic_material_options(groups: list[dict], log: list[str]) -> Non
         if len(first["forms"]) != 1 or first["forms"][0]["kind"] != "generic":
             continue
         name = first["forms"][0]["name"]
-        tier = first["tier"]
         traits = sorted(first["traits"])
         groups = sorted(first["groups_all"])
         collapse = True
@@ -981,7 +959,7 @@ def collapse_generic_material_options(groups: list[dict], log: list[str]) -> Non
             if len(o["forms"]) != 1 or o["forms"][0]["kind"] != "generic":
                 collapse = False
                 break
-            if o["forms"][0]["name"] != name or o["tier"] != tier or sorted(o["traits"]) != traits:
+            if o["forms"][0]["name"] != name or sorted(o["traits"]) != traits:
                 collapse = False
                 break
             if sorted(o["groups_all"]) != groups:
@@ -1020,12 +998,9 @@ def detect_modifier(recipe: dict | None) -> dict | None:
     if len(names) != 1:
         return None
     name = next(iter(names))
-    tiers = {o["tier"] for _, o, _ in generic if o["tier"] is not None}
-    tier = next(iter(tiers)) if len(tiers) == 1 else None
     return {
         "kind": "modifier",
         "base": {"kind": "category", "name": name},
-        "tier": tier,
     }
 
 
@@ -1105,8 +1080,6 @@ def render_option(o: dict) -> str:
         base = "/".join(o["traits"]) + (" " + base if base else "")
     if o["groups_all"]:
         base = "[" + ", ".join(o["groups_all"]) + "] " + base
-    if o["tier"]:
-        base = f"+{o['tier']} {base}"
     if o["tags_all"]:
         base += " (" + ", ".join(o["tags_all"]) + ")"
     if o["tags_any"]:
@@ -1130,9 +1103,6 @@ def render_group(g: dict) -> str:
 def render_recipe(recipe: dict | None) -> str:
     if not recipe:
         return "(no recipe)"
-    if recipe["kind"] == "inherit":
-        sel = recipe["base_selector"]
-        return f"As {sel['name']}"
     parts = [render_group(g) for g in recipe["groups"]]
     for e in recipe.get("extras", []):
         if e["kind"] == "currency":
@@ -1260,40 +1230,6 @@ def load_items() -> list[dict]:
     return rows
 
 
-def add_synthetic_tier_templates(items: list[dict]) -> None:
-    """Add Ammunition +1..+4 next to the Weapon/Armor tier templates."""
-    existing = {r["name"] for r in items}
-    for tier, rarity in ((1, "Uncommon"), (2, "Rare"), (3, "Very Rare"), (4, "Legendary")):
-        name = f"Ammunition +{tier}"
-        if name in existing:
-            continue
-        items.append({
-            "id": f"ammunition-plus-{tier}",
-            "name": name,
-            "rarity": rarity,
-            "source": "Crafting",
-            "magic": "TRUE",
-            "visible": "TRUE",
-            "type": "Ammunition",
-            "recipes": "As Ammunition",
-            "short_description": f"Tier {tier} template for any mundane ammunition.",
-            "scraped_name": name,
-            "match_status": "needs_review",
-            "match_method": "generated",
-            "match_detail": "synthetic_tier",
-            "match_confidence": "1.0",
-            "scraped_source_code": "",
-            "scraped_source": "Crafting",
-            "scraped_rarity": rarity,
-            "scraped_type": "Ammunition",
-            "attunement": "",
-            "damage": "",
-            "groups": "",
-            "weight": "",
-            "value": "",
-        })
-
-
 def split_type(type_raw: str):
     head, _, tail = type_raw.partition(",")
     return head.strip(), (tail.strip() or None)
@@ -1301,7 +1237,6 @@ def split_type(type_raw: str):
 
 def build() -> int:
     items = load_items()
-    add_synthetic_tier_templates(items)
     index = ItemIndex(items)
     for r in items:
         r["_extra"] = r.get("id", "").startswith(("paper", "parchment"))
@@ -1314,10 +1249,8 @@ def build() -> int:
         r["_conflict"] = None
         r["_archetype"] = None
 
-    # pass 1: recipes without inheritance
+    # recipes
     for r in items:
-        if any(a.startswith("As ") for a in r["_alts"]):
-            continue
         if not r["_alts"]:
             continue
         per_alt, extras, notes = [], [], []
@@ -1330,80 +1263,6 @@ def build() -> int:
             notes.extend(alt_notes)
         if not any(per_alt):
             r["_warnings"].append("recipe has no material requirement")
-            continue
-        groups, conflict = merge_alternatives(per_alt, r["_notes"])
-        if conflict:
-            r["_conflict"] = conflict
-            continue
-        r["_recipe"] = {
-            "kind": "groups",
-            "rarity": r.get("rarity") or "",
-            "output_quantity": output_quantity(r["name"]),
-            "extras": dedupe_extras(extras),
-            "groups": groups,
-            "notes": notes,
-        }
-
-    # pass 2: inheritance
-    for r in items:
-        as_alts = [a for a in r["_alts"] if a.startswith("As ")]
-        if not as_alts:
-            continue
-        if len(as_alts) != len(r["_alts"]):
-            r["_warnings"].append("mixes As and explicit alternatives; using As only")
-        per_alt, extras, notes = [], [], []
-        archetype = None
-        for alt in as_alts:
-            kind, payload = parse_token(alt, index)
-            if kind != "as":
-                r["_warnings"].append(f"bad As: {alt}")
-                continue
-            target = payload["target"]
-            base = index.find(target)
-            if base is None and target in GENERIC_FORMS:
-                archetype = {"name": target, "kind": "category"}
-                continue
-            if base is None:
-                r["_warnings"].append(f"unresolved As target: {target}")
-                continue
-            if not base["_recipe"] or base["_recipe"]["kind"] != "groups":
-                r["_warnings"].append(f"As target {target} has no recipe")
-                continue
-            groups = copy.deepcopy(base["_recipe"]["groups"])
-            qualifier = payload["qualifier"]
-            if qualifier:
-                qnames = {
-                    DEPRECATED.get(x.strip(), x.strip())
-                    for x in split_alternatives(qualifier)
-                }
-                for g in groups:
-                    matched = [
-                        o for o in g["options"]
-                        if any(form_label(f) in qnames for f in o["forms"])
-                        or any(t in qnames for t in o["tags_all"] + o["tags_any"])
-                    ]
-                    if matched:
-                        g["options"] = matched
-            per_alt.append(groups)
-
-        if archetype is not None:
-            r["_archetype"] = {
-                "kind": "tier",
-                "base": {"kind": archetype["kind"], "name": archetype["name"]},
-                "tier": int((re.search(r"\+(\d)", r["name"]) or [0, 0])[1]) or None,
-            }
-            r["_recipe"] = {
-                "kind": "inherit",
-                "rarity": r.get("rarity") or "",
-                "output_quantity": output_quantity(r["name"]),
-                "base_selector": {"kind": archetype["kind"], "name": archetype["name"]},
-                "extras": [],
-                "groups": [],
-                "notes": [],
-            }
-            continue
-
-        if not per_alt:
             continue
         groups, conflict = merge_alternatives(per_alt, r["_notes"])
         if conflict:
@@ -1431,10 +1290,6 @@ def build() -> int:
             apply_output_tags(r["name"], r["_recipe"]["groups"], r["_warnings"])
 
     for r in items:
-        r["_template"] = bool(
-            re.fullmatch(r"(Weapon|Armor|Ammunition) \+\d", r["name"])
-            or r["name"] == "Vicious Weapon"
-        )
         if not r["_recipe"] or r["_recipe"]["kind"] != "groups":
             continue
         groups = r["_recipe"]["groups"]
@@ -1444,8 +1299,7 @@ def build() -> int:
         link_trait_variables(groups, r["name"], r["_warnings"])
         apply_dragon_checks(groups, r["name"], r["_warnings"])
         validate_groups(r["name"], groups, r["_warnings"])
-        if r["_archetype"] is None:
-            r["_archetype"] = detect_modifier(r["_recipe"])
+        r["_archetype"] = detect_modifier(r["_recipe"])
 
     descriptions = load_descriptions()
     if not descriptions:
@@ -1500,7 +1354,6 @@ def build() -> int:
             "match_confidence": float(r["match_confidence"]) if r.get("match_confidence") else None,
             "intrinsic_tags": item_intrinsic_tags(r["name"]),
             "archetype": r["_archetype"],
-            "template": r.get("_template", False),
             "recipe": r["_recipe"],
             "warnings": r["_warnings"],
         }
@@ -1529,13 +1382,10 @@ def write_report(items: list[dict], records: list[dict]) -> None:
             conflicts.append((r["name"], r["_conflict"]))
         for w in r["_warnings"]:
             warnings.append((r["name"], w))
-    for r in records:
-        merged.extend([])
     missing_desc = [r["name"] for r in records if not r.get("description")]
     # simplification notes live in _notes with a marker
     lines.append(f"- items: {len(records)}")
     lines.append(f"- with a recipe: {sum(1 for r in records if r['recipe'])}")
-    lines.append(f"- recipes that inherit a base: {sum(1 for r in records if r['recipe'] and r['recipe']['kind'] == 'inherit')}")
     lines.append(f"- archetypes: {sum(1 for r in records if r['archetype'])}")
     lines.append(f"- descriptions: {len(records) - len(missing_desc)} present, {len(missing_desc)} missing")
     lines.append(f"- conflicts: {len(conflicts)}")
@@ -1555,8 +1405,7 @@ def write_report(items: list[dict], records: list[dict]) -> None:
             "",
             (
                 "Items with no Markdown description. Many are mundane gear "
-                "whose source block is empty; custom and synthetic items also "
-                "appear here."
+                "whose source block is empty; custom items also appear here."
             ),
             "",
         ]
@@ -1573,8 +1422,7 @@ def print_summary(items: list[dict], records: list[dict]) -> None:
     options = sum(len(g["options"]) for r in records if r["recipe"] and r["recipe"]["kind"] == "groups" for g in r["recipe"]["groups"])
     print(f"items: {len(records)}")
     print(f"recipes: {sum(1 for r in records if r['recipe'])} "
-          f"({sum(1 for r in records if r['recipe'] and r['recipe']['kind']=='inherit')} inherit, "
-          f"{sum(1 for r in records if not r['recipe'])} missing)")
+          f"({sum(1 for r in records if not r['recipe'])} missing)")
     print(f"requirement groups: {groups}  options: {options}")
     print(f"archetypes: {sum(1 for r in records if r['archetype'])}")
     print(f"descriptions: {sum(1 for r in records if r.get('description'))} present, "

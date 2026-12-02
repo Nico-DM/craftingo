@@ -167,7 +167,6 @@ func toUpsertParams(it catalog.Item, now string) database.UpsertItemParams {
 		MatchDetail:      narg(it.MatchDetail),
 		MatchConfidence:  confidence,
 		IntrinsicTags:    string(tags),
-		IsTemplate:       boolInt(it.Template),
 		CreatedAt:        now,
 		UpdatedAt:        now,
 	}
@@ -175,9 +174,6 @@ func toUpsertParams(it catalog.Item, now string) database.UpsertItemParams {
 		params.ArchetypeKind = sql.NullString{String: it.Archetype.Kind, Valid: true}
 		params.ArchetypeBaseKind = sql.NullString{String: it.Archetype.Base.Kind, Valid: true}
 		params.ArchetypeBaseName = sql.NullString{String: it.Archetype.Base.Name, Valid: true}
-		if it.Archetype.Tier != nil {
-			params.ArchetypeTier = sql.NullInt64{Int64: int64(*it.Archetype.Tier), Valid: true}
-		}
 	}
 	return params
 }

@@ -155,19 +155,7 @@ func (s *Store) distinct(f func(Item) string) []string {
 	return out
 }
 
-// Templates returns generated tier rows (for example Weapon +1 and Ammunition
-// +4). Named modifiers are listed separately by Modifiers.
-func (s *Store) Templates() []Item {
-	var out []Item
-	for _, it := range s.Items() {
-		if it.Archetype != nil && it.Archetype.Kind == "tier" {
-			out = append(out, it)
-		}
-	}
-	return out
-}
-
-// Modifiers returns named modifier recipes that consume a tiered generic base.
+// Modifiers returns named modifier recipes that consume a generic base.
 func (s *Store) Modifiers() []Item {
 	var out []Item
 	for _, it := range s.Items() {
@@ -178,20 +166,18 @@ func (s *Store) Modifiers() []Item {
 	return out
 }
 
-// BaseCandidates lists items that can be used as the base for an archetype.
+// BaseCandidates lists mundane items that can be used as the base for an
+// archetype.
 func (s *Store) BaseCandidates(kind, name string) []Item {
 	var out []Item
 	for _, it := range s.Items() {
-		if it.Template || it.Archetype != nil && it.Archetype.Kind == "tier" && it.Template {
-			continue
-		}
 		switch kind {
 		case "category":
 			if strings.EqualFold(it.Category, name) && !it.Magic {
 				out = append(out, it)
 			}
 		case "item":
-			if it.ID == name {
+			if it.ID == name && !it.Magic {
 				out = append(out, it)
 			}
 		}
@@ -205,8 +191,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 		       short_description, variant_of, variant_label, attunement, damage,
 		       groups, weight, value, description, scraped_name, stat_source_code,
 		       stat_source, match_status, match_method, match_detail, match_confidence,
-		       intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name,
-		       archetype_tier, is_template
+		       intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name
 		FROM items
 		ORDER BY name`)
 	if err != nil {
@@ -225,8 +210,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 			matchConfidence                                   sql.NullFloat64
 			intrinsicTags                                     string
 			archetypeKind, archetypeBaseKind, archetypeBaseNm sql.NullString
-			archetypeTier                                     sql.NullInt64
-			magic, visible, isTemplate                        int64
+			magic, visible                                    int64
 		)
 		err := rows.Scan(
 			&it.ID, &it.Name, &it.Category, &subtype, &it.TypeRaw, &it.Rarity,
@@ -234,8 +218,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 			&attunement, &damage, &groups, &weight, &value, &description,
 			&scrapedName, &statSourceCode, &statSource, &it.MatchStatus,
 			&matchMethod, &matchDetail, &matchConfidence, &intrinsicTags,
-			&archetypeKind, &archetypeBaseKind, &archetypeBaseNm, &archetypeTier,
-			&isTemplate,
+			&archetypeKind, &archetypeBaseKind, &archetypeBaseNm,
 		)
 		if err != nil {
 			return nil, err
@@ -260,7 +243,6 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 		}
 		it.Magic = magic == 1
 		it.Visible = visible == 1
-		it.Template = isTemplate == 1
 		_ = json.Unmarshal([]byte(intrinsicTags), &it.IntrinsicTags)
 		if archetypeKind.Valid {
 			a := &Archetype{Kind: archetypeKind.String}
@@ -269,10 +251,6 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 			}
 			if archetypeBaseNm.Valid {
 				a.Base.Name = archetypeBaseNm.String
-			}
-			if archetypeTier.Valid {
-				v := int(archetypeTier.Int64)
-				a.Tier = &v
 			}
 			it.Archetype = a
 		}
@@ -283,7 +261,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 
 func (s *Store) queryAllRecipes(ctx context.Context) (map[string]*Recipe, map[int64]string, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, item_id, kind, rarity, output_quantity, base_kind, base_name, notes
+		SELECT id, item_id, kind, rarity, output_quantity, notes
 		FROM recipes ORDER BY item_id, position`)
 	if err != nil {
 		return nil, nil, err
@@ -299,18 +277,13 @@ func (s *Store) queryAllRecipes(ctx context.Context) (map[string]*Recipe, map[in
 			kind      string
 			rarity    string
 			outputQty int
-			baseKind  sql.NullString
-			baseName  sql.NullString
 			notesRaw  string
 		)
-		if err := rows.Scan(&id, &itemID, &kind, &rarity, &outputQty, &baseKind, &baseName, &notesRaw); err != nil {
+		if err := rows.Scan(&id, &itemID, &kind, &rarity, &outputQty, &notesRaw); err != nil {
 			return nil, nil, err
 		}
 		r := &Recipe{Kind: kind, Rarity: rarity, OutputQuantity: outputQty}
 		_ = json.Unmarshal([]byte(notesRaw), &r.Notes)
-		if baseKind.Valid {
-			r.BaseSelector = &BaseSelector{Kind: baseKind.String, Name: baseName.String}
-		}
 		ids[id] = itemID
 		out[itemID] = r
 	}
@@ -362,7 +335,7 @@ func (s *Store) queryAllGroupsAndOptions(ctx context.Context, recipes map[string
 	}
 
 	orows, err := s.db.QueryContext(ctx, `
-		SELECT group_id, position, any_raw, tier, forms, traits, groups_all,
+		SELECT group_id, position, any_raw, forms, traits, groups_all,
 		       tags_all, tags_any, output_tags, output_tags_any
 		FROM recipe_options ORDER BY group_id, position`)
 	if err != nil {
@@ -374,21 +347,16 @@ func (s *Store) queryAllGroupsAndOptions(ctx context.Context, recipes map[string
 			groupID          int64
 			o                Option
 			anyRaw           int64
-			tier             sql.NullInt64
 			forms, traits    string
 			groupsAll        string
 			tagsAll, tagsAny string
 			outTags, outAny  string
 		)
-		if err := orows.Scan(&groupID, &o.Position, &anyRaw, &tier, &forms, &traits,
+		if err := orows.Scan(&groupID, &o.Position, &anyRaw, &forms, &traits,
 			&groupsAll, &tagsAll, &tagsAny, &outTags, &outAny); err != nil {
 			return err
 		}
 		o.AnyRaw = anyRaw == 1
-		if tier.Valid {
-			v := int(tier.Int64)
-			o.Tier = &v
-		}
 		_ = json.Unmarshal([]byte(forms), &o.Forms)
 		_ = json.Unmarshal([]byte(traits), &o.Traits)
 		_ = json.Unmarshal([]byte(groupsAll), &o.GroupsAll)
