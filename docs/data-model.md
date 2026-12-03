@@ -33,7 +33,7 @@ Raw forms are `Bone`, `Fluid`, `Food`, `Glass`, `Hide`, `Metal`, `Mineral`,
 | Feather     | Textile |
 
 Tags are freeform but canonicalized (for example `Hardwood` -> `Wood`,
-`Leather` -> `Hide`, `10-Foot` -> `10-foot`). A tag in `tags_all` is required;
+`Leather` -> `Hide`). A tag in `tags_all` is required;
 one of `tags_any` is required when that list is non-empty. Item **groups**
 (`Sword`, `Axe`, `Hard`, ...) are separate item metadata from tags; a recipe
 requires them with `[Group]` syntax and they are read from the item's `groups`
@@ -124,9 +124,10 @@ material sets such as `(Metal/Bone/Wood) Staff` collapse to `Staff`.
 ## Traits
 
 - A fixed trait group such as `3x Vital` requires units carrying `Vital`.
-- `Nx [Trait] (of the same trait)` is a variable group bound to the group that
+- `Nx same trait as material` is a variable group bound to the group that
   contains a `(Dragon)` material. All N units must carry the same trait as the
-  chosen dragon material.
+  chosen dragon material. The older `Nx [Trait] (of the same trait)` spelling is
+  still accepted.
 - The crafted item carries the most prominent non-Basic trait among all consumed
   units. Prominence is the sum of `trait_qty`; ties are chosen by the crafter.
 - Units consumed beyond the group requirement still contribute their full

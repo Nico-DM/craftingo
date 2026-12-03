@@ -97,8 +97,6 @@ TAG_ALIASES = {
     "dye": "Fluid",
     "earthenware": "Glass",
     "wax": "Fluid",
-    "10-foot": "10-foot",
-    "10 foot": "10-foot",
     "dragon": "Dragon",
     "bug": "Bug",
 }
@@ -164,8 +162,9 @@ ITEM_ALIASES = {
     "Flask": "Flask or Tankard",
     "Tankard": "Flask or Tankard",
     "Hooded Lantern": "Lantern, Hooded",
-    "Hempen Rope": "Rope, Hempen (50 feet)",
-    "Silk Rope": "Rope, Silk (50 feet)",
+    "Pole": "Pole, 10-foot",
+    "Hempen Rope": "Rope, Hempen, 50 feet",
+    "Silk Rope": "Rope, Silk, 50 feet",
     "Clothes": "Clothes, Common",
     "Traveler's Clothes": "Clothes, Travelers",
     "Prayer Bead": "Prayer Beads, Necklace of",
@@ -183,8 +182,6 @@ ITEM_ALIASES = {
     "Parchment": "Parchment, sheet (10)",
 }
 
-WORD_FIXES = {"Posionous": "Poisonous", "Fuid": "Fluid"}
-
 # Explicit recipe rewrites agreed with the data owner.
 RECIPE_OVERRIDES = {
     "Flask or Tankard": ["1x Metal, 2x Glass/Hide/Bone/Metal"],
@@ -194,12 +191,6 @@ RECIPE_OVERRIDES = {
     "Potion of Superior Healing (3)": ["3x Fluid, 3x Vital"],
     "Potion of Supreme Healing (3)": ["3x Fluid, 3x Vital"],
     "Elixir of Health (3)": ["3x Fluid, 3x Vital"],
-    "Staff of Thunder and Lightning": [
-        "1x (Metal/Bone/Wood) Staff, 3x Lightning, 4x Thundering"
-    ],
-    "Dragon Wing Bow": [
-        "1x Shortbow/Longbow, 1x (Dragon) Material, 7x [Trait] (of the same trait)"
-    ],
 }
 
 QTY_RE = re.compile(r"^(\d+)(?:\s*-\s*(\d+))?\s*x\s+(.+)$", re.IGNORECASE)
@@ -244,10 +235,6 @@ def split_alternatives(text: str) -> list[str]:
 def clean(text: str) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"^1\+\s+", "+1 ", text)
-    for bad, good in WORD_FIXES.items():
-        text = re.sub(rf"\b{bad}\b", good, text)
-    # "Acid Metal" is a slip for the Acidic trait; bare "Acid" is an item.
-    text = re.sub(r"\bAcid\s+(?=[A-Z])", "Acidic ", text)
     return text
 
 
@@ -383,7 +370,8 @@ def classify_part(part: str, index: ItemIndex):
     inner = PAREN_RE.findall(part)
     name = PAREN_RE.sub(" ", part)
     # [Group] is a required item group ("[Hard] Armor"), distinct from a
-    # material tag ("(Metal) Armor"). [Trait] is the variable-trait marker.
+    # material tag ("(Metal) Armor"). "same trait as material" marks a
+    # variable-trait group.
     groups_all = []
     for content in BRACKET_RE.findall(name):
         for chunk in content.split(","):
@@ -416,7 +404,11 @@ def classify_part(part: str, index: ItemIndex):
         return opt, "empty"
 
     # trait variable placeholder
-    if name in ("[Trait]", "Trait") or "of the same trait" in name:
+    if (
+        name in ("[Trait]", "Trait")
+        or "same trait as material" in name
+        or "of the same trait" in name
+    ):
         opt["traits"] = []  # filled by the group, not the option
         return opt, "variable"
 
@@ -558,8 +550,14 @@ def parse_token(raw: str, index: ItemIndex) -> tuple[str, Any]:
                     global_tags_all.append(tag)
         rest = rest[lm.end():]
 
-    variable = variable or "of the same trait" in rest or "[Trait]" in rest
+    variable = (
+        variable
+        or "same trait as material" in rest
+        or "of the same trait" in rest
+        or "[Trait]" in rest
+    )
     if variable:
+        rest = rest.replace("same trait as material", " ")
         rest = rest.replace("of the same trait", " ")
         rest = rest.replace("[Trait]", " ")
         rest = re.sub(r"[\s()]+", " ", rest).strip()
@@ -1036,7 +1034,7 @@ def link_trait_variables(groups: list[dict], item_name: str, warnings: list[str]
             if source:
                 break
         if source is None:
-            warnings.append(f"{item_name}: [Trait] group has no (Dragon) material to bind to")
+            warnings.append(f"{item_name}: variable trait group has no (Dragon) material to bind to")
             g["trait_mode"] = "fixed"
             continue
         g["trait_var"] = source["position"]

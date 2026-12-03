@@ -1328,16 +1328,37 @@ Skill at carpentry enables a character to construct wooden structures. A carpent
 ---
 *See the Tool Proficiencies entry for more information.*
 
-#### Carpet of Flying
+#### Carpet of Flying, 3 ft. × 5 ft.
 
 ---
 
-Multiple variations of this item exist, as listed below:
+You can speak the carpet's command word as an action to make the carpet hover and fly. It moves according to your spoken directions, provided that you are within 30 feet of it.
 
-- *Carpet of Flying, 3 ft. × 5 ft.*
-- *Carpet of Flying, 4 ft. × 6 ft.*
-- *Carpet of Flying, 5 ft. × 7 ft.*
-- *Carpet of Flying, 6 ft. × 9 ft.*
+A 3 ft. × 5 ft. carpet can carry up to 200 lb. at a fly speed of 80 feet. A carpet can carry up to twice this weight, but it flies at half speed if it carries more than its normal capacity.
+
+#### Carpet of Flying, 4 ft. × 6 ft.
+
+---
+
+You can speak the carpet's command word as an action to make the carpet hover and fly. It moves according to your spoken directions, provided that you are within 30 feet of it.
+
+A 4 ft. × 6 ft. carpet can carry up to 400 lb. at a fly speed of 60 feet. A carpet can carry up to twice this weight, but it flies at half speed if it carries more than its normal capacity.
+
+#### Carpet of Flying, 5 ft. × 7 ft.
+
+---
+
+You can speak the carpet's command word as an action to make the carpet hover and fly. It moves according to your spoken directions, provided that you are within 30 feet of it.
+
+A 5 ft. × 7 ft. carpet can carry up to 600 lb. at a fly speed of 40 feet. A carpet can carry up to twice this weight, but it flies at half speed if it carries more than its normal capacity.
+
+#### Carpet of Flying, 6 ft. × 9 ft.
+
+---
+
+You can speak the carpet's command word as an action to make the carpet hover and fly. It moves according to your spoken directions, provided that you are within 30 feet of it.
+
+A 6 ft. × 9 ft. carpet can carry up to 800 lb. at a fly speed of 30 feet. A carpet can carry up to twice this weight, but it flies at half speed if it carries more than its normal capacity.
 
 #### Carrion Crawler Mucus
 
@@ -1499,7 +1520,7 @@ While wearing this cloak, you can use a bonus action to change the style, color,
 
 ---
 
-Your Charisma score is 19 while you wear this amulet. It has no effect on you if your Charisma score is already 19 or higher without it.
+Your Charisma score is 19 while you wear this cloak. It has no effect on you if your Charisma score is already 19 or higher without it.
 
 #### Cloak of Protection
 
@@ -2064,6 +2085,12 @@ In the case of the Rogue card, the enmity is secret and should come from someone
 You gain a +3 bonus to attack and damage rolls made with this magic weapon.
 
 The first time you attack with the sword on each of your turns, you can transfer some or all of the sword's bonus to your Armor Class, instead of using the bonus on any attacks that turn. For example, you could reduce the bonus to your attack and damage rolls to +1 and gain a +2 bonus to AC. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the sword to gain a bonus to AC from it.
+
+#### Demonium
+
+---
+
+You can use a piece of Demonium to apply a MOD or Power Rune to any weapon with a free slot. If the MOD Rune requires 2 slots, you must use 2 pieces of Demonium to apply it. If the Power Rune is from the Empowered column, you need to already have the default effect from the same trait.
 
 #### Devotee's Censer
 
@@ -2926,7 +2953,7 @@ Someone who is proficient with glassblower's tools has not only the ability to s
 
 ---
 
-Your Dexterity score is 19 while you wear this amulet. It has no effect on you if your Dexterity score is already 19 or higher without it.
+Your Dexterity score is 19 while you wear these gloves. It has no effect on you if your Dexterity score is already 19 or higher without it.
 
 #### Gloves of Missile Snaring
 
@@ -4116,7 +4143,7 @@ As an action, one dose of the ointment can be swallowed or applied to the skin. 
 
 ---
 
-Ladder (10-foot)
+This wooden ladder is 10 feet long and weighs 25 pounds.
 
 #### Lamp
 
@@ -4976,7 +5003,7 @@ This tiny vial contains magic perfume, enough for one use. You can use an action
 
 ---
 
-Your Wisdom score is 19 while you wear this amulet. It has no effect on you if your Wisdom score is already 19 or higher without it.
+Your Wisdom score is 19 while you wear this periapt. It has no effect on you if your Wisdom score is already 19 or higher without it.
 
 #### Periapt of Health
 

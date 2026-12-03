@@ -125,7 +125,7 @@ per-group count, not an allocation problem.
 }
 ```
 
-This is `7x [Trait] (of the same trait)`. The trait is chosen by the material in
+This is `7x same trait as material`. The trait is chosen by the material in
 group `trait_var` (1-based). Only that source group picks the trait; the seven
 units may be any units carrying the same trait. A dragon material always has a
 trait by dragon type, so the group is never unbound.
