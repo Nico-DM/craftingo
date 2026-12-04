@@ -182,6 +182,13 @@ ITEM_ALIASES = {
     "Parchment": "Parchment, sheet (10)",
 }
 
+# Generated modifier rows whose display name puts the chosen base first.
+# Barding is bought as "Leather Barding", not "Barding Leather Armor";
+# {base_short} drops the trailing "Armor" from the base name.
+MODIFIER_NAME_PATTERNS = {
+    "Barding": "{base_short} {name}",
+}
+
 # Explicit recipe rewrites agreed with the data owner.
 RECIPE_OVERRIDES = {
     "Flask or Tankard": ["1x Metal, 2x Glass/Hide/Bone/Metal"],
@@ -977,7 +984,7 @@ def collapse_generic_material_options(groups: list[dict], log: list[str]) -> Non
         log.append(f"collapsed material options of {g['quantity']}x any {name} to one generic base")
 
 
-def detect_modifier(recipe: dict | None) -> dict | None:
+def detect_modifier(recipe: dict | None, item_name: str) -> dict | None:
     """A recipe that consumes a generic base is a generated modifier combo."""
     if not recipe or recipe["kind"] != "groups":
         return None
@@ -996,10 +1003,14 @@ def detect_modifier(recipe: dict | None) -> dict | None:
     if len(names) != 1:
         return None
     name = next(iter(names))
-    return {
+    archetype = {
         "kind": "modifier",
         "base": {"kind": "category", "name": name},
     }
+    pattern = MODIFIER_NAME_PATTERNS.get(item_name)
+    if pattern:
+        archetype["name_pattern"] = pattern
+    return archetype
 
 
 def validate_groups(item_name: str, groups: list[dict], warnings: list[str]) -> None:
@@ -1297,7 +1308,7 @@ def build() -> int:
         link_trait_variables(groups, r["name"], r["_warnings"])
         apply_dragon_checks(groups, r["name"], r["_warnings"])
         validate_groups(r["name"], groups, r["_warnings"])
-        r["_archetype"] = detect_modifier(r["_recipe"])
+        r["_archetype"] = detect_modifier(r["_recipe"], r["name"])
 
     descriptions = load_descriptions()
     if not descriptions:

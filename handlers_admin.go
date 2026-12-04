@@ -123,6 +123,7 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		params.ArchetypeKind = sql.NullString{String: archKind, Valid: true}
 		params.ArchetypeBaseKind = nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("archetype_base_kind"))))
 		params.ArchetypeBaseName = nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("archetype_base_name"))))
+		params.ArchetypeNamePattern = nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("archetype_name_pattern"))))
 	}
 	if params.Name == "" {
 		redirectErr(w, r, "/admin/items/"+id+"?error=Name+is+required")

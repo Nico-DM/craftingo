@@ -4433,12 +4433,12 @@ This lens allows a closer look at small objects. It is also useful as a substitu
 
 ---
 
-- **Damage:** 1d6 Piercing
+- **Damage:** 1d8 Piercing
 - **Weapon Size:** One-Handed
 - **Additional Properties:** Ammunition, Reload (6 Shots)
 - **Range:** 9 / 36 cubes
 - **MOD Rune Groups:** Ranged, Heavy Ammo, Firearm
-- **MOD Rune Slots:** 2
+- **MOD Rune Slots:** 3
 - **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
@@ -5740,12 +5740,12 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 
 ---
 
-- **Damage:** 1d6 Piercing
+- **Damage:** 1d8 Piercing
 - **Weapon Size:** One-Handed
 - **Additional Properties:** Ammunition, Reload (6 Shots)
 - **Range:** 9 / 36 cubes
 - **MOD Rune Groups:** Ranged, Light Ammo, Firearm
-- **MOD Rune Slots:** 2
+- **MOD Rune Slots:** 3
 - **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Ammunition.** You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack. Loading a one-handed weapon requires a free hand. At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield. If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon. A sling must be loaded to deal any damage when used in this way.
@@ -5756,12 +5756,12 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 
 ---
 
-- **Damage:** 1d8 Piercing
+- **Damage:** 1d10 Piercing
 - **Weapon Size:** Two-Handed
 - **Additional Properties:** Ammunition, Reload (6 Shots)
 - **Range:** 18 / 72 cubes
 - **MOD Rune Groups:** Ranged, Light Ammo, Firearm
-- **MOD Rune Slots:** 2
+- **MOD Rune Slots:** 3
 - **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.
@@ -6496,12 +6496,12 @@ The front of this shield is shaped in the likeness of a face. While bearing the 
 
 ---
 
-- **Damage:** 1d10 Piercing
+- **Damage:** 1d12 Piercing
 - **Weapon Size:** Two-Handed, Heavy
 - **Additional Properties:** Ammunition, Reload (6 Shots)
 - **Range:** 18 / 72 cubes
 - **MOD Rune Groups:** Ranged, Heavy Ammo, Firearm
-- **MOD Rune Slots:** 2
+- **MOD Rune Slots:** 3
 - **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
 ***Two-Handed.*** This weapon requires two hands to use. This property is relevant only when you attack with the weapon, not when you simply hold it.

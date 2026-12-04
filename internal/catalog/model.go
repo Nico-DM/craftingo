@@ -124,6 +124,10 @@ func (r *Recipe) OutputQty() int {
 type Archetype struct {
 	Kind string       `json:"kind"`
 	Base BaseSelector `json:"base"`
+	// NamePattern formats the generated name. It supports {name}, {base} and
+	// {base_short} (the base name without a trailing " Armor"). Empty means
+	// "{name} {base}".
+	NamePattern string `json:"name_pattern,omitempty"`
 }
 
 // Item is one catalog row plus its optional recipe.

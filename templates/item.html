@@ -18,7 +18,7 @@
 {{end}}
 
 <div class="row" style="margin:14px 0">
-{{if .User}}<a class="badge" href="/craft/{{.Item.ID}}">Check if I can craft this</a>{{end}}
+{{if and .User (not .Item.Archetype)}}<a class="badge" href="/craft/{{.Item.ID}}">Check if I can craft this</a>{{end}}
 {{if .Item.Archetype}}<a class="badge" href="/generate/{{.Item.ID}}">Generate a combo</a>{{end}}
 {{if and .User (eq .User.Role "dm")}}<a class="badge" href="/admin/items/{{.Item.ID}}">Edit</a>{{end}}
 </div>

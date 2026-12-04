@@ -87,7 +87,7 @@ INSERT INTO items (
     weight, value, description, scraped_name, stat_source_code, stat_source,
     match_status, match_method, match_detail, match_confidence, intrinsic_tags,
     archetype_kind, archetype_base_kind, archetype_base_name,
-    created_at, updated_at
+    archetype_name_pattern, created_at, updated_at
 ) VALUES (
     sqlc.arg(id), sqlc.arg(name), sqlc.arg(category), sqlc.narg(subtype),
     sqlc.arg(type_raw), sqlc.arg(rarity), sqlc.arg(magic), sqlc.arg(visible),
@@ -98,7 +98,7 @@ INSERT INTO items (
     sqlc.narg(stat_source), sqlc.arg(match_status), sqlc.narg(match_method),
     sqlc.narg(match_detail), sqlc.narg(match_confidence), sqlc.arg(intrinsic_tags),
     sqlc.narg(archetype_kind), sqlc.narg(archetype_base_kind),
-    sqlc.narg(archetype_base_name),
+    sqlc.narg(archetype_base_name), sqlc.narg(archetype_name_pattern),
     sqlc.arg(created_at), sqlc.arg(updated_at)
 )
 ON CONFLICT (id) DO UPDATE SET
@@ -131,6 +131,7 @@ ON CONFLICT (id) DO UPDATE SET
     archetype_kind       = excluded.archetype_kind,
     archetype_base_kind  = excluded.archetype_base_kind,
     archetype_base_name  = excluded.archetype_base_name,
+    archetype_name_pattern = excluded.archetype_name_pattern,
     updated_at           = excluded.updated_at;
 
 -- name: UpdateItemMeta :exec
@@ -156,6 +157,7 @@ SET name = sqlc.arg(name),
     archetype_kind = sqlc.narg(archetype_kind),
     archetype_base_kind = sqlc.narg(archetype_base_kind),
     archetype_base_name = sqlc.narg(archetype_base_name),
+    archetype_name_pattern = sqlc.narg(archetype_name_pattern),
     updated_at = sqlc.arg(updated_at)
 WHERE id = sqlc.arg(id);
 

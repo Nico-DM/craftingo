@@ -74,7 +74,7 @@ func (q *Queries) DeleteRecipeForItem(ctx context.Context, itemID string) error 
 }
 
 const getItem = `-- name: GetItem :one
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at, archetype_name_pattern
 FROM items
 WHERE id = ?1
 `
@@ -114,12 +114,13 @@ func (q *Queries) GetItem(ctx context.Context, id string) (Item, error) {
 		&i.ArchetypeBaseName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ArchetypeNamePattern,
 	)
 	return i, err
 }
 
 const getItemByName = `-- name: GetItemByName :one
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at, archetype_name_pattern
 FROM items
 WHERE name = ?1
 `
@@ -159,6 +160,7 @@ func (q *Queries) GetItemByName(ctx context.Context, name string) (Item, error) 
 		&i.ArchetypeBaseName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ArchetypeNamePattern,
 	)
 	return i, err
 }
@@ -320,7 +322,7 @@ func (q *Queries) InsertRecipeOption(ctx context.Context, arg InsertRecipeOption
 }
 
 const listBaseCandidates = `-- name: ListBaseCandidates :many
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at, archetype_name_pattern
 FROM items
 WHERE category = ?1
 ORDER BY name
@@ -367,6 +369,7 @@ func (q *Queries) ListBaseCandidates(ctx context.Context, category string) ([]It
 			&i.ArchetypeBaseName,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ArchetypeNamePattern,
 		); err != nil {
 			return nil, err
 		}
@@ -411,7 +414,7 @@ func (q *Queries) ListCategories(ctx context.Context) ([]string, error) {
 }
 
 const listItems = `-- name: ListItems :many
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at, archetype_name_pattern
 FROM items
 WHERE (?1 IS NULL OR name LIKE '%' || ?1 || '%')
   AND (?2 IS NULL OR category = ?2)
@@ -481,6 +484,7 @@ func (q *Queries) ListItems(ctx context.Context, arg ListItemsParams) ([]Item, e
 			&i.ArchetypeBaseName,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ArchetypeNamePattern,
 		); err != nil {
 			return nil, err
 		}
@@ -672,7 +676,7 @@ func (q *Queries) ListSources(ctx context.Context) ([]string, error) {
 }
 
 const listVariants = `-- name: ListVariants :many
-SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at
+SELECT id, name, category, subtype, type_raw, rarity, magic, visible, source, short_description, variant_of, variant_label, attunement, damage, "groups", weight, value, description, scraped_name, stat_source_code, stat_source, match_status, match_method, match_detail, match_confidence, intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name, created_at, updated_at, archetype_name_pattern
 FROM items
 WHERE variant_of = ?1
 ORDER BY name
@@ -719,6 +723,7 @@ func (q *Queries) ListVariants(ctx context.Context, variantOf sql.NullString) ([
 			&i.ArchetypeBaseName,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ArchetypeNamePattern,
 		); err != nil {
 			return nil, err
 		}
@@ -756,34 +761,36 @@ SET name = ?1,
     archetype_kind = ?19,
     archetype_base_kind = ?20,
     archetype_base_name = ?21,
-    updated_at = ?22
-WHERE id = ?23
+    archetype_name_pattern = ?22,
+    updated_at = ?23
+WHERE id = ?24
 `
 
 type UpdateItemMetaParams struct {
-	Name              string
-	Category          string
-	Subtype           sql.NullString
-	TypeRaw           string
-	Rarity            string
-	Magic             int64
-	Visible           int64
-	Source            string
-	ShortDescription  sql.NullString
-	VariantOf         sql.NullString
-	VariantLabel      sql.NullString
-	Attunement        sql.NullString
-	Damage            sql.NullString
-	Groups            sql.NullString
-	Weight            sql.NullString
-	Value             sql.NullString
-	Description       sql.NullString
-	IntrinsicTags     string
-	ArchetypeKind     sql.NullString
-	ArchetypeBaseKind sql.NullString
-	ArchetypeBaseName sql.NullString
-	UpdatedAt         string
-	ID                string
+	Name                 string
+	Category             string
+	Subtype              sql.NullString
+	TypeRaw              string
+	Rarity               string
+	Magic                int64
+	Visible              int64
+	Source               string
+	ShortDescription     sql.NullString
+	VariantOf            sql.NullString
+	VariantLabel         sql.NullString
+	Attunement           sql.NullString
+	Damage               sql.NullString
+	Groups               sql.NullString
+	Weight               sql.NullString
+	Value                sql.NullString
+	Description          sql.NullString
+	IntrinsicTags        string
+	ArchetypeKind        sql.NullString
+	ArchetypeBaseKind    sql.NullString
+	ArchetypeBaseName    sql.NullString
+	ArchetypeNamePattern sql.NullString
+	UpdatedAt            string
+	ID                   string
 }
 
 func (q *Queries) UpdateItemMeta(ctx context.Context, arg UpdateItemMetaParams) error {
@@ -809,6 +816,7 @@ func (q *Queries) UpdateItemMeta(ctx context.Context, arg UpdateItemMetaParams) 
 		arg.ArchetypeKind,
 		arg.ArchetypeBaseKind,
 		arg.ArchetypeBaseName,
+		arg.ArchetypeNamePattern,
 		arg.UpdatedAt,
 		arg.ID,
 	)
@@ -840,7 +848,7 @@ INSERT INTO items (
     weight, value, description, scraped_name, stat_source_code, stat_source,
     match_status, match_method, match_detail, match_confidence, intrinsic_tags,
     archetype_kind, archetype_base_kind, archetype_base_name,
-    created_at, updated_at
+    archetype_name_pattern, created_at, updated_at
 ) VALUES (
     ?1, ?2, ?3, ?4,
     ?5, ?6, ?7, ?8,
@@ -851,8 +859,8 @@ INSERT INTO items (
     ?21, ?22, ?23,
     ?24, ?25, ?26,
     ?27, ?28,
-    ?29,
-    ?30, ?31
+    ?29, ?30,
+    ?31, ?32
 )
 ON CONFLICT (id) DO UPDATE SET
     name                 = excluded.name,
@@ -884,41 +892,43 @@ ON CONFLICT (id) DO UPDATE SET
     archetype_kind       = excluded.archetype_kind,
     archetype_base_kind  = excluded.archetype_base_kind,
     archetype_base_name  = excluded.archetype_base_name,
+    archetype_name_pattern = excluded.archetype_name_pattern,
     updated_at           = excluded.updated_at
 `
 
 type UpsertItemParams struct {
-	ID                string
-	Name              string
-	Category          string
-	Subtype           sql.NullString
-	TypeRaw           string
-	Rarity            string
-	Magic             int64
-	Visible           int64
-	Source            string
-	ShortDescription  sql.NullString
-	VariantOf         sql.NullString
-	VariantLabel      sql.NullString
-	Attunement        sql.NullString
-	Damage            sql.NullString
-	Groups            sql.NullString
-	Weight            sql.NullString
-	Value             sql.NullString
-	Description       sql.NullString
-	ScrapedName       sql.NullString
-	StatSourceCode    sql.NullString
-	StatSource        sql.NullString
-	MatchStatus       string
-	MatchMethod       sql.NullString
-	MatchDetail       sql.NullString
-	MatchConfidence   sql.NullFloat64
-	IntrinsicTags     string
-	ArchetypeKind     sql.NullString
-	ArchetypeBaseKind sql.NullString
-	ArchetypeBaseName sql.NullString
-	CreatedAt         string
-	UpdatedAt         string
+	ID                   string
+	Name                 string
+	Category             string
+	Subtype              sql.NullString
+	TypeRaw              string
+	Rarity               string
+	Magic                int64
+	Visible              int64
+	Source               string
+	ShortDescription     sql.NullString
+	VariantOf            sql.NullString
+	VariantLabel         sql.NullString
+	Attunement           sql.NullString
+	Damage               sql.NullString
+	Groups               sql.NullString
+	Weight               sql.NullString
+	Value                sql.NullString
+	Description          sql.NullString
+	ScrapedName          sql.NullString
+	StatSourceCode       sql.NullString
+	StatSource           sql.NullString
+	MatchStatus          string
+	MatchMethod          sql.NullString
+	MatchDetail          sql.NullString
+	MatchConfidence      sql.NullFloat64
+	IntrinsicTags        string
+	ArchetypeKind        sql.NullString
+	ArchetypeBaseKind    sql.NullString
+	ArchetypeBaseName    sql.NullString
+	ArchetypeNamePattern sql.NullString
+	CreatedAt            string
+	UpdatedAt            string
 }
 
 func (q *Queries) UpsertItem(ctx context.Context, arg UpsertItemParams) error {
@@ -952,6 +962,7 @@ func (q *Queries) UpsertItem(ctx context.Context, arg UpsertItemParams) error {
 		arg.ArchetypeKind,
 		arg.ArchetypeBaseKind,
 		arg.ArchetypeBaseName,
+		arg.ArchetypeNamePattern,
 		arg.CreatedAt,
 		arg.UpdatedAt,
 	)

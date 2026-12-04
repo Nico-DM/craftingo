@@ -28,6 +28,14 @@ editor accepts on `/admin/items/{id}`.
 {"kind": "modifier", "base": {"kind": "category", "name": "Weapon"}}
 ```
 
+`name_pattern` is optional. It formats the generated combo name with `{name}`,
+`{base}` and `{base_short}` (the base without a trailing `Armor`); the default is
+`{name} {base}`:
+
+```json
+{"kind": "modifier", "base": {"kind": "category", "name": "Armor"}, "name_pattern": "{base_short} {name}"}
+```
+
 ## Recipe
 
 ```json

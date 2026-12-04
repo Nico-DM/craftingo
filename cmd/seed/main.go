@@ -174,6 +174,7 @@ func toUpsertParams(it catalog.Item, now string) database.UpsertItemParams {
 		params.ArchetypeKind = sql.NullString{String: it.Archetype.Kind, Valid: true}
 		params.ArchetypeBaseKind = sql.NullString{String: it.Archetype.Base.Kind, Valid: true}
 		params.ArchetypeBaseName = sql.NullString{String: it.Archetype.Base.Name, Valid: true}
+		params.ArchetypeNamePattern = narg(&it.Archetype.NamePattern)
 	}
 	return params
 }

@@ -20,11 +20,13 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if it.Archetype != nil {
+		// A generated item is always crafted from a chosen base; there is no
+		// meaningful generic recipe to evaluate.
+		http.Redirect(w, r, "/generate/"+url.PathEscape(it.ID), http.StatusSeeOther) // #nosec G710 -- catalog id
+		return
+	}
 	if it.Recipe == nil || it.Recipe.Kind != "groups" {
-		if it.Archetype != nil {
-			http.Redirect(w, r, "/generate/"+url.PathEscape(it.ID), http.StatusSeeOther) // #nosec G710 -- catalog id
-			return
-		}
 		cfg.render(w, r, "craft.html", map[string]any{"Title": it.Name, "Item": it, "NoRecipe": true})
 		return
 	}
@@ -168,6 +170,23 @@ func groupsContainAll(have, want []string) bool {
 	return true
 }
 
+// comboName formats a generated item's display name. The default is
+// "<modifier> <base>"; an archetype can override it with a pattern using
+// {name}, {base} and {base_short}. {base_short} drops a trailing "Armor", so
+// Barding over Leather Armor is "Leather Barding".
+func comboName(arch, base *catalog.Item) string {
+	pattern := "{name} {base}"
+	if arch.Archetype != nil && arch.Archetype.NamePattern != "" {
+		pattern = arch.Archetype.NamePattern
+	}
+	short := strings.TrimSuffix(base.Name, " Armor")
+	return strings.TrimSpace(strings.NewReplacer(
+		"{name}", arch.Name,
+		"{base}", base.Name,
+		"{base_short}", short,
+	).Replace(pattern))
+}
+
 // composeCombo builds the generated item page for a base + modifier pair.
 //
 // A modifier archetype ("Vicious Weapon") replaces its generic "any Weapon"
@@ -178,11 +197,18 @@ func composeCombo(arch, base *catalog.Item) *catalog.Item {
 	// The composed item keeps the base's catalog identity for recipe matching
 	// and inventory references; only its displayed name and recipe change.
 	combo.ID = base.ID
-	combo.Name = arch.Name + " " + base.Name
+	combo.Name = comboName(arch, base)
 	combo.Rarity = arch.Rarity
 	combo.Magic = arch.Magic || base.Magic
 	combo.Archetype = arch.Archetype
-	combo.ShortDescription = base.ShortDescription
+	combo.ShortDescription = arch.ShortDescription
+	if combo.ShortDescription == nil {
+		combo.ShortDescription = base.ShortDescription
+	}
+	combo.Description = arch.Description
+	if combo.Description == nil {
+		combo.Description = base.Description
+	}
 	combo.VariantOf = nil
 	combo.VariantLabel = nil
 

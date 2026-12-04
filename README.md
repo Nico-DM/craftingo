@@ -121,7 +121,8 @@ of truth for items, recipes and stats; do not hand-edit `data/build`.
   JSON, with validation and transactional replacement.
 - **Generator**: named modifiers composed over a chosen mundane base. Nothing is
   flattened. `Vicious Weapon` is a named modifier: a Vicious Greataxe is
-  crafted from a mundane Greataxe.
+  crafted from a mundane Greataxe. Variant gear such as Barding uses a name
+  pattern, so four Leather Armors become a Leather Barding.
 
 ## Recipe model
 

@@ -54,37 +54,38 @@ type InventoryUnit struct {
 }
 
 type Item struct {
-	ID                string
-	Name              string
-	Category          string
-	Subtype           sql.NullString
-	TypeRaw           string
-	Rarity            string
-	Magic             int64
-	Visible           int64
-	Source            string
-	ShortDescription  sql.NullString
-	VariantOf         sql.NullString
-	VariantLabel      sql.NullString
-	Attunement        sql.NullString
-	Damage            sql.NullString
-	Groups            sql.NullString
-	Weight            sql.NullString
-	Value             sql.NullString
-	Description       sql.NullString
-	ScrapedName       sql.NullString
-	StatSourceCode    sql.NullString
-	StatSource        sql.NullString
-	MatchStatus       string
-	MatchMethod       sql.NullString
-	MatchDetail       sql.NullString
-	MatchConfidence   sql.NullFloat64
-	IntrinsicTags     string
-	ArchetypeKind     sql.NullString
-	ArchetypeBaseKind sql.NullString
-	ArchetypeBaseName sql.NullString
-	CreatedAt         string
-	UpdatedAt         string
+	ID                   string
+	Name                 string
+	Category             string
+	Subtype              sql.NullString
+	TypeRaw              string
+	Rarity               string
+	Magic                int64
+	Visible              int64
+	Source               string
+	ShortDescription     sql.NullString
+	VariantOf            sql.NullString
+	VariantLabel         sql.NullString
+	Attunement           sql.NullString
+	Damage               sql.NullString
+	Groups               sql.NullString
+	Weight               sql.NullString
+	Value                sql.NullString
+	Description          sql.NullString
+	ScrapedName          sql.NullString
+	StatSourceCode       sql.NullString
+	StatSource           sql.NullString
+	MatchStatus          string
+	MatchMethod          sql.NullString
+	MatchDetail          sql.NullString
+	MatchConfidence      sql.NullFloat64
+	IntrinsicTags        string
+	ArchetypeKind        sql.NullString
+	ArchetypeBaseKind    sql.NullString
+	ArchetypeBaseName    sql.NullString
+	CreatedAt            string
+	UpdatedAt            string
+	ArchetypeNamePattern sql.NullString
 }
 
 type Recipe struct {

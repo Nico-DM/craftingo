@@ -146,6 +146,11 @@ Generated combos get a composed page; each crafted inventory instance gets its o
 page. A generated weapon or armor keeps the groups of its chosen base, so a
 Flame Tongue made from a Rapier is still an Agile Sword.
 
+The combo name defaults to `<modifier> <base>`. An archetype can override it with
+`name_pattern`; for example Barding uses `{base_short} {name}` so four Leather
+Armors become a Leather Barding. `{base_short}` drops a trailing `Armor` from the
+base name.
+
 ## Non-material requirements
 
 Spell requirements (`Cast the ...`), currency (`1000 GP`) and narrative requirements

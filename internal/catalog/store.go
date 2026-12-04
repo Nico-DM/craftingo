@@ -191,7 +191,8 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 		       short_description, variant_of, variant_label, attunement, damage,
 		       groups, weight, value, description, scraped_name, stat_source_code,
 		       stat_source, match_status, match_method, match_detail, match_confidence,
-		       intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name
+		       intrinsic_tags, archetype_kind, archetype_base_kind, archetype_base_name,
+		       archetype_name_pattern
 		FROM items
 		ORDER BY name`)
 	if err != nil {
@@ -210,6 +211,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 			matchConfidence                                   sql.NullFloat64
 			intrinsicTags                                     string
 			archetypeKind, archetypeBaseKind, archetypeBaseNm sql.NullString
+			archetypeNamePattern                              sql.NullString
 			magic, visible                                    int64
 		)
 		err := rows.Scan(
@@ -218,7 +220,7 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 			&attunement, &damage, &groups, &weight, &value, &description,
 			&scrapedName, &statSourceCode, &statSource, &it.MatchStatus,
 			&matchMethod, &matchDetail, &matchConfidence, &intrinsicTags,
-			&archetypeKind, &archetypeBaseKind, &archetypeBaseNm,
+			&archetypeKind, &archetypeBaseKind, &archetypeBaseNm, &archetypeNamePattern,
 		)
 		if err != nil {
 			return nil, err
@@ -251,6 +253,9 @@ func (s *Store) queryItems(ctx context.Context) ([]Item, error) {
 			}
 			if archetypeBaseNm.Valid {
 				a.Base.Name = archetypeBaseNm.String
+			}
+			if archetypeNamePattern.Valid {
+				a.NamePattern = archetypeNamePattern.String
 			}
 			it.Archetype = a
 		}

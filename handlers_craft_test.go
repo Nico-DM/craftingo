@@ -45,3 +45,37 @@ func TestFilterBaseCandidatesWithoutGroupRequirements(t *testing.T) {
 		t.Fatalf("filterBaseCandidates() = %+v, want both weapons", got)
 	}
 }
+
+func TestComboNameDefaultsToModifierFirst(t *testing.T) {
+	arch := &catalog.Item{Name: "Flame Tongue", Archetype: &catalog.Archetype{Kind: "modifier"}}
+	base := &catalog.Item{Name: "Rapier"}
+	if got := comboName(arch, base); got != "Flame Tongue Rapier" {
+		t.Fatalf("comboName() = %q, want %q", got, "Flame Tongue Rapier")
+	}
+}
+
+func TestComboNameUsesBaseFirstPattern(t *testing.T) {
+	arch := &catalog.Item{
+		Name: "Barding",
+		Archetype: &catalog.Archetype{
+			Kind:        "modifier",
+			Base:        catalog.BaseSelector{Kind: "category", Name: "Armor"},
+			NamePattern: "{base_short} {name}",
+		},
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{{
+			Quantity: 4,
+			Options: []catalog.Option{{
+				Forms: []catalog.Form{{Kind: "generic", Name: "Armor"}},
+			}},
+		}}},
+	}
+	base := &catalog.Item{ID: "leather-armor", Name: "Leather Armor", Category: "Armor"}
+	combo := composeCombo(arch, base)
+	if combo.Name != "Leather Barding" {
+		t.Fatalf("composeCombo().Name = %q, want %q", combo.Name, "Leather Barding")
+	}
+	form := combo.Recipe.Groups[0].Options[0].Forms[0]
+	if combo.Recipe.Groups[0].Quantity != 4 || form.Kind != "item" || form.ID != base.ID {
+		t.Fatalf("composed recipe = %+v, want 4x %s", combo.Recipe.Groups[0], base.Name)
+	}
+}
