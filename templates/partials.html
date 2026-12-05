@@ -11,9 +11,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-serif,Georg
 a{color:var(--gold);text-decoration:none} a:hover{text-decoration:underline}
 .wrap{max-width:1100px;margin:0 auto;padding:24px}
 nav.top{background:#12100c;border-bottom:1px solid var(--line)}
-nav.top .wrap{display:flex;gap:18px;align-items:center;padding:12px 24px}
+nav.top .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 24px}
 nav.top .brand{font-weight:700;font-size:1.25rem;letter-spacing:.04em;color:var(--gold)}
 nav.top a{color:var(--ink)} nav.top .spacer{flex:1}
+@media (max-width:600px){
+  nav.top .wrap{padding:10px 16px;gap:8px 14px}
+  nav.top .brand{font-size:1.1rem}
+  nav.top .spacer{display:none}
+}
 h1,h2,h3{font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.2}
 h1{font-size:1.9rem;margin:0 0 6px} h2{font-size:1.2rem;margin:28px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .muted{color:var(--muted)} .small{font-size:.85rem}
@@ -46,6 +51,10 @@ pre{background:#12100c;border:1px solid var(--line);border-radius:8px;padding:12
 .bar span{display:block;height:100%;background:var(--gold)}
 .bar.uc span{background:#7ec97e}.bar.r span{background:#6fa8ff}.bar.vr span{background:#c58bff}.bar.l span{background:#f0b04a}
 footer{color:var(--muted);font-size:.8rem;padding:30px 0}
+@media (max-width:600px){
+  table.panel{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  table.panel th,table.panel td{padding:6px}
+}
 </style>
 </head>
 <body>
