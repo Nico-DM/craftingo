@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Nico-DM/craftingo/internal/catalog"
@@ -51,6 +52,122 @@ func TestComboNameDefaultsToModifierFirst(t *testing.T) {
 	base := &catalog.Item{Name: "Rapier"}
 	if got := comboName(arch, base); got != "Flame Tongue Rapier" {
 		t.Fatalf("comboName() = %q, want %q", got, "Flame Tongue Rapier")
+	}
+}
+
+func TestComposeComboCombinesDescriptionsAndBaseStats(t *testing.T) {
+	arch := &catalog.Item{
+		ID:               "flame-tongue",
+		Name:             "Flame Tongue",
+		Rarity:           "Rare",
+		Magic:            true,
+		Attunement:       strptr("requires attunement"),
+		ShortDescription: strptr("Deals extra fire damage."),
+		Description:      strptr("The sword erupts in flames."),
+		Damage:           strptr("1d6 slashing"),
+		Groups:           strptr("Sword"),
+		Weight:           strptr("2 lb."),
+		Archetype:        &catalog.Archetype{Kind: "modifier"},
+	}
+	base := &catalog.Item{
+		ID:               "longsword",
+		Name:             "Longsword",
+		Rarity:           "Common",
+		ShortDescription: strptr("1d10 slashing, two-handed."),
+		Description:      strptr("***Two-Handed.*** This weapon requires two hands."),
+		Damage:           strptr("1d10 slashing"),
+		Groups:           strptr("Melee, Cleaver, Lucky, Sword"),
+		Weight:           strptr("6 lb."),
+		Value:            strptr("15 gp"),
+	}
+	combo := composeCombo(arch, base)
+	if combo.Name != "Flame Tongue Longsword" {
+		t.Fatalf("Name = %q", combo.Name)
+	}
+	if combo.Description == nil ||
+		!strings.Contains(*combo.Description, "erupts in flames") ||
+		!strings.Contains(*combo.Description, "requires two hands") {
+		t.Fatalf("Description = %v, want both descriptions", combo.Description)
+	}
+	if combo.ShortDescription == nil ||
+		!strings.Contains(*combo.ShortDescription, "extra fire damage") ||
+		!strings.Contains(*combo.ShortDescription, "two-handed") {
+		t.Fatalf("ShortDescription = %v, want both summaries", combo.ShortDescription)
+	}
+	if combo.Damage == nil || *combo.Damage != "1d10 slashing" {
+		t.Fatalf("Damage = %v, want the base damage", combo.Damage)
+	}
+	if combo.Groups == nil || *combo.Groups != "Melee, Cleaver, Lucky, Sword" {
+		t.Fatalf("Groups = %v, want the base groups", combo.Groups)
+	}
+	if combo.Weight == nil || *combo.Weight != "6 lb." {
+		t.Fatalf("Weight = %v, want the base weight", combo.Weight)
+	}
+	if combo.Value == nil || *combo.Value != "15 gp" {
+		t.Fatalf("Value = %v, want the base value", combo.Value)
+	}
+	if combo.Attunement == nil || *combo.Attunement != "requires attunement" {
+		t.Fatalf("Attunement = %v, want the modifier attunement", combo.Attunement)
+	}
+}
+
+func TestComposeComboDoesNotDuplicateSharedDescription(t *testing.T) {
+	desc := "Shared text."
+	combo := composeCombo(
+		&catalog.Item{Name: "Modifier", Description: strptr(desc)},
+		&catalog.Item{Name: "Base", Description: strptr(desc)},
+	)
+	if combo.Description == nil || *combo.Description != desc {
+		t.Fatalf("Description = %v, want %q once", combo.Description, desc)
+	}
+}
+
+func TestMatchCraftedComboRecoversModifier(t *testing.T) {
+	modifiers := []catalog.Item{{
+		ID:          "flame-tongue",
+		Name:        "Flame Tongue",
+		Visible:     true,
+		Magic:       true,
+		Rarity:      "Rare",
+		Description: strptr("The sword erupts in flames."),
+		Archetype:   &catalog.Archetype{Kind: "modifier"},
+	}}
+	base := &catalog.Item{
+		ID:          "longsword",
+		Name:        "Longsword",
+		Description: strptr("This weapon requires two hands."),
+	}
+	combo, archID := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", false)
+	if combo == nil || archID != "flame-tongue" {
+		t.Fatalf("matchCraftedCombo() = %v, %q; want the Flame Tongue modifier", combo, archID)
+	}
+	if combo.Description == nil ||
+		!strings.Contains(*combo.Description, "erupts in flames") ||
+		!strings.Contains(*combo.Description, "requires two hands") {
+		t.Fatalf("Description = %v, want both descriptions", combo.Description)
+	}
+}
+
+func TestMatchCraftedComboSkipsHiddenModifier(t *testing.T) {
+	modifiers := []catalog.Item{{
+		ID:        "flame-tongue",
+		Name:      "Flame Tongue",
+		Visible:   false,
+		Archetype: &catalog.Archetype{Kind: "modifier"},
+	}}
+	base := &catalog.Item{ID: "longsword", Name: "Longsword"}
+	if combo, _ := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", false); combo != nil {
+		t.Fatalf("matchCraftedCombo() = %v, want nil for a hidden modifier", combo)
+	}
+	if combo, _ := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", true); combo == nil {
+		t.Fatal("matchCraftedCombo() = nil, want the modifier for a DM")
+	}
+}
+
+func TestMatchCraftedComboIgnoresPlainItemName(t *testing.T) {
+	base := &catalog.Item{ID: "longsword", Name: "Longsword"}
+	if combo, _ := matchCraftedCombo(nil, base, "Longsword", false); combo != nil {
+		t.Fatalf("matchCraftedCombo() = %v, want nil for a plain item", combo)
 	}
 }
 

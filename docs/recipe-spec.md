@@ -177,6 +177,10 @@ Modifier rows are not flattened. The generator composes a page from a base item:
   with the chosen mundane base (for example a plain Greataxe), so the base is
   itself a sub-craft. Group requirements narrow the picker: Flame Tongue
   (`[Sword] Weapon`) only offers Sword-group weapons.
+- The composed item merges both rows: the modifier supplies name, rarity,
+  attunement and description, while the base supplies damage, groups, weight and
+  value. Both descriptions are joined, so a Flame Tongue Longsword keeps the
+  Flame Tongue text and the longsword's own description.
 
 Each generated combo is ephemeral: it is not stored as a new catalog row.
 Crafted inventory instances refer to the base catalog item and store their own

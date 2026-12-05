@@ -111,7 +111,7 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 		}
 	}
 	cfg.render(w, r, "generate_combo.html", map[string]any{
-		"Title":      arch.Name + " " + base.Name,
+		"Title":      combo.Name,
 		"Arch":       arch,
 		"Base":       base,
 		"Combo":      combo,
@@ -192,6 +192,12 @@ func comboName(arch, base *catalog.Item) string {
 // A modifier archetype ("Vicious Weapon") replaces its generic "any Weapon"
 // requirement with the concrete mundane base, so a Vicious Greataxe is crafted
 // from a mundane Greataxe rather than being flattened into generic materials.
+//
+// The composed item is a real merge of both rows: the modifier supplies its
+// magic identity (name, rarity, attunement, description), while the chosen base
+// supplies the physical stats (damage, groups, weight, value). Both
+// descriptions are kept, so a Flame Tongue Longsword explains the flames and
+// still reads as a longsword.
 func composeCombo(arch, base *catalog.Item) *catalog.Item {
 	combo := *base
 	// The composed item keeps the base's catalog identity for recipe matching
@@ -201,14 +207,16 @@ func composeCombo(arch, base *catalog.Item) *catalog.Item {
 	combo.Rarity = arch.Rarity
 	combo.Magic = arch.Magic || base.Magic
 	combo.Archetype = arch.Archetype
-	combo.ShortDescription = arch.ShortDescription
-	if combo.ShortDescription == nil {
-		combo.ShortDescription = base.ShortDescription
-	}
-	combo.Description = arch.Description
-	if combo.Description == nil {
-		combo.Description = base.Description
-	}
+	combo.ShortDescription = joinText(" · ", arch.ShortDescription, base.ShortDescription)
+	combo.Description = joinText("\n\n", arch.Description, base.Description)
+	combo.Attunement = firstText(arch.Attunement, base.Attunement)
+	// A modifier row often carries placeholder weapon stats ("1d6 slashing",
+	// "Sword", "2 lb.") for its generic base. The concrete base always wins;
+	// the modifier is only a fallback when the base has nothing to offer.
+	combo.Damage = firstText(base.Damage, arch.Damage)
+	combo.Groups = firstText(base.Groups, arch.Groups)
+	combo.Weight = firstText(base.Weight, arch.Weight)
+	combo.Value = firstText(base.Value, arch.Value)
 	combo.VariantOf = nil
 	combo.VariantLabel = nil
 
@@ -238,6 +246,68 @@ func composeCombo(arch, base *catalog.Item) *catalog.Item {
 		}
 	}
 	return &combo
+}
+
+// composeCraftedUnit recovers the modifier behind a generated inventory
+// instance. Generated combos are ephemeral, so the crafted unit's name is the
+// only record of which modifier was used; its item id already points at the
+// chosen base. The returned string is the modifier id, for links back to the
+// generator.
+func (cfg *apiConfig) composeCraftedUnit(base *catalog.Item, name string, includeHidden bool) (*catalog.Item, string) {
+	return matchCraftedCombo(cfg.Store.Modifiers(), base, name, includeHidden)
+}
+
+func matchCraftedCombo(modifiers []catalog.Item, base *catalog.Item, name string, includeHidden bool) (*catalog.Item, string) {
+	if base == nil || base.Archetype != nil || name == "" || name == base.Name {
+		return nil, ""
+	}
+	for _, mod := range modifiers {
+		arch := mod
+		if !includeHidden && !arch.Visible {
+			continue
+		}
+		combo := composeCombo(&arch, base)
+		if combo.Name == name || combo.UnitName() == name {
+			return combo, arch.ID
+		}
+	}
+	return nil, ""
+}
+
+// firstText returns the first non-blank string pointer, or nil when all are
+// blank. It is used to layer a concrete base over an archetype's fallback.
+func firstText(values ...*string) *string {
+	for _, v := range values {
+		if v != nil && strings.TrimSpace(*v) != "" {
+			return v
+		}
+	}
+	return nil
+}
+
+// joinText joins the non-blank values with sep, dropping duplicates. Generated
+// items combine both the modifier and the base description, so an archetype
+// that repeats the base text does not render it twice.
+func joinText(sep string, values ...*string) *string {
+	var parts []string
+	seen := map[string]bool{}
+	for _, v := range values {
+		if v == nil {
+			continue
+		}
+		s := strings.TrimSpace(*v)
+		key := strings.ToLower(s)
+		if s == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		parts = append(parts, s)
+	}
+	if len(parts) == 0 {
+		return nil
+	}
+	joined := strings.Join(parts, sep)
+	return &joined
 }
 
 func cloneRecipe(r *catalog.Recipe) *catalog.Recipe {

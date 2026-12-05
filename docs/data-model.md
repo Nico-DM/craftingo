@@ -143,8 +143,12 @@ modifier's base picker is narrowed by the option's group requirements, so Flame
 Tongue only offers Sword-group weapons.
 
 Generated combos get a composed page; each crafted inventory instance gets its own
-page. A generated weapon or armor keeps the groups of its chosen base, so a
-Flame Tongue made from a Rapier is still an Agile Sword.
+page. The composed item merges both rows: the modifier supplies its magic
+identity (name, rarity, attunement and description) while the chosen base
+supplies the physical stats (damage, groups, weight and value). Both
+descriptions are kept, so a Flame Tongue Longsword explains the flames and still
+reads as a longsword. A generated weapon or armor keeps the groups of its chosen
+base, so a Flame Tongue made from a Rapier is still an Agile Sword.
 
 The combo name defaults to `<modifier> <base>`. An archetype can override it with
 `name_pattern`; for example Barding uses `{base_short} {name}` so four Leather

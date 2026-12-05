@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -345,6 +346,19 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 	if item != nil && !includeHidden && !item.Visible {
 		item = nil
 	}
+	baseItem := item
+	composed := false
+	craftHref := ""
+	if item != nil {
+		craftHref = "/craft/" + url.PathEscape(item.ID)
+		if combo, archID := cfg.composeCraftedUnit(item, unit.Name, includeHidden); combo != nil {
+			item = combo
+			composed = true
+			craftHref = "/generate/" + url.PathEscape(archID) + "/" + url.PathEscape(baseItem.ID)
+			unit.Category = combo.Category
+			unit.Magic = combo.Magic
+		}
+	}
 	var craftLog []craftLogView
 	if rows, err := cfg.Q.ListCraftLogByUnit(r.Context(), sql.NullString{String: row.ID, Valid: true}); err == nil {
 		for _, logRow := range rows {
@@ -360,13 +374,16 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 		}
 	}
 	cfg.render(w, r, "inventory_unit.html", map[string]any{
-		"Title":    row.Name,
-		"Unit":     unit,
-		"Item":     item,
-		"Note":     row.Note.String,
-		"Created":  row.CreatedAt,
-		"CraftLog": craftLog,
-		"Result":   res,
-		"Checked":  checked,
+		"Title":     row.Name,
+		"Unit":      unit,
+		"Item":      item,
+		"BaseItem":  baseItem,
+		"Composed":  composed,
+		"CraftHref": craftHref,
+		"Note":      row.Note.String,
+		"Created":   row.CreatedAt,
+		"CraftLog":  craftLog,
+		"Result":    res,
+		"Checked":   checked,
 	})
 }
