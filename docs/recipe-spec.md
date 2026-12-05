@@ -153,9 +153,10 @@ Extras are displayed but do not participate in material counting.
 - Rarity: a unit must be at least the group's `min_rarity` (`C`, `UC`, `R`,
   `VR`, `L`). The crafted output rarity is `max(recipe rarity, lowest rarity
   among consumed units)`.
-- Trait magnitude is stored on the inventory unit (`trait_qty`) and is never
-  changed by recipes or the calculator. The crafted item carries the most
-  prominent non-Basic trait (sum of `trait_qty`); ties are the crafter's choice.
+- Trait magnitude is stored on crafted inventory units (`trait_qty`) and is
+  never changed by recipes or the calculator. A raw material with a trait always
+  counts as 1. The crafted item carries the most prominent non-Basic trait (sum
+  of `trait_qty`); ties are the crafter's choice.
 - Overflow units still contribute their full `trait_qty`.
 - A raw unit is matched by form + trait + tags + rarity. A crafted unit is
   matched by catalog item id (or generic category), groups, tags and

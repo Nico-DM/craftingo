@@ -196,7 +196,14 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 	if rarity == "" {
 		rarity = "Common"
 	}
-	if trait != "" && traitQty == 0 {
+	if kind == "material" {
+		// Raw materials have no per-stack trait magnitude: a trait-bearing raw
+		// unit counts as one trait, and Basic units carry none.
+		traitQty = 0
+		if trait != "" {
+			traitQty = 1
+		}
+	} else if trait != "" && traitQty == 0 {
 		traitQty = 1
 	}
 	tagJSON, _ := json.Marshal(tags)

@@ -4,7 +4,7 @@
 <div>
 <span class="badge {{rarityClass .Unit.Rarity}}">{{.Unit.Rarity}}</span>
 <span class="badge">{{if eq .Unit.Kind "material"}}material{{else}}crafted{{end}}</span>
-{{if .Unit.Trait}}<span class="badge">{{.Unit.Trait}} ({{.Unit.TraitQty}})</span>{{else}}<span class="badge">Basic</span>{{end}}
+{{if .Unit.Trait}}<span class="badge">{{.Unit.Trait}}{{if ne .Unit.Kind "material"}} ({{.Unit.TraitQty}}){{end}}</span>{{else}}<span class="badge">Basic</span>{{end}}
 </div>
 
 <h2>Instance</h2>

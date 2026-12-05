@@ -13,7 +13,8 @@ A **unit** is one ingredient:
 - an optional trait, or none (= Basic)
 - a form: one of the nine raw forms or one item
 - zero or more freeform tags
-- a trait magnitude (`trait_qty`) for trait-bearing units
+- a trait magnitude (`trait_qty`) for trait-bearing crafted units; a raw material
+  with a trait always counts as 1
 
 Raw forms are `Bone`, `Fluid`, `Food`, `Glass`, `Hide`, `Metal`, `Mineral`,
 `Textile`, `Wood`. Legacy names are rewritten on import:

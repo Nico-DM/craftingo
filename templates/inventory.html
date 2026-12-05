@@ -13,7 +13,6 @@
     <div><label for="form_name">Form</label><select id="form_name" name="form_name">{{range .Forms}}<option>{{.}}</option>{{end}}</select></div>
     <div><label for="m_rarity">Rarity</label><select id="m_rarity" name="rarity">{{range .Rarities}}<option>{{.}}</option>{{end}}</select></div>
     <div><label for="m_trait">Trait</label><select id="m_trait" name="trait"><option value="">(none / Basic)</option>{{range .Traits}}<option>{{.}}</option>{{end}}</select></div>
-    <div><label for="m_trait_qty">Trait qty</label><input id="m_trait_qty" name="trait_qty" type="number" min="0" value="0" style="width:90px"></div>
     <div><label for="m_tags">Tags</label><input id="m_tags" name="tags" placeholder="comma,separated"></div>
     <div><label for="m_quantity">Quantity</label><input id="m_quantity" name="quantity" type="number" min="1" value="1" style="width:90px"></div>
     <div><label for="m_note">Note</label><input id="m_note" name="note"></div>
@@ -104,7 +103,7 @@
 <tr>
 <td><a href="/inventory/units/{{.ID}}">{{.FormName}}</a>{{if and .Name (ne .Name .FormName)}} <span class="small muted">· {{.Name}}</span>{{end}}</td>
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
-<td>{{if .Trait}}{{.Trait}} ({{.TraitQty}}){{else}}<span class="muted">Basic</span>{{end}}</td>
+<td>{{if .Trait}}{{.Trait}}{{else}}<span class="muted">Basic</span>{{end}}</td>
 <td>{{range .Tags}}<span class="badge">{{.}}</span>{{end}}</td>
 <td><form method="post" action="/inventory/units/{{.ID}}/quantity" class="row"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form></td>
 <td><form method="post" action="/inventory/units/{{.ID}}/delete"><button class="small">Delete</button></form></td>
