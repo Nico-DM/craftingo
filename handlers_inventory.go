@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -71,6 +72,7 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	mform, mtrait, mrarity := q.Get("mform"), q.Get("mtrait"), q.Get("mrarity")
+	includeHidden := isDM(r)
 	var materials, crafted []crafting.Unit
 	totalQty := 0
 	for _, u := range units {
@@ -97,6 +99,20 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 		crafted = append(crafted, u)
 	}
 
+	// Repair the display of generated instances created before archetypes were
+	// blocked from direct crafting. Their stored name is just the modifier.
+	for i := range crafted {
+		if it, ok := cfg.Store.Item(crafted[i].ItemID); ok && it.Archetype != nil {
+			if item, _, _, composed := cfg.resolveCraftedItem(r.Context(), crafted[i], includeHidden); composed && item != nil {
+				crafted[i].Name = item.UnitName()
+				crafted[i].FormName = item.UnitName()
+				crafted[i].ItemID = item.ID
+				crafted[i].Category = item.Category
+				crafted[i].Magic = item.Magic
+			}
+		}
+	}
+
 	msort := q.Get("msort")
 	mdir := q.Get("mdir")
 	csort := q.Get("csort")
@@ -104,7 +120,6 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 	sortUnits(materials, msort, mdir)
 	sortUnits(crafted, csort, cdir)
 
-	includeHidden := isDM(r)
 	calc := &crafting.Calculator{Store: cfg.Store, VisibleOnly: !includeHidden}
 	working := applyCartLines(units, cart)
 	craftable := calc.Craftable(working, 40)
@@ -325,6 +340,61 @@ func redirectErr(w http.ResponseWriter, r *http.Request, to string) {
 	http.Redirect(w, r, to, http.StatusSeeOther) // #nosec G710 -- callers pass local paths
 }
 
+// resolveCraftedItem returns the item a crafted inventory unit should display.
+// A generated combo is not stored in the catalog, so it is reconstructed from
+// the unit's base id and name. Units created before archetypes were blocked may
+// point straight at the modifier row; in that case the chosen base is recovered
+// from the craft log's ingredient snapshot.
+func (cfg *apiConfig) resolveCraftedItem(ctx context.Context, unit crafting.Unit, includeHidden bool) (item, base *catalog.Item, archID string, composed bool) {
+	if unit.ItemID == "" {
+		return nil, nil, "", false
+	}
+	found, ok := cfg.Store.Item(unit.ItemID)
+	if !ok || (!includeHidden && !found.Visible) {
+		return nil, nil, "", false
+	}
+	if found.Archetype == nil {
+		if combo, id := cfg.composeCraftedUnit(found, unit.Name, includeHidden); combo != nil {
+			return combo, found, id, true
+		}
+		return found, found, "", false
+	}
+
+	// Legacy generated instance: the craft stored the modifier as its item id.
+	// The craft log still names the base that was consumed.
+	rows, err := cfg.Q.ListCraftLogByUnit(ctx, sql.NullString{String: unit.ID, Valid: true})
+	if err == nil {
+		for _, row := range rows {
+			var ingredients []craftIngredient
+			if json.Unmarshal([]byte(row.Ingredients), &ingredients) != nil {
+				continue
+			}
+			if base := findCraftedBase(found, ingredients, cfg.Store.ItemByName, includeHidden); base != nil {
+				return composeCombo(found, base), base, found.ID, true
+			}
+		}
+	}
+	return found, nil, "", false
+}
+
+// findCraftedBase picks the base consumed by a legacy generated craft from the
+// craft log's ingredient snapshot. Materials and other recipe inputs are
+// ignored; only a catalog item that satisfies the modifier's base selector
+// qualifies.
+func findCraftedBase(arch *catalog.Item, ingredients []craftIngredient, lookup func(string) (*catalog.Item, bool), includeHidden bool) *catalog.Item {
+	for _, ing := range ingredients {
+		cand, ok := lookup(ing.Name)
+		if !ok || cand.Archetype != nil || (!includeHidden && !cand.Visible) {
+			continue
+		}
+		if !archetypeBaseAllowed(arch, cand) {
+			continue
+		}
+		return cand
+	}
+	return nil
+}
+
 func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r)
 	row, err := cfg.Q.GetInventoryUnit(r.Context(), database.GetInventoryUnitParams{
@@ -341,35 +411,34 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 		Quantity: int(row.Quantity),
 	}
 	_ = json.Unmarshal([]byte(row.Tags), &unit.Tags)
-	var item *catalog.Item
-	if unit.ItemID != "" {
-		if found, ok := cfg.Store.Item(unit.ItemID); ok {
-			item = found
-			unit.Category = found.Category
-			unit.Magic = found.Magic
-		}
-	}
 	includeHidden := isDM(r)
-	if item != nil && !includeHidden && !item.Visible {
-		item = nil
-	}
-	baseItem := item
-	composed := false
+	item, baseItem, archID, composed := cfg.resolveCraftedItem(r.Context(), unit, includeHidden)
 	craftHref := ""
 	if item != nil {
-		craftHref = "/craft/" + url.PathEscape(item.ID)
-		if combo, archID := cfg.composeCraftedUnit(item, unit.Name, includeHidden); combo != nil {
-			item = combo
-			composed = true
+		unit.Category = item.Category
+		unit.Magic = item.Magic
+		if composed && baseItem != nil {
 			craftHref = "/generate/" + url.PathEscape(archID) + "/" + url.PathEscape(baseItem.ID)
-			unit.Category = combo.Category
-			unit.Magic = combo.Magic
+		} else {
+			craftHref = "/craft/" + url.PathEscape(item.ID)
 		}
+	}
+	title := row.Name
+	if composed && item != nil {
+		unit.Name = item.UnitName()
+		unit.FormName = item.UnitName()
+		title = item.UnitName()
 	}
 	var craftLog []craftLogView
 	if rows, err := cfg.Q.ListCraftLogByUnit(r.Context(), sql.NullString{String: row.ID, Valid: true}); err == nil {
 		for _, logRow := range rows {
-			craftLog = append(craftLog, craftLogViewFromRow(logRow, u.Username))
+			entry := craftLogViewFromRow(logRow, u.Username)
+			// Older generated instances logged only the modifier name. Show the
+			// composed name once the base has been recovered.
+			if composed && item != nil && entry.Name == row.Name {
+				entry.Name = item.UnitName()
+			}
+			craftLog = append(craftLog, entry)
 		}
 	}
 	var res crafting.Result
@@ -381,7 +450,7 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 		}
 	}
 	cfg.render(w, r, "inventory_unit.html", map[string]any{
-		"Title":     row.Name,
+		"Title":     title,
 		"Unit":      unit,
 		"Item":      item,
 		"BaseItem":  baseItem,

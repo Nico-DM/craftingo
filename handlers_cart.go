@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -24,9 +25,13 @@ type cartLineView struct {
 }
 
 // resolveCartItem accepts a catalog id, or "archetypeID:baseID" for a generated
-// combo that is not itself stored in the catalog.
+// combo that is not itself stored in the catalog. A bare archetype id is not a
+// craftable item: it has no chosen base, so it is rejected here.
 func (cfg *apiConfig) resolveCartItem(key string) (*catalog.Item, bool) {
 	if it, ok := cfg.Store.Item(key); ok {
+		if it.Archetype != nil {
+			return nil, false
+		}
 		return it, true
 	}
 	parts := strings.SplitN(key, ":", 2)
@@ -64,7 +69,11 @@ func (cfg *apiConfig) cartState(r *http.Request) ([]crafting.Unit, []cartLineVie
 		line := cartLineView{ID: row.ID}
 		it, ok := cfg.resolveCartItem(row.ItemID)
 		if !ok {
-			line.Plan.Error = "This catalog item no longer exists."
+			if arch, found := cfg.Store.Item(row.ItemID); found && arch.Archetype != nil {
+				line.Plan.Error = "This generated item has no chosen base. Remove it and generate it again."
+			} else {
+				line.Plan.Error = "This catalog item no longer exists."
+			}
 			lines = append(lines, line)
 			continue
 		}
@@ -129,6 +138,11 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	itemID := strings.TrimSpace(r.FormValue("item_id"))
+	if arch, ok := cfg.Store.Item(itemID); ok && arch.Archetype != nil {
+		// A modifier must be generated over a concrete base first.
+		redirectErr(w, r, "/generate/"+url.PathEscape(arch.ID))
+		return
+	}
 	it, ok := cfg.resolveCartItem(itemID)
 	if !ok || it.Recipe == nil || it.Recipe.Kind != "groups" {
 		redirectErr(w, r, "/inventory?error=That+item+cannot+be+crafted")

@@ -370,6 +370,12 @@ func (c *Calculator) Craftable(units []Unit, limit int) []Result {
 		if it.Recipe == nil || it.Recipe.Kind != "groups" {
 			continue
 		}
+		// A modifier archetype is not crafted directly: it is generated over a
+		// chosen base. Listing it here would let the cart consume a generic
+		// weapon or armor without recording which base was used.
+		if it.Archetype != nil {
+			continue
+		}
 		if c.VisibleOnly && !it.Visible {
 			continue
 		}

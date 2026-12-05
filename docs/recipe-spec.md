@@ -185,7 +185,8 @@ Modifier rows are not flattened. The generator composes a page from a base item:
 
 Each generated combo is ephemeral: it is not stored as a new catalog row.
 Crafted inventory instances refer to the base catalog item and store their own
-magic flag, trait, trait quantity and tags.
+magic flag, trait, trait quantity and tags. A modifier row is never added to the
+cart on its own; generate the combo over a chosen base first.
 
 ## Admin editing
 

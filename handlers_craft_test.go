@@ -137,7 +137,13 @@ func TestMatchCraftedComboRecoversModifier(t *testing.T) {
 		Name:        "Longsword",
 		Description: strptr("This weapon requires two hands."),
 	}
-	combo, archID := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", false)
+	// A finalized craft stores the composed UnitName, so recovery must match the
+	// exact name the cart produces rather than a hard-coded variant.
+	storedName := composeCombo(&modifiers[0], base).UnitName()
+	if storedName != "Flame Tongue Longsword" {
+		t.Fatalf("composed UnitName = %q, want %q", storedName, "Flame Tongue Longsword")
+	}
+	combo, archID := matchCraftedCombo(modifiers, base, storedName, false)
 	if combo == nil || archID != "flame-tongue" {
 		t.Fatalf("matchCraftedCombo() = %v, %q; want the Flame Tongue modifier", combo, archID)
 	}
@@ -161,6 +167,59 @@ func TestMatchCraftedComboSkipsHiddenModifier(t *testing.T) {
 	}
 	if combo, _ := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", true); combo == nil {
 		t.Fatal("matchCraftedCombo() = nil, want the modifier for a DM")
+	}
+}
+
+func TestFindCraftedBaseRecoversLegacyBase(t *testing.T) {
+	arch := &catalog.Item{
+		ID:   "flame-tongue",
+		Name: "Flame Tongue",
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{{
+			Options: []catalog.Option{{
+				Forms:     []catalog.Form{{Kind: "generic", Name: "Weapon"}},
+				GroupsAll: []string{"Sword"},
+			}},
+		}}},
+		Archetype: &catalog.Archetype{Kind: "modifier"},
+	}
+	items := map[string]*catalog.Item{
+		"bone":      {ID: "bone", Name: "Bone"},
+		"longsword": {ID: "longsword", Name: "Longsword", Category: "Weapon", Groups: strptr("Sword")},
+	}
+	lookup := func(name string) (*catalog.Item, bool) {
+		it, ok := items[strings.ToLower(name)]
+		return it, ok
+	}
+	ingredients := []craftIngredient{
+		{Name: "Bone", Kind: "material"},
+		{Name: "Longsword", Kind: "crafted"},
+	}
+	base := findCraftedBase(arch, ingredients, lookup, true)
+	if base == nil || base.ID != "longsword" {
+		t.Fatalf("findCraftedBase() = %v, want the Longsword base", base)
+	}
+}
+
+func TestFindCraftedBaseSkipsHiddenBase(t *testing.T) {
+	arch := &catalog.Item{
+		ID:   "flame-tongue",
+		Name: "Flame Tongue",
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{{
+			Options: []catalog.Option{{
+				Forms:     []catalog.Form{{Kind: "generic", Name: "Weapon"}},
+				GroupsAll: []string{"Sword"},
+			}},
+		}}},
+		Archetype: &catalog.Archetype{Kind: "modifier"},
+	}
+	base := &catalog.Item{ID: "longsword", Name: "Longsword", Category: "Weapon", Groups: strptr("Sword")}
+	lookup := func(string) (*catalog.Item, bool) { return base, true }
+	ingredients := []craftIngredient{{Name: "Longsword", Kind: "crafted"}}
+	if got := findCraftedBase(arch, ingredients, lookup, false); got != nil {
+		t.Fatalf("findCraftedBase() = %v, want nil for a hidden base", got)
+	}
+	if got := findCraftedBase(arch, ingredients, lookup, true); got == nil {
+		t.Fatal("findCraftedBase() = nil, want the base for a DM")
 	}
 }
 
