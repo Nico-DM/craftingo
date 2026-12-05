@@ -18,6 +18,20 @@
 </div>
 {{end}}
 
+{{if .Combo.Description}}<h2>Description</h2><div class="panel md">{{markdown .Combo.Description}}</div>{{end}}
+
+{{if or .Combo.Damage .Combo.Groups .Combo.Weight .Combo.Value .Combo.StatSource}}
+<h2>Stats</h2>
+<table class="panel">
+{{if .Combo.Damage}}<tr><th>Damage</th><td>{{.Combo.Damage}}</td></tr>{{end}}
+{{if .Combo.Groups}}<tr><th>Groups</th><td>{{.Combo.Groups}}</td></tr>{{end}}
+{{if .Combo.Weight}}<tr><th>Weight</th><td>{{.Combo.Weight}}</td></tr>{{end}}
+{{if .Combo.Value}}<tr><th>Value</th><td>{{.Combo.Value}}</td></tr>{{end}}
+{{if .Combo.StatSource}}<tr><th>Source</th><td>{{.Combo.StatSource}}{{if .Combo.StatSourceCode}} ({{.Combo.StatSourceCode}}){{end}}</td></tr>{{end}}
+<tr><th>Tags</th><td>{{range .Combo.IntrinsicTags}}<span class="badge">{{.}}</span>{{else}}<span class="muted">none</span>{{end}}</td></tr>
+</table>
+{{end}}
+
 <h2>Composed recipe</h2>
 <div class="panel">
 {{if .Combo.Recipe}}
@@ -54,17 +68,5 @@
   {{range .Base.Recipe.Groups}}{{template "formgroup" .}}{{end}}
 {{else}}<div class="small muted">No recipe.</div>{{end}}
 </div>
-{{if or .Combo.Damage .Combo.Groups .Combo.Weight .Combo.Value .Combo.StatSource}}
-<h2>Stats</h2>
-<table class="panel">
-{{if .Combo.Damage}}<tr><th>Damage</th><td>{{.Combo.Damage}}</td></tr>{{end}}
-{{if .Combo.Groups}}<tr><th>Groups</th><td>{{.Combo.Groups}}</td></tr>{{end}}
-{{if .Combo.Weight}}<tr><th>Weight</th><td>{{.Combo.Weight}}</td></tr>{{end}}
-{{if .Combo.Value}}<tr><th>Value</th><td>{{.Combo.Value}}</td></tr>{{end}}
-{{if .Combo.StatSource}}<tr><th>Source</th><td>{{.Combo.StatSource}}{{if .Combo.StatSourceCode}} ({{.Combo.StatSourceCode}}){{end}}</td></tr>{{end}}
-<tr><th>Tags</th><td>{{range .Combo.IntrinsicTags}}<span class="badge">{{.}}</span>{{else}}<span class="muted">none</span>{{end}}</td></tr>
-</table>
-{{end}}
 
-{{if .Combo.Description}}<h2>Description</h2><div class="panel md">{{markdown .Combo.Description}}</div>{{end}}
 {{template "foot" .}}

@@ -89,6 +89,9 @@ func TestComposeComboCombinesDescriptionsAndBaseStats(t *testing.T) {
 		!strings.Contains(*combo.Description, "requires two hands") {
 		t.Fatalf("Description = %v, want both descriptions", combo.Description)
 	}
+	if !strings.Contains(*combo.Description, "\n\n---\n\n") {
+		t.Fatalf("Description = %q, want a horizontal rule between entries", *combo.Description)
+	}
 	if combo.ShortDescription == nil ||
 		!strings.Contains(*combo.ShortDescription, "extra fire damage") ||
 		!strings.Contains(*combo.ShortDescription, "two-handed") {
@@ -119,6 +122,9 @@ func TestComposeComboDoesNotDuplicateSharedDescription(t *testing.T) {
 	)
 	if combo.Description == nil || *combo.Description != desc {
 		t.Fatalf("Description = %v, want %q once", combo.Description, desc)
+	}
+	if strings.Contains(*combo.Description, "---") {
+		t.Fatalf("Description = %q, want no rule when the entries are identical", *combo.Description)
 	}
 }
 

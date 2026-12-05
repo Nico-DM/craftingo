@@ -208,7 +208,9 @@ func composeCombo(arch, base *catalog.Item) *catalog.Item {
 	combo.Magic = arch.Magic || base.Magic
 	combo.Archetype = arch.Archetype
 	combo.ShortDescription = joinText(" · ", arch.ShortDescription, base.ShortDescription)
-	combo.Description = joinText("\n\n", arch.Description, base.Description)
+	// Separate the modifier and base descriptions with a Markdown rule so the
+	// combined text reads as two distinct entries.
+	combo.Description = joinText("\n\n---\n\n", arch.Description, base.Description)
 	combo.Attunement = firstText(arch.Attunement, base.Attunement)
 	// A modifier row often carries placeholder weapon stats ("1d6 slashing",
 	// "Sword", "2 lb.") for its generic base. The concrete base always wins;

@@ -7,6 +7,22 @@
 {{if .Unit.Trait}}<span class="badge">{{.Unit.Trait}}{{if ne .Unit.Kind "material"}} ({{.Unit.TraitQty}}){{end}}</span>{{else}}<span class="badge">Basic</span>{{end}}
 </div>
 
+{{if .Item}}
+{{if .Item.Description}}<h2>Description</h2><div class="panel md">{{markdown .Item.Description}}</div>{{end}}
+
+{{if or .Item.Damage .Item.Groups .Item.Weight .Item.Value .Item.StatSource}}
+<h2>Stats</h2>
+<table class="panel">
+{{if .Item.Damage}}<tr><th>Damage</th><td>{{.Item.Damage}}</td></tr>{{end}}
+{{if .Item.Groups}}<tr><th>Groups</th><td>{{.Item.Groups}}</td></tr>{{end}}
+{{if .Item.Weight}}<tr><th>Weight</th><td>{{.Item.Weight}}</td></tr>{{end}}
+{{if .Item.Value}}<tr><th>Value</th><td>{{.Item.Value}}</td></tr>{{end}}
+{{if .Item.StatSource}}<tr><th>Source</th><td>{{.Item.StatSource}}{{if .Item.StatSourceCode}} ({{.Item.StatSourceCode}}){{end}}</td></tr>{{end}}
+<tr><th>Tags</th><td>{{range .Item.IntrinsicTags}}<span class="badge">{{.}}</span>{{else}}<span class="muted">none</span>{{end}}</td></tr>
+</table>
+{{end}}
+{{end}}
+
 <h2>Instance</h2>
 <table class="panel">
 <tr><th>Form</th><td>{{.Unit.FormName}} ({{.Unit.FormKind}})</td></tr>
@@ -46,17 +62,6 @@
 {{if .Composed}}<div class="small muted">base: <a href="/items/{{.BaseItem.ID}}">{{.BaseItem.Name}}</a></div>{{end}}
 {{if .Item.Recipe}}{{range .Item.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else}}<div class="small muted">No recipe.</div>{{end}}
 </div>
-{{if or .Item.Damage .Item.Groups .Item.Weight .Item.Value .Item.StatSource}}
-<h2>Stats</h2>
-<table class="panel">
-{{if .Item.Damage}}<tr><th>Damage</th><td>{{.Item.Damage}}</td></tr>{{end}}
-{{if .Item.Groups}}<tr><th>Groups</th><td>{{.Item.Groups}}</td></tr>{{end}}
-{{if .Item.Weight}}<tr><th>Weight</th><td>{{.Item.Weight}}</td></tr>{{end}}
-{{if .Item.Value}}<tr><th>Value</th><td>{{.Item.Value}}</td></tr>{{end}}
-{{if .Item.StatSource}}<tr><th>Source</th><td>{{.Item.StatSource}}{{if .Item.StatSourceCode}} ({{.Item.StatSourceCode}}){{end}}</td></tr>{{end}}
-<tr><th>Tags</th><td>{{range .Item.IntrinsicTags}}<span class="badge">{{.}}</span>{{else}}<span class="muted">none</span>{{end}}</td></tr>
-</table>
-{{end}}
 {{if .Checked}}
 <div class="panel small {{if .Result.CanCraft}}have-ok{{else}}have-bad{{end}}">
 {{if .Result.CanCraft}}You have enough in your inventory to craft another one.{{else}}{{.Result.MissingAll}} unit(s) missing for another one.{{end}}
@@ -64,5 +69,4 @@
 </div>
 {{end}}
 {{end}}
-{{if and .Item .Item.Description}}<h2>Description</h2><div class="panel md">{{markdown .Item.Description}}</div>{{end}}
 {{template "foot" .}}
