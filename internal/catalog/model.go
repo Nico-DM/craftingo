@@ -39,6 +39,16 @@ func (it Item) DisplayName() string {
 	return StripBatchQuantity(it.Name)
 }
 
+// MatchesBaseCategory reports whether the item belongs to a generic base name.
+// Most generic names are item categories ("Weapon", "Armor", "Focus"), but
+// musical instruments are Tools with subtype "Instrument".
+func (it Item) MatchesBaseCategory(name string) bool {
+	if strings.EqualFold(it.Category, name) {
+		return true
+	}
+	return it.Subtype != nil && strings.EqualFold(*it.Subtype, name)
+}
+
 // BatchSize is how many units one craft produces. The recipe is authoritative
 // once it exists; otherwise fall back to a trailing "(N)" in the name.
 func (it Item) BatchSize() int {

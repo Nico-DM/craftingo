@@ -64,6 +64,12 @@ func TestMatchOption(t *testing.T) {
 			want: false,
 		},
 		{
+			name: "generic instrument matches subtype",
+			unit: Unit{Kind: "crafted", ItemID: "lute", Category: "Tools", Subtype: "Instrument", Quantity: 1},
+			opt:  catalog.Option{Forms: []catalog.Form{{Kind: "generic", Name: "Instrument"}}},
+			want: true,
+		},
+		{
 			name: "mundane item form rejects magic variant",
 			unit: Unit{Kind: "crafted", ItemID: "greataxe", Category: "Weapon", Magic: true, Quantity: 1},
 			opt:  catalog.Option{Forms: []catalog.Form{{Kind: "item", Name: "Greataxe", ID: "greataxe", Mundane: true}}},

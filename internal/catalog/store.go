@@ -173,7 +173,7 @@ func (s *Store) BaseCandidates(kind, name string) []Item {
 	for _, it := range s.Items() {
 		switch kind {
 		case "category":
-			if strings.EqualFold(it.Category, name) && !it.Magic {
+			if it.MatchesBaseCategory(name) && !it.Magic {
 				out = append(out, it)
 			}
 		case "item":

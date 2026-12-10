@@ -121,11 +121,12 @@ func matchForm(unit Unit, f catalog.Form) bool {
 		return true
 	case "generic":
 		// Generic "any Weapon/Armor" bases mean mundane items; a magic variant
-		// does not satisfy them.
+		// does not satisfy them. Most generic names are categories, but
+		// instruments are Tools with subtype "Instrument".
 		if unit.Kind != "crafted" || unit.Magic {
 			return false
 		}
-		return strings.EqualFold(unit.Category, f.Name)
+		return strings.EqualFold(unit.Category, f.Name) || strings.EqualFold(unit.Subtype, f.Name)
 	}
 	return false
 }

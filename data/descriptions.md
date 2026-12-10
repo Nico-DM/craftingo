@@ -3557,25 +3557,6 @@ Using *Ink*, an Ink Pen is used to write or draw.
 
 While you are playing this musical instrument, you can create harmless, illusory visual effects within a 5-foot-radius sphere centered on the instrument. If you are a bard, the radius increases to 15 feet. Sample visual effects include luminous musical notes, a spectral dancer, butterflies, and gently falling snow. The magical effects have neither substance nor sound, and they are obviously illusory. The effects end when you stop playing.
 
-***Instrument.*** If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency.
-
----
-*See the Tool Proficiencies entry for more information.*
-
-Proficiency with a musical instrument indicates you are familiar with the techniques used to play it. You also have knowledge of some songs commonly performed with that instrument.
-
-***History.*** Your expertise aids you in recalling lore related to your instrument.
-
-***Performance.*** Your ability to put on a good show is improved when you incorporate an instrument into your act.
-
-***Compose a Tune.*** As part of a long rest, you can compose a new tune and lyrics for your instrument. You might use this ability to impress a noble or spread scandalous rumors with a catchy tune.
-
-##### Musical Instrument
-| Activity         |  DC |
-|------------------|:---:|
-| Identify a tune  |  10 |
-| Improvise a tune |  20 |
-
 #### Instrument of Scribing
 
 ---
@@ -3583,25 +3564,6 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 This musical instrument has 3 charges. While you are playing it, you can use an action to expend 1 charge from the instrument and write a magical message on a nonmagical object or surface that you can see within 30 feet of you. The message can be up to six words long and is written in a language you know. If you are a bard, you can scribe an additional seven words and choose to make the message glow faintly, allowing it to be seen in nonmagical darkness. Casting *dispel magic* on the message erases it. Otherwise, the message fades away after 24 hours.
 
 The instrument regains all expended charges daily at dawn.
-
-***Instrument.*** If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency.
-
----
-*See the Tool Proficiencies entry for more information.*
-
-Proficiency with a musical instrument indicates you are familiar with the techniques used to play it. You also have knowledge of some songs commonly performed with that instrument.
-
-***History.*** Your expertise aids you in recalling lore related to your instrument.
-
-***Performance.*** Your ability to put on a good show is improved when you incorporate an instrument into your act.
-
-***Compose a Tune.*** As part of a long rest, you can compose a new tune and lyrics for your instrument. You might use this ability to impress a noble or spread scandalous rumors with a catchy tune.
-
-##### Musical Instrument
-| Activity         |  DC |
-|------------------|:---:|
-| Identify a tune  |  10 |
-| Improvise a tune |  20 |
 
 #### Instrument of the Bards, Anstruth Harp
 
@@ -6558,13 +6520,13 @@ The wearer has disadvantage on Dexterity (Stealth) checks.
 
 ---
 
-Some monsters that have immunity or resistance to nonmagical weapons are susceptible to silver ammunition, so cautious adventurers invest extra coin to plate their ammunition in silver. You can silver ten pieces of ammunition for 100 gp. This cost represents not only the price of the silver, but the time and expertise needed to add silver to the ammunition without making it less effective.
+An alchemical process has bonded silver to these magic pieces of ammunition. When you score a Critical Hit with it against a creature that is shape-shifted, the attack deals one additional die of damage.
 
 #### Silvered Weapon
 
 ---
 
-Some monsters that have immunity or resistance to nonmagical weapons are susceptible to silver weapons, so cautious adventurers invest extra coin to plate their weapons with silver. You can silver a single weapon for 100 gp. This cost represents not only the price of the silver, but the time and expertise needed to add silver to the weapon without making it less effective.
+An alchemical process has bonded silver to this magic weapon. When you score a Critical Hit with it against a creature that is shape-shifted, the weapon deals one additional die of damage.
 
 #### Sling
 

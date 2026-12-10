@@ -47,6 +47,26 @@ func TestFilterBaseCandidatesWithoutGroupRequirements(t *testing.T) {
 	}
 }
 
+func TestFilterBaseCandidatesMatchesInstrumentSubtype(t *testing.T) {
+	arch := &catalog.Item{
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{{
+			Quantity: 1,
+			Options: []catalog.Option{{
+				Forms: []catalog.Form{{Kind: "generic", Name: "Instrument"}},
+			}},
+		}}},
+	}
+	instrument := strptr("Instrument")
+	bases := []catalog.Item{
+		{ID: "lute", Name: "Lute", Category: "Tools", Subtype: instrument},
+		{ID: "drum", Name: "Drum", Category: "Tools", Subtype: instrument},
+		{ID: "rope", Name: "Rope", Category: "Gear"},
+	}
+	if got := filterBaseCandidates(arch, bases); len(got) != 2 {
+		t.Fatalf("filterBaseCandidates() = %+v, want both instruments", got)
+	}
+}
+
 func TestComboNameDefaultsToModifierFirst(t *testing.T) {
 	arch := &catalog.Item{Name: "Flame Tongue", Archetype: &catalog.Archetype{Kind: "modifier"}}
 	base := &catalog.Item{Name: "Rapier"}

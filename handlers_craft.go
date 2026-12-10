@@ -143,7 +143,7 @@ func archetypeBaseAllowed(arch, base *catalog.Item) bool {
 	for _, g := range arch.Recipe.Groups {
 		for _, o := range g.Options {
 			for _, f := range o.Forms {
-				if f.Kind != "generic" || !strings.EqualFold(base.Category, f.Name) {
+				if f.Kind != "generic" || !base.MatchesBaseCategory(f.Name) {
 					continue
 				}
 				if groupsContainAll(base.GroupsList(), o.GroupsAll) {

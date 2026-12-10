@@ -141,7 +141,9 @@ item whose recipe consumes a generic mundane base, e.g. `Vicious Weapon`
 consumes any `Weapon`, or `Flame Tongue` consumes a `[Sword] Weapon`. These are
 not flattened: a Vicious Greataxe is crafted from a mundane Greataxe. A
 modifier's base picker is narrowed by the option's group requirements, so Flame
-Tongue only offers Sword-group weapons.
+Tongue only offers Sword-group weapons. Musical instruments are catalogued as
+`Tools` with subtype `Instrument`, so the generic `Instrument` base matches the
+subtype rather than the category.
 
 Generated combos get a composed page; each crafted inventory instance gets its own
 page. The composed item merges both rows: the modifier supplies its magic
