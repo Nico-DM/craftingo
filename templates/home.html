@@ -16,7 +16,10 @@
 <div class="grid">
 {{range .Items}}
   <div class="card">
-    <a href="/items/{{.ID}}">{{.Name}}</a>
+    <div class="card-title">
+      <a href="/items/{{.ID}}">{{.DisplayName}}</a>
+      {{if gt .BatchSize 1}}<span class="qty">×{{.BatchSize}}</span>{{end}}
+    </div>
     <div class="small muted">{{join .Category .Subtype}}</div>
     <div><span class="badge {{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Magic}}<span class="badge">magic</span>{{end}}</div>
     {{if .ShortDescription}}<div class="small">{{.ShortDescription}}</div>{{end}}

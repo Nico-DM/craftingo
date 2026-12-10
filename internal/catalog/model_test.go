@@ -39,6 +39,28 @@ func TestUnitName(t *testing.T) {
 	}
 }
 
+func TestDisplayNameAndBatchSize(t *testing.T) {
+	tests := []struct {
+		item     Item
+		wantName string
+		wantQty  int
+	}{
+		{Item{Name: "Arrows (20)"}, "Arrows", 20},
+		{Item{Name: "Potion of Healing (3)", Recipe: &Recipe{OutputQuantity: 3}}, "Potion of Healing", 3},
+		{Item{Name: "Arrows", Recipe: &Recipe{OutputQuantity: 20}}, "Arrows", 20},
+		{Item{Name: "Luck Blade (3 charges)"}, "Luck Blade (3 charges)", 1},
+		{Item{Name: "Longsword"}, "Longsword", 1},
+	}
+	for _, tt := range tests {
+		if got := tt.item.DisplayName(); got != tt.wantName {
+			t.Errorf("DisplayName(%q) = %q, want %q", tt.item.Name, got, tt.wantName)
+		}
+		if got := tt.item.BatchSize(); got != tt.wantQty {
+			t.Errorf("BatchSize(%q) = %d, want %d", tt.item.Name, got, tt.wantQty)
+		}
+	}
+}
+
 func TestOutputQty(t *testing.T) {
 	var nilRecipe *Recipe
 	if got := nilRecipe.OutputQty(); got != 1 {

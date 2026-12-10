@@ -27,7 +27,7 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if it.Recipe == nil || it.Recipe.Kind != "groups" {
-		cfg.render(w, r, "craft.html", map[string]any{"Title": it.Name, "Item": it, "NoRecipe": true})
+		cfg.render(w, r, "craft.html", map[string]any{"Title": it.DisplayName(), "Item": it, "NoRecipe": true})
 		return
 	}
 	units, err := cfg.loadUnits(r)
@@ -39,7 +39,7 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 	res := calc.Evaluate(it, units, 3)
 	plan := calc.Plan(it, units)
 	cfg.render(w, r, "craft.html", map[string]any{
-		"Title":   "Craft " + it.Name,
+		"Title":   "Craft " + it.DisplayName(),
 		"Item":    it,
 		"Result":  res,
 		"Plan":    plan,
@@ -75,7 +75,7 @@ func (cfg *apiConfig) handleGenerateArchetype(w http.ResponseWriter, r *http.Req
 	bases = filterBaseCandidates(arch, bases)
 	sortItems(bases, sortKey, dir)
 	cfg.render(w, r, "generate_base.html", map[string]any{
-		"Title": "Generate " + arch.Name,
+		"Title": "Generate " + arch.DisplayName(),
 		"Arch":  arch,
 		"Bases": bases,
 		"Sort":  sortKey,
@@ -173,16 +173,28 @@ func groupsContainAll(have, want []string) bool {
 // comboName formats a generated item's display name. The default is
 // "<modifier> <base>"; an archetype can override it with a pattern using
 // {name}, {base} and {base_short}. {base_short} drops a trailing "Armor", so
-// Barding over Leather Armor is "Leather Barding".
+// Barding over Leather Armor is "Leather Barding". Batch sizes are left out of
+// the name: "Silvered Ammunition (10)" over "Arrows (20)" is "Silvered
+// Ammunition Arrows", with the output quantity shown separately.
 func comboName(arch, base *catalog.Item) string {
+	return comboNameFrom(arch.DisplayName(), base.DisplayName(), arch.Archetype)
+}
+
+// legacyComboName reproduces the pre-DisplayName naming so generated inventory
+// units saved with a batch suffix still resolve to their modifier.
+func legacyComboName(arch, base *catalog.Item) string {
+	return comboNameFrom(arch.Name, base.Name, arch.Archetype)
+}
+
+func comboNameFrom(name, base string, archetype *catalog.Archetype) string {
 	pattern := "{name} {base}"
-	if arch.Archetype != nil && arch.Archetype.NamePattern != "" {
-		pattern = arch.Archetype.NamePattern
+	if archetype != nil && archetype.NamePattern != "" {
+		pattern = archetype.NamePattern
 	}
-	short := strings.TrimSuffix(base.Name, " Armor")
+	short := strings.TrimSuffix(base, " Armor")
 	return strings.TrimSpace(strings.NewReplacer(
-		"{name}", arch.Name,
-		"{base}", base.Name,
+		"{name}", name,
+		"{base}", base,
 		"{base_short}", short,
 	).Replace(pattern))
 }
@@ -269,7 +281,10 @@ func matchCraftedCombo(modifiers []catalog.Item, base *catalog.Item, name string
 			continue
 		}
 		combo := composeCombo(&arch, base)
-		if combo.Name == name || combo.UnitName() == name {
+		legacy := *combo
+		legacy.Name = legacyComboName(&arch, base)
+		if combo.Name == name || combo.UnitName() == name ||
+			legacy.Name == name || legacy.UnitName() == name {
 			return combo, arch.ID
 		}
 	}

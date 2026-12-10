@@ -57,7 +57,7 @@
 {{if .Item}}
 <h2>{{if .Composed}}Generated item{{else}}Catalog item{{end}}</h2>
 <div class="panel">
-<strong>{{if .Composed}}{{.Item.Name}}{{else}}<a href="/items/{{.Item.ID}}">{{.Item.Name}}</a>{{end}}</strong>
+<strong>{{if .Composed}}{{template "itemname" .Item}}{{else}}<a href="/items/{{.Item.ID}}">{{template "itemname" .Item}}</a>{{end}}</strong>
 <span class="small muted">{{join .Item.Category .Item.Subtype}} · <span class="{{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span></span>
 {{if .Composed}}<div class="small muted">base: <a href="/items/{{.BaseItem.ID}}">{{.BaseItem.Name}}</a></div>{{end}}
 {{if .Item.Recipe}}{{range .Item.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else}}<div class="small muted">No recipe.</div>{{end}}

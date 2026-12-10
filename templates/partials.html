@@ -26,6 +26,8 @@ h1{font-size:1.9rem;margin:0 0 6px} h2{font-size:1.2rem;margin:28px 0 10px;borde
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
 .card a{font-weight:600}
+.card-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.qty{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.85rem;color:var(--muted);white-space:nowrap}
 .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:.78rem;margin:0 4px 4px 0;background:var(--panel2);font-family:ui-sans-serif,system-ui,sans-serif}
 .r-common{color:#cfcfcf}.r-uncommon{color:#7ec97e}.r-rare{color:#6fa8ff}.r-veryrare{color:#c58bff}.r-legendary{color:#f0b04a}.r-varies{color:#e8d28a}.r-none{color:#aaa}
 table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -115,6 +117,8 @@ footer{color:var(--muted);font-size:.8rem;padding:30px 0}
 {{end}}
 </div></nav>
 {{end}}
+
+{{define "itemname"}}{{.DisplayName}}{{if gt .BatchSize 1}} <span class="qty">×{{.BatchSize}}</span>{{end}}{{end}}
 
 {{define "option"}}<span class="req">{{if .GroupsAll}}[{{range $i, $g := .GroupsAll}}{{if $i}}, {{end}}{{$g}}{{end}}] {{end}}{{if .AnyRaw}}Material{{end}}{{range $i, $f := .Forms}}{{if $i}} / {{end}}{{if eq $f.Kind "generic"}}any {{end}}{{if eq $f.Kind "item"}}{{unitName $f.ID $f.Name}}{{else}}{{$f.Name}}{{end}}{{end}}{{range .Traits}}{{if $.Forms}} · {{end}}{{.}}{{end}}{{if .TagsAll}} <span class="muted">({{range $i, $t := .TagsAll}}{{if $i}}, {{end}}{{$t}}{{end}})</span>{{end}}{{if .TagsAny}} <span class="muted">({{range $i, $t := .TagsAny}}{{if $i}}/{{end}}{{$t}}{{end}})</span>{{end}}</span>{{end}}
 

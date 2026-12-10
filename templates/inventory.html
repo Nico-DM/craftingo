@@ -45,7 +45,7 @@
 <div class="opt">
   <div class="row" style="justify-content:space-between">
     <div>
-      <strong>{{if .Item}}{{.Item.Name}}{{else}}Unknown item{{end}}</strong>
+      <strong>{{if .Item}}{{template "itemname" .Item}}{{else}}Unknown item{{end}}</strong>
       {{if .Plan.Valid}}
         <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
       {{end}}
@@ -132,7 +132,7 @@
 <div class="grid">
 {{range .Craftable}}
 <div class="card">
-  <a href="/items/{{.Item.ID}}">{{.Item.Name}}</a>
+  <a href="/items/{{.Item.ID}}">{{template "itemname" .Item}}</a>
   <div class="small muted"><span class="{{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span> · <a href="/craft/{{.Item.ID}}">steps</a></div>
   <form method="post" action="/cart" style="margin-top:8px"><input type="hidden" name="item_id" value="{{.Item.ID}}"><button class="small">Add to cart</button></form>
 </div>

@@ -33,6 +33,21 @@ func StripBatchQuantity(name string) string {
 	return strings.TrimSpace(batchQuantityRE.ReplaceAllString(name, ""))
 }
 
+// DisplayName is the catalog name without its trailing batch size. "Arrows
+// (20)" displays as "Arrows"; the count belongs in a separate quantity field.
+func (it Item) DisplayName() string {
+	return StripBatchQuantity(it.Name)
+}
+
+// BatchSize is how many units one craft produces. The recipe is authoritative
+// once it exists; otherwise fall back to a trailing "(N)" in the name.
+func (it Item) BatchSize() int {
+	if it.Recipe != nil && it.Recipe.OutputQuantity > 0 {
+		return it.Recipe.OutputQuantity
+	}
+	return BatchQuantity(it.Name)
+}
+
 // UnitName is the name a crafted inventory instance carries. Batch items drop
 // the output count, and the scraped singular name wins when it is clean:
 // "Ammunition of Slaying, Aberrations (10)" becomes "Arrow of Slaying", while

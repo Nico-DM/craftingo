@@ -1,6 +1,6 @@
 {{template "head" .}}
 <p class="small"><a href="/">← catalog</a></p>
-<h1>{{.Item.Name}}</h1>
+<h1>{{template "itemname" .Item}}</h1>
 <div>
 <span class="badge {{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span>
 <span class="badge">{{.Item.Category}}</span>
@@ -34,7 +34,7 @@
 
 {{if .Variants}}
 <h2>Variants</h2>
-<div class="row">{{range .Variants}}<a class="badge" href="/items/{{.ID}}">{{.Name}}</a>{{end}}</div>
+<div class="row">{{range .Variants}}<a class="badge" href="/items/{{.ID}}">{{template "itemname" .}}</a>{{end}}</div>
 {{end}}
 
 <h2>Recipe</h2>
@@ -49,6 +49,6 @@
 
 {{if .UsedBy}}
 <h2>Used to craft</h2>
-<div class="row">{{range .UsedBy}}<a class="badge" href="/items/{{.ID}}">{{.Name}}</a>{{end}}</div>
+<div class="row">{{range .UsedBy}}<a class="badge" href="/items/{{.ID}}">{{template "itemname" .}}</a>{{end}}</div>
 {{end}}
 {{template "foot" .}}

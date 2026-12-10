@@ -122,7 +122,7 @@ func (cfg *apiConfig) handleItem(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	cfg.render(w, r, "item.html", map[string]any{
-		"Title":    it.Name,
+		"Title":    it.DisplayName(),
 		"Item":     it,
 		"UsedBy":   usedBy,
 		"Variants": variants,

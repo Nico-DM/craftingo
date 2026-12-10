@@ -1,6 +1,6 @@
 {{template "head" .}}
-<p class="small"><a href="/items/{{.Item.ID}}">← {{.Item.Name}}</a></p>
-<h1>Craft {{.Item.Name}}</h1>
+<p class="small"><a href="/items/{{.Item.ID}}">← {{template "itemname" .Item}}</a></p>
+<h1>Craft {{template "itemname" .Item}}</h1>
 {{if .NoRecipe}}
   <div class="panel muted">This item has no material recipe.</div>
 {{else}}
@@ -47,7 +47,7 @@ have {{.Have}} / {{.Required}}{{if .Missing}} · missing {{.Missing}}{{end}}
 {{if .Result.Subcrafts}}
 <h2>Craft these first</h2>
 <div class="grid">
-{{range .Result.Subcrafts}}<div class="card"><a href="/items/{{.Item.ID}}">{{.Item.Name}}</a><div class="small muted">intermediate · <a href="/craft/{{.Item.ID}}">steps</a></div></div>{{end}}
+{{range .Result.Subcrafts}}<div class="card"><a href="/items/{{.Item.ID}}">{{template "itemname" .Item}}</a><div class="small muted">intermediate · <a href="/craft/{{.Item.ID}}">steps</a></div></div>{{end}}
 </div>
 {{end}}
 

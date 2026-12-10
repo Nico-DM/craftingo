@@ -1,10 +1,10 @@
 {{template "head" .}}
 <p class="small"><a href="/generate/{{.Arch.ID}}">← choose another base</a></p>
-<h1>{{.Combo.Name}}</h1>
+<h1>{{template "itemname" .Combo}}</h1>
 <div>
 <span class="badge {{rarityClass .Combo.Rarity}}">{{.Combo.Rarity}}</span>
 <span class="badge">generated</span>
-<span class="badge">base: {{.Base.Name}}</span>
+<span class="badge">base: {{template "itemname" .Base}}</span>
 {{if .Combo.Magic}}<span class="badge">magic</span>{{end}}
 {{if .Combo.Attunement}}<span class="badge">attunement: {{.Combo.Attunement}}</span>{{end}}
 </div>
@@ -63,7 +63,7 @@
 
 <h2>Base item</h2>
 <div class="panel">
-<strong><a href="/items/{{.Base.ID}}">{{.Base.Name}}</a></strong>
+<strong><a href="/items/{{.Base.ID}}">{{template "itemname" .Base}}</a></strong>
 {{if .Base.Recipe}}
   {{range .Base.Recipe.Groups}}{{template "formgroup" .}}{{end}}
 {{else}}<div class="small muted">No recipe.</div>{{end}}

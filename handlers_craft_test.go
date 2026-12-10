@@ -55,6 +55,17 @@ func TestComboNameDefaultsToModifierFirst(t *testing.T) {
 	}
 }
 
+func TestComboNameStripsBatchSizes(t *testing.T) {
+	arch := &catalog.Item{Name: "Silvered Ammunition (10)", Archetype: &catalog.Archetype{Kind: "modifier"}}
+	base := &catalog.Item{Name: "Arrows (20)"}
+	if got := comboName(arch, base); got != "Silvered Ammunition Arrows" {
+		t.Fatalf("comboName() = %q, want %q", got, "Silvered Ammunition Arrows")
+	}
+	if got := legacyComboName(arch, base); got != "Silvered Ammunition (10) Arrows (20)" {
+		t.Fatalf("legacyComboName() = %q", got)
+	}
+}
+
 func TestComposeComboCombinesDescriptionsAndBaseStats(t *testing.T) {
 	arch := &catalog.Item{
 		ID:               "flame-tongue",
@@ -157,6 +168,25 @@ func TestMatchCraftedComboRecoversModifier(t *testing.T) {
 		!strings.Contains(*combo.Description, "erupts in flames") ||
 		!strings.Contains(*combo.Description, "requires two hands") {
 		t.Fatalf("Description = %v, want both descriptions", combo.Description)
+	}
+}
+
+func TestMatchCraftedComboRecoversLegacyBatchName(t *testing.T) {
+	modifiers := []catalog.Item{{
+		ID:        "silvered-ammunition",
+		Name:      "Silvered Ammunition (10)",
+		Visible:   true,
+		Archetype: &catalog.Archetype{Kind: "modifier"},
+		Recipe:    &catalog.Recipe{OutputQuantity: 10},
+	}}
+	scraped := "Arrows (20)"
+	base := &catalog.Item{ID: "arrows", Name: "Arrows (20)", ScrapedName: &scraped}
+
+	legacy := legacyComboName(&modifiers[0], base)
+	storedName := (&catalog.Item{Name: legacy, ScrapedName: base.ScrapedName}).UnitName()
+	combo, archID := matchCraftedCombo(modifiers, base, storedName, false)
+	if combo == nil || archID != "silvered-ammunition" {
+		t.Fatalf("matchCraftedCombo(%q) = %v, %q; want the modifier", storedName, combo, archID)
 	}
 }
 
