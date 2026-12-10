@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/go-chi/chi"
@@ -170,33 +171,46 @@ func groupsContainAll(have, want []string) bool {
 	return true
 }
 
-// comboName formats a generated item's display name. The default is
-// "<modifier> <base>"; an archetype can override it with a pattern using
-// {name}, {base} and {base_short}. {base_short} drops a trailing "Armor", so
-// Barding over Leather Armor is "Leather Barding". Batch sizes are left out of
-// the name: "Silvered Ammunition (10)" over "Arrows (20)" is "Silvered
-// Ammunition Arrows", with the output quantity shown separately.
+// comboBaseWords are the generic base words a modifier name can contain. The
+// default generated name replaces the first one instead of appending the base,
+// so "Weapon of Warning" over a Club is "Club of Warning" and "Smoldering
+// Armor" over Leather Armor is "Smoldering Leather Armor". A modifier without
+// one of these words keeps the "<modifier> <base>" form: "Flame Tongue
+// Greatsword".
+var comboBaseWords = regexp.MustCompile(`(?i)\b(Ammunition|Armor|Weapon|Sword|Focus|Instrument)\b`)
+
+// comboName formats a generated item's display name. The default replaces a
+// generic base word in the modifier name with the chosen base, or appends the
+// base when the modifier has no such word. An archetype can override this with
+// a pattern using {name}, {base} and {base_short}. {base_short} drops a
+// trailing "Armor", so Barding over Leather Armor is "Leather Barding". Batch
+// sizes are left out of the name: "Silvered Ammunition (10)" over "Arrows (20)"
+// is "Silvered Arrows", with the output quantity shown separately.
 func comboName(arch, base *catalog.Item) string {
-	return comboNameFrom(arch.DisplayName(), base.DisplayName(), arch.Archetype)
+	return comboNameFrom(arch.DisplayName(), base.DisplayName(), arch.Archetype, true)
 }
 
 // legacyComboName reproduces the pre-DisplayName naming so generated inventory
 // units saved with a batch suffix still resolve to their modifier.
 func legacyComboName(arch, base *catalog.Item) string {
-	return comboNameFrom(arch.Name, base.Name, arch.Archetype)
+	return comboNameFrom(arch.Name, base.Name, arch.Archetype, false)
 }
 
-func comboNameFrom(name, base string, archetype *catalog.Archetype) string {
-	pattern := "{name} {base}"
-	if archetype != nil && archetype.NamePattern != "" {
-		pattern = archetype.NamePattern
+func comboNameFrom(name, base string, archetype *catalog.Archetype, replaceBaseWord bool) string {
+	if archetype == nil || archetype.NamePattern == "" {
+		if replaceBaseWord {
+			if m := comboBaseWords.FindStringIndex(name); m != nil {
+				return strings.TrimSpace(name[:m[0]] + base + name[m[1]:])
+			}
+		}
+		return strings.TrimSpace(name + " " + base)
 	}
 	short := strings.TrimSuffix(base, " Armor")
 	return strings.TrimSpace(strings.NewReplacer(
 		"{name}", name,
 		"{base}", base,
 		"{base_short}", short,
-	).Replace(pattern))
+	).Replace(archetype.NamePattern))
 }
 
 // composeCombo builds the generated item page for a base + modifier pair.

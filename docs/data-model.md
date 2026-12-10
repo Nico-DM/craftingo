@@ -151,7 +151,12 @@ descriptions are kept, so a Flame Tongue Longsword explains the flames and still
 reads as a longsword. A generated weapon or armor keeps the groups of its chosen
 base, so a Flame Tongue made from a Rapier is still an Agile Sword.
 
-The combo name defaults to `<modifier> <base>`. An archetype can override it with
+The combo name defaults to replacing the modifier's generic base word
+(`Ammunition`, `Armor`, `Weapon`, `Sword`, `Focus` or `Instrument`) with the
+chosen base: `Weapon of Warning` over a Club is `Club of Warning`, and
+`Smoldering Armor` over Leather Armor is `Smoldering Leather Armor`. A modifier
+without such a word appends the base instead, so `Flame Tongue` over a
+Greatsword is `Flame Tongue Greatsword`. An archetype can override this with
 `name_pattern`; for example Barding uses `{base_short} {name}` so four Leather
 Armors become a Leather Barding. `{base_short}` drops a trailing `Armor` from the
 base name.

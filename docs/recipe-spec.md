@@ -29,8 +29,10 @@ editor accepts on `/admin/items/{id}`.
 ```
 
 `name_pattern` is optional. It formats the generated combo name with `{name}`,
-`{base}` and `{base_short}` (the base without a trailing `Armor`); the default is
-`{name} {base}`:
+`{base}` and `{base_short}` (the base without a trailing `Armor`). Without a
+pattern, the modifier's generic base word (`Ammunition`, `Armor`, `Weapon`,
+`Sword`, `Focus` or `Instrument`) is replaced by the base, or the base is
+appended when there is no such word:
 
 ```json
 {"kind": "modifier", "base": {"kind": "category", "name": "Armor"}, "name_pattern": "{base_short} {name}"}

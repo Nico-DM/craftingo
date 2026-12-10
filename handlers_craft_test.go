@@ -55,11 +55,36 @@ func TestComboNameDefaultsToModifierFirst(t *testing.T) {
 	}
 }
 
+func TestComboNameReplacesGenericBaseWord(t *testing.T) {
+	tests := []struct {
+		name string
+		base string
+		want string
+	}{
+		{"Weapon of Warning", "Club", "Club of Warning"},
+		{"Smoldering Armor", "Leather Armor", "Smoldering Leather Armor"},
+		{"Armor of Fire Resistance", "Leather Armor", "Leather Armor of Fire Resistance"},
+		{"Adamantine Weapon", "Longsword", "Adamantine Longsword"},
+		{"Moon-Touched Sword", "Greatsword", "Moon-Touched Greatsword"},
+		{"Sword of Wounding", "Shortsword", "Shortsword of Wounding"},
+		{"Dragon-Touched Focus, Slumbering", "Wand", "Dragon-Touched Wand, Slumbering"},
+		{"Instrument of Illusions", "Lute", "Lute of Illusions"},
+		{"Flame Tongue", "Greatsword", "Flame Tongue Greatsword"},
+	}
+	for _, tt := range tests {
+		arch := &catalog.Item{Name: tt.name, Archetype: &catalog.Archetype{Kind: "modifier"}}
+		base := &catalog.Item{Name: tt.base}
+		if got := comboName(arch, base); got != tt.want {
+			t.Errorf("comboName(%q, %q) = %q, want %q", tt.name, tt.base, got, tt.want)
+		}
+	}
+}
+
 func TestComboNameStripsBatchSizes(t *testing.T) {
 	arch := &catalog.Item{Name: "Silvered Ammunition (10)", Archetype: &catalog.Archetype{Kind: "modifier"}}
 	base := &catalog.Item{Name: "Arrows (20)"}
-	if got := comboName(arch, base); got != "Silvered Ammunition Arrows" {
-		t.Fatalf("comboName() = %q, want %q", got, "Silvered Ammunition Arrows")
+	if got := comboName(arch, base); got != "Silvered Arrows" {
+		t.Fatalf("comboName() = %q, want %q", got, "Silvered Arrows")
 	}
 	if got := legacyComboName(arch, base); got != "Silvered Ammunition (10) Arrows (20)" {
 		t.Fatalf("legacyComboName() = %q", got)

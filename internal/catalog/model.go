@@ -140,8 +140,9 @@ type Archetype struct {
 	Kind string       `json:"kind"`
 	Base BaseSelector `json:"base"`
 	// NamePattern formats the generated name. It supports {name}, {base} and
-	// {base_short} (the base name without a trailing " Armor"). Empty means
-	// "{name} {base}".
+	// {base_short} (the base name without a trailing " Armor"). Empty means the
+	// modifier's generic base word is replaced by the base, or the base is
+	// appended when the modifier has no such word.
 	NamePattern string `json:"name_pattern,omitempty"`
 }
 
