@@ -1,10 +1,23 @@
 {{template "head" .}}
+<p class="small"><a href="/admin">← dashboard</a></p>
 <h1>Edit items</h1>
+{{if .Deleted}}<div class="flash">Item deleted.</div>{{end}}
+{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+<form method="post" action="/admin/items" class="panel row">
+<div style="min-width:240px"><label for="new-name">New item name</label><input id="new-name" name="name" required></div>
+<div><label for="new-category">Category</label><input id="new-category" name="category" required placeholder="Wondrous Item"></div>
+<div><label for="new-subtype">Subtype</label><input id="new-subtype" name="subtype"></div>
+<div><label for="new-rarity">Rarity</label><select id="new-rarity" name="rarity">{{range .Rarities}}<option {{if eq . "Common"}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+<div><label for="new-source">Source</label><input id="new-source" name="source" placeholder="Homebrew"></div>
+<div><label>Magic</label><input type="checkbox" name="magic" value="1"></div>
+<div><label>Visible to players</label><input type="checkbox" name="visible" value="1" checked></div>
+<div><button>Create item</button></div>
+</form>
 <form method="get" action="/admin/items" class="panel row" data-live><input type="hidden" name="dir" value="{{.Dir}}"><div><label for="q">Search</label><input id="q" name="q" type="search" value="{{.Q}}"></div>
 <div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Default</option><option value="name" {{if eq .Sort "name"}}selected{{end}}>Name</option><option value="category" {{if eq .Sort "category"}}selected{{end}}>Category</option><option value="rarity" {{if eq .Sort "rarity"}}selected{{end}}>Rarity</option><option value="source" {{if eq .Sort "source"}}selected{{end}}>Source</option></select></div>
 <div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Dir "desc"}}asc{{else}}desc{{end}}">Reverse</button></div></form>
 <table class="panel">
-<tr><th>Visible</th><th>Name</th><th>Category</th><th>Rarity</th><th>Recipe</th><th>Status</th></tr>
+<tr><th>Visible</th><th>Name</th><th>Category</th><th>Rarity</th><th>Recipe</th><th>Status</th><th></th></tr>
 {{range .Items}}
 <tr>
 <td><form method="post" action="/admin/items/{{.ID}}/visible" data-checkbox-submit><input type="hidden" name="q" value="{{$.Q}}"><input type="hidden" name="sort" value="{{$.Sort}}"><input type="hidden" name="dir" value="{{$.Dir}}"><input type="checkbox" name="visible" value="1" aria-label="Visible to players" {{if .Visible}}checked{{end}}></form></td>
@@ -13,6 +26,7 @@
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
 <td class="small">{{if .Recipe}}{{.Recipe.Kind}}{{if eq .Recipe.Kind "groups"}} · {{len .Recipe.Groups}} groups{{end}}{{else}}<span class="muted">none</span>{{end}}</td>
 <td class="small">{{.MatchStatus}}</td>
+<td><form method="post" action="/admin/items/{{.ID}}/delete" onsubmit="return confirm('Delete this item? This cannot be undone.')"><button class="small">Delete</button></form></td>
 </tr>
 {{end}}
 </table>

@@ -70,6 +70,18 @@ func (q *Queries) DeleteCartLine(ctx context.Context, arg DeleteCartLineParams) 
 	return err
 }
 
+const deleteCartLinesForItem = `-- name: DeleteCartLinesForItem :exec
+DELETE FROM craft_cart_lines
+WHERE item_id = ?1
+   OR item_id LIKE ?1 || ':%'
+   OR item_id LIKE '%:' || ?1
+`
+
+func (q *Queries) DeleteCartLinesForItem(ctx context.Context, itemID string) error {
+	_, err := q.db.ExecContext(ctx, deleteCartLinesForItem, itemID)
+	return err
+}
+
 const listCartLines = `-- name: ListCartLines :many
 SELECT id, owner_id, item_id, position, created_at, preferred_trait
 FROM craft_cart_lines

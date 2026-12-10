@@ -21,3 +21,9 @@ WHERE id = sqlc.arg(id) AND owner_id = sqlc.arg(owner_id);
 -- name: ClearCart :exec
 DELETE FROM craft_cart_lines
 WHERE owner_id = sqlc.arg(owner_id);
+
+-- name: DeleteCartLinesForItem :exec
+DELETE FROM craft_cart_lines
+WHERE item_id = sqlc.arg(item_id)
+   OR item_id LIKE sqlc.arg(item_id) || ':%'
+   OR item_id LIKE '%:' || sqlc.arg(item_id);

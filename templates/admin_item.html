@@ -47,4 +47,10 @@
 <h2>Used by</h2>
 <div class="row">{{range .UsedBy}}<a class="badge" href="/admin/items/{{.ID}}">{{.Name}}</a>{{end}}</div>
 {{end}}
+
+<h2>Delete item</h2>
+<form method="post" action="/admin/items/{{.Item.ID}}/delete" class="panel" onsubmit="return confirm('Delete this item? This cannot be undone.')">
+<p class="small muted">Removes the item and its recipe, and clears cart lines that reference it. Craft log entries are kept; recipes that used this item lose that reference.</p>
+<button>Delete item</button>
+</form>
 {{template "foot" .}}

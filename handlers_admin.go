@@ -52,12 +52,111 @@ func (cfg *apiConfig) handleAdminItems(w http.ResponseWriter, r *http.Request) {
 	}
 	sortItems(out, sortKey, dir)
 	cfg.render(w, r, "admin_items.html", map[string]any{
-		"Title": "Edit items",
-		"Q":     q,
-		"Sort":  sortKey,
-		"Dir":   dir,
-		"Items": out,
+		"Title":    "Edit items",
+		"Q":        q,
+		"Sort":     sortKey,
+		"Dir":      dir,
+		"Rarities": rarities,
+		"Items":    out,
+		"Error":    r.URL.Query().Get("error"),
+		"Deleted":  r.URL.Query().Get("deleted") == "1",
 	})
+}
+
+func (cfg *apiConfig) handleAdminItemCreate(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", http.StatusBadRequest)
+		return
+	}
+	name := strings.TrimSpace(r.FormValue("name"))
+	category := strings.TrimSpace(r.FormValue("category"))
+	if name == "" || category == "" {
+		redirectErr(w, r, "/admin/items?error=Name+and+category+are+required")
+		return
+	}
+	if _, ok := cfg.Store.ItemByName(name); ok {
+		redirectErr(w, r, "/admin/items?error="+urlMsg("An item named "+name+" already exists"))
+		return
+	}
+	subtype := strings.TrimSpace(r.FormValue("subtype"))
+	rarity := r.FormValue("rarity")
+	if rarity == "" {
+		rarity = "Common"
+	}
+	source := strings.TrimSpace(r.FormValue("source"))
+	if source == "" {
+		source = "Homebrew"
+	}
+	typeRaw := strings.TrimSpace(r.FormValue("type_raw"))
+	if typeRaw == "" {
+		typeRaw = category
+		if subtype != "" {
+			typeRaw += ", " + subtype
+		}
+	}
+	tags := splitTags(r.FormValue("intrinsic_tags"))
+	tagJSON, _ := json.Marshal(tags)
+
+	id := uuid.NewString()
+	err := cfg.Q.UpsertItem(r.Context(), database.UpsertItemParams{
+		ID:               id,
+		Name:             name,
+		Category:         category,
+		Subtype:          nullString(strPtrOrNil(subtype)),
+		TypeRaw:          typeRaw,
+		Rarity:           rarity,
+		Magic:            boolInt(r.FormValue("magic") != ""),
+		Visible:          boolInt(r.FormValue("visible") != ""),
+		Source:           source,
+		ShortDescription: nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("short_description")))),
+		MatchStatus:      "matched",
+		MatchMethod:      sql.NullString{String: "manual", Valid: true},
+		MatchDetail:      sql.NullString{String: "created in admin UI", Valid: true},
+		IntrinsicTags:    string(tagJSON),
+		CreatedAt:        now(),
+		UpdatedAt:        now(),
+	})
+	if err != nil {
+		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		return
+	}
+	if err := cfg.Store.Load(r.Context()); err != nil {
+		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		return
+	}
+	http.Redirect(w, r, "/admin/items/"+url.PathEscape(id)+"?saved=1", http.StatusSeeOther) // #nosec G710 -- catalog id
+}
+
+func (cfg *apiConfig) handleAdminItemDelete(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if _, ok := cfg.Store.Item(id); !ok {
+		http.NotFound(w, r)
+		return
+	}
+	tx, err := cfg.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		return
+	}
+	defer tx.Rollback()
+	q := database.For(tx)
+	if err := q.DeleteCartLinesForItem(r.Context(), id); err != nil {
+		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		return
+	}
+	if err := q.DeleteItem(r.Context(), id); err != nil {
+		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		return
+	}
+	if err := cfg.Store.Load(r.Context()); err != nil {
+		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		return
+	}
+	http.Redirect(w, r, "/admin/items?deleted=1", http.StatusSeeOther)
 }
 
 func (cfg *apiConfig) handleAdminItem(w http.ResponseWriter, r *http.Request) {

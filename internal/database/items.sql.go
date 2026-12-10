@@ -63,6 +63,16 @@ func (q *Queries) CountRecipes(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const deleteItem = `-- name: DeleteItem :exec
+DELETE FROM items
+WHERE id = ?1
+`
+
+func (q *Queries) DeleteItem(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, deleteItem, id)
+	return err
+}
+
 const deleteRecipeForItem = `-- name: DeleteRecipeForItem :exec
 DELETE FROM recipes
 WHERE item_id = ?1
