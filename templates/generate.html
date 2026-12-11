@@ -10,7 +10,7 @@
 
 <h2>Named modifiers</h2>
 <div class="grid">
-{{range .Modifiers}}<div class="card"><a href="/generate/{{.ID}}">{{template "itemname" .}}</a><div class="small muted">base: {{.Archetype.Base.Name}} · {{.Rarity}}</div></div>
+{{range .Modifiers}}<div class="card"><a href="/generate/{{.ID}}">{{template "itemname" .}}</a><div class="small muted">base: {{.Archetype.Base.Name}} · {{.Rarity}}</div>{{if .ShortDescription}}<div class="small">{{.ShortDescription}}</div>{{end}}</div>
 {{else}}<div class="panel muted">No modifier recipes.</div>{{end}}
 </div>
 {{template "foot" .}}

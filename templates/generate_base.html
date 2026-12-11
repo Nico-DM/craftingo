@@ -3,6 +3,7 @@
 <h1>{{template "itemname" .Arch}}</h1>
 <p class="muted">Pick the base {{.Arch.Archetype.Base.Name}} this recipe should be built on.</p>
 {{if .Arch.Recipe}}<div class="panel">{{range .Arch.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{template "extras" .Arch.Recipe}}</div>{{end}}
+{{if .Arch.Description}}<h2>Description</h2><div class="panel md">{{markdown .Arch.Description}}</div>{{end}}
 
 <h2>Bases ({{len .Bases}})</h2>
 <form class="row" method="get" action="/generate/{{.Arch.ID}}" data-live>
