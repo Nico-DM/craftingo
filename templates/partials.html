@@ -107,7 +107,7 @@ footer{color:var(--muted);font-size:.8rem;padding:30px 0}
 <a href="/generate">Generator</a>
 {{if .User}}
 <a href="/inventory">Inventory</a>
-{{if eq .User.Role "dm"}}<a href="/admin">DM</a>{{end}}
+{{if eq .User.Role "dm"}}<a href="/admin/requests">Requests{{if .PendingRequests}} <span class="badge">{{.PendingRequests}}</span>{{end}}</a><a href="/admin">DM</a>{{else}}<a href="/requests">Requests{{if .PendingRequests}} <span class="badge">{{.PendingRequests}}</span>{{end}}</a>{{end}}
 <span class="spacer"></span>
 <span class="small muted">{{.User.Username}} ({{.User.Role}})</span>
 <form method="post" action="/logout" style="display:inline"><button class="small">Sign out</button></form>

@@ -27,9 +27,8 @@ var traits = []string{
 
 var rarities = []string{"Common", "Uncommon", "Rare", "Very Rare", "Legendary"}
 
-func (cfg *apiConfig) loadUnits(r *http.Request) ([]crafting.Unit, error) {
-	u, _ := currentUser(r)
-	rows, err := cfg.Q.ListInventory(r.Context(), u.ID)
+func (cfg *apiConfig) loadCampaignUnits(ctx context.Context, q *database.Queries, campaignID string) ([]crafting.Unit, error) {
+	rows, err := q.ListInventory(ctx, campaignID)
 	if err != nil {
 		return nil, err
 	}
@@ -65,11 +64,12 @@ func (cfg *apiConfig) loadUnits(r *http.Request) ([]crafting.Unit, error) {
 }
 
 func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
-	units, cart, err := cfg.cartState(r)
+	units, reserved, cart, err := cfg.cartState(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	campaignID, _ := cfg.currentCampaignID(r)
 	q := r.URL.Query()
 	mform, mtrait, mrarity := q.Get("mform"), q.Get("mtrait"), q.Get("mrarity")
 	includeHidden := isDM(r)
@@ -77,6 +77,7 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 	totalQty := 0
 	for _, u := range units {
 		totalQty += u.Quantity
+		u.Reserved = reserved[u.ID]
 		if u.Kind == "material" {
 			if mform != "" && !strings.EqualFold(u.FormName, mform) {
 				continue
@@ -121,7 +122,7 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 	sortUnits(crafted, csort, cdir)
 
 	calc := &crafting.Calculator{Store: cfg.Store, VisibleOnly: !includeHidden}
-	working := applyCartLines(units, cart)
+	working := applyCartLines(unitsWithReservations(units, reserved), cart)
 	craftable := calc.Craftable(working, 40)
 	cartValid := true
 	for _, line := range cart {
@@ -131,21 +132,23 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	cfg.render(w, r, "inventory.html", map[string]any{
-		"Title":     "Inventory",
-		"Materials": materials,
-		"Crafted":   crafted,
-		"TotalQty":  totalQty,
-		"Forms":     rawForms,
-		"Traits":    traits,
-		"Rarities":  rarities,
-		"Items":     filterVisibleItems(cfg.Store.Items(), includeHidden),
-		"Craftable": craftable,
-		"Cart":      cart,
-		"CartValid": cartValid,
-		"CartCount": len(cart),
-		"Filter":    map[string]string{"MForm": mform, "MTrait": mtrait, "MRarity": mrarity, "MSort": msort, "MDir": mdir, "CSort": csort, "CDir": cdir},
-		"Error":     r.URL.Query().Get("error"),
-		"CraftedOK": r.URL.Query().Get("crafted") != "",
+		"Title":      "Inventory",
+		"Campaign":   cfg.campaignName(r.Context(), campaignID),
+		"NoCampaign": campaignID == "",
+		"Materials":  materials,
+		"Crafted":    crafted,
+		"TotalQty":   totalQty,
+		"Forms":      rawForms,
+		"Traits":     traits,
+		"Rarities":   rarities,
+		"Items":      filterVisibleItems(cfg.Store.Items(), includeHidden),
+		"Craftable":  craftable,
+		"Cart":       cart,
+		"CartValid":  cartValid,
+		"CartCount":  len(cart),
+		"Filter":     map[string]string{"MForm": mform, "MTrait": mtrait, "MRarity": mrarity, "MSort": msort, "MDir": mdir, "CSort": csort, "CDir": cdir},
+		"Error":      r.URL.Query().Get("error"),
+		"CraftedOK":  r.URL.Query().Get("crafted") != "",
 	})
 }
 
@@ -155,6 +158,11 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	u, _ := currentUser(r)
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
 	kind := r.FormValue("kind")
 	name := strings.TrimSpace(r.FormValue("name"))
 	formName := strings.TrimSpace(r.FormValue("form_name"))
@@ -225,13 +233,13 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 	note := strings.TrimSpace(r.FormValue("note"))
 	if kind == "material" {
 		// Materials stack by form + rarity + trait + tags.
-		existing, _ := cfg.Q.ListInventory(r.Context(), u.ID)
+		existing, _ := cfg.Q.ListInventory(r.Context(), campaignID)
 		for _, row := range existing {
 			if row.Kind == "material" && row.FormName == formName && row.Rarity == rarity &&
 				row.Trait.String == trait && row.Tags == string(tagJSON) {
 				_ = cfg.Q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
 					Quantity: row.Quantity + int64(quantity), UpdatedAt: now(),
-					ID: row.ID, OwnerID: u.ID,
+					ID: row.ID, CampaignID: campaignID,
 				})
 				if note != "" {
 					merged := note
@@ -245,7 +253,7 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 					if merged != row.Note.String {
 						_ = cfg.Q.UpdateInventoryNote(r.Context(), database.UpdateInventoryNoteParams{
 							Note: nullString(strPtrOrNil(merged)), UpdatedAt: now(),
-							ID: row.ID, OwnerID: u.ID,
+							ID: row.ID, CampaignID: campaignID,
 						})
 					}
 				}
@@ -255,22 +263,23 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		}
 	}
 	_, err := cfg.Q.CreateInventoryUnit(r.Context(), database.CreateInventoryUnitParams{
-		ID:        uuid.NewString(),
-		OwnerID:   u.ID,
-		Kind:      kind,
-		FormKind:  formKind,
-		FormName:  formName,
-		ItemID:    nullString(itemID),
-		Name:      name,
-		Rarity:    rarity,
-		Trait:     nullString(strPtrOrNil(trait)),
-		TraitQty:  int64(traitQty),
-		Magic:     boolInt(magic),
-		Tags:      string(tagJSON),
-		Quantity:  int64(quantity),
-		Note:      nullString(strPtrOrNil(note)),
-		CreatedAt: now(),
-		UpdatedAt: now(),
+		ID:         uuid.NewString(),
+		CampaignID: campaignID,
+		CreatedBy:  nullString(&u.ID),
+		Kind:       kind,
+		FormKind:   formKind,
+		FormName:   formName,
+		ItemID:     nullString(itemID),
+		Name:       name,
+		Rarity:     rarity,
+		Trait:      nullString(strPtrOrNil(trait)),
+		TraitQty:   int64(traitQty),
+		Magic:      boolInt(magic),
+		Tags:       string(tagJSON),
+		Quantity:   int64(quantity),
+		Note:       nullString(strPtrOrNil(note)),
+		CreatedAt:  now(),
+		UpdatedAt:  now(),
 	})
 	if err != nil {
 		redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
@@ -280,26 +289,68 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 }
 
 func (cfg *apiConfig) handleInventoryQuantity(w http.ResponseWriter, r *http.Request) {
-	u, _ := currentUser(r)
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
 	qty, _ := strconv.Atoi(r.FormValue("quantity"))
 	id := chi.URLParam(r, "id")
 	if qty <= 0 {
-		_ = cfg.Q.DeleteInventoryUnit(r.Context(), database.DeleteInventoryUnitParams{ID: id, OwnerID: u.ID})
+		_ = cfg.Q.DeleteInventoryUnit(r.Context(), database.DeleteInventoryUnitParams{ID: id, CampaignID: campaignID})
 		http.Redirect(w, r, "/inventory", http.StatusSeeOther)
 		return
 	}
 	_ = cfg.Q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
-		Quantity: int64(qty), UpdatedAt: now(), ID: id, OwnerID: u.ID,
+		Quantity: int64(qty), UpdatedAt: now(), ID: id, CampaignID: campaignID,
 	})
 	http.Redirect(w, r, "/inventory", http.StatusSeeOther)
 }
 
 func (cfg *apiConfig) handleInventoryDelete(w http.ResponseWriter, r *http.Request) {
-	u, _ := currentUser(r)
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
 	_ = cfg.Q.DeleteInventoryUnit(r.Context(), database.DeleteInventoryUnitParams{
-		ID: chi.URLParam(r, "id"), OwnerID: u.ID,
+		ID: chi.URLParam(r, "id"), CampaignID: campaignID,
 	})
 	http.Redirect(w, r, "/inventory", http.StatusSeeOther)
+}
+
+// handleInventoryNote lets any campaign member annotate a shared stack. Only
+// the note changes; quantities stay DM-controlled.
+func (cfg *apiConfig) handleInventoryNote(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", http.StatusBadRequest)
+		return
+	}
+	campaignID, err := cfg.currentCampaignID(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	id := chi.URLParam(r, "id")
+	if campaignID == "" {
+		http.NotFound(w, r)
+		return
+	}
+	if _, err := cfg.Q.GetInventoryUnit(r.Context(), database.GetInventoryUnitParams{
+		ID: id, CampaignID: campaignID,
+	}); err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	note := strings.TrimSpace(r.FormValue("note"))
+	if err := cfg.Q.UpdateInventoryNote(r.Context(), database.UpdateInventoryNoteParams{
+		Note: nullString(strPtrOrNil(note)), UpdatedAt: now(),
+		ID: id, CampaignID: campaignID,
+	}); err != nil {
+		redirectErr(w, r, "/inventory/units/"+url.PathEscape(id)+"?error="+urlMsg(err.Error()))
+		return
+	}
+	http.Redirect(w, r, "/inventory/units/"+url.PathEscape(id), http.StatusSeeOther)
 }
 
 func splitTags(s string) []string {
@@ -334,6 +385,17 @@ func nullString(s *string) sql.NullString {
 		return sql.NullString{}
 	}
 	return sql.NullString{String: *s, Valid: true}
+}
+
+func (cfg *apiConfig) username(ctx context.Context, id string) string {
+	if id == "" {
+		return ""
+	}
+	u, err := cfg.Q.GetUserByID(ctx, id)
+	if err != nil {
+		return ""
+	}
+	return u.Username
 }
 
 func redirectErr(w http.ResponseWriter, r *http.Request, to string) {
@@ -396,9 +458,13 @@ func findCraftedBase(arch *catalog.Item, ingredients []craftIngredient, lookup f
 }
 
 func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request) {
-	u, _ := currentUser(r)
+	campaignID, err := cfg.currentCampaignID(r)
+	if err != nil || campaignID == "" {
+		http.NotFound(w, r)
+		return
+	}
 	row, err := cfg.Q.GetInventoryUnit(r.Context(), database.GetInventoryUnitParams{
-		ID: chi.URLParam(r, "id"), OwnerID: u.ID,
+		ID: chi.URLParam(r, "id"), CampaignID: campaignID,
 	})
 	if err != nil {
 		http.NotFound(w, r)
@@ -432,7 +498,7 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 	var craftLog []craftLogView
 	if rows, err := cfg.Q.ListCraftLogByUnit(r.Context(), sql.NullString{String: row.ID, Valid: true}); err == nil {
 		for _, logRow := range rows {
-			entry := craftLogViewFromRow(logRow, u.Username)
+			entry := craftLogViewFromRow(logRow, cfg.username(r.Context(), logRow.OwnerID))
 			// Older generated instances logged only the modifier name. Show the
 			// composed name once the base has been recovered.
 			if composed && item != nil && entry.Name == row.Name {
@@ -444,7 +510,7 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 	var res crafting.Result
 	checked := false
 	if item != nil && item.Recipe != nil && item.Recipe.Kind == "groups" {
-		if units, err := cfg.loadUnits(r); err == nil {
+		if units, err := cfg.availableUnits(r); err == nil {
 			checked = true
 			res = (&crafting.Calculator{Store: cfg.Store, VisibleOnly: !includeHidden}).Evaluate(item, units, 0)
 		}

@@ -74,29 +74,33 @@ func ingredientsFromPlan(consumed []crafting.Allocation) []craftIngredient {
 	return out
 }
 
-// handleAdminCrafts lists every finalized craft for the DM, newest first.
+// handleAdminCrafts lists every finalized craft in the DM's campaign, newest
+// first. A DM never sees another campaign's history.
 func (cfg *apiConfig) handleAdminCrafts(w http.ResponseWriter, r *http.Request) {
-	rows, err := cfg.Q.ListCraftLog(r.Context())
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
+	rows, err := cfg.Q.ListCraftLogByCampaign(r.Context(), campaignID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
-	}
-	users, err := cfg.Q.ListUsers(r.Context())
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	names := make(map[string]string, len(users))
-	for _, u := range users {
-		names[u.ID] = u.Username
 	}
 	crafts := make([]craftLogView, 0, len(rows))
+	names := make(map[string]string)
 	for _, row := range rows {
-		crafts = append(crafts, craftLogViewFromRow(row, names[row.OwnerID]))
+		name, ok := names[row.OwnerID]
+		if !ok {
+			name = cfg.username(r.Context(), row.OwnerID)
+			names[row.OwnerID] = name
+		}
+		crafts = append(crafts, craftLogViewFromRow(row, name))
 	}
 	cfg.render(w, r, "admin_crafts.html", map[string]any{
-		"Title":  "Craft log",
-		"Crafts": crafts,
-		"Count":  len(crafts),
+		"Title":    "Craft log",
+		"Campaign": cfg.campaignName(r.Context(), campaignID),
+		"Crafts":   crafts,
+		"Count":    len(crafts),
 	})
 }

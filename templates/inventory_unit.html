@@ -32,6 +32,13 @@
 <tr><th>Acquired</th><td class="small muted">{{.Created}}</td></tr>
 </table>
 
+<h2>Shared note</h2>
+<form method="post" action="/inventory/units/{{.Unit.ID}}/note" class="panel">
+  <label for="unit-note">Anyone in the campaign can annotate this stack; only the DM changes quantities.</label>
+  <textarea id="unit-note" name="note" rows="3" style="width:100%">{{.Note}}</textarea>
+  <div style="margin-top:8px"><button class="small">Save note</button></div>
+</form>
+
 {{if .CraftLog}}
 <h2>How it was crafted</h2>
 {{range .CraftLog}}

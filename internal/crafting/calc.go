@@ -24,6 +24,9 @@ type Unit struct {
 	Groups   []string
 	Tags     []string
 	Quantity int
+	// Reserved is the part of Quantity held by pending craft requests. It is a
+	// display annotation; matching and planning use Quantity.
+	Reserved int
 	Magic    bool
 }
 

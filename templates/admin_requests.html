@@ -1,0 +1,68 @@
+{{template "head" .}}
+<p class="small"><a href="/admin">← DM dashboard</a></p>
+<h1>Craft requests</h1>
+{{if .Campaign}}<p class="muted">{{.Campaign}}</p>{{end}}
+{{if .Approved}}<div class="flash">Request approved. The materials were consumed and the output is in the campaign inventory.</div>{{end}}
+{{if .Rejected}}<div class="flash">Request rejected. Nothing was consumed.</div>{{end}}
+{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+
+<h2>Waiting for approval</h2>
+{{range .Pending}}
+<div class="panel">
+  <div class="row" style="justify-content:space-between">
+    <div>
+      <strong>{{.RequesterName}}</strong>
+      <span class="small muted">· {{.CreatedAt}}</span>
+    </div>
+  </div>
+  <ul>
+  {{range .Lines}}
+    <li>
+      {{if .Item}}<strong>{{template "itemname" .Item}}</strong>{{else}}Unknown item{{end}}
+      {{if .Plan.Valid}}
+        <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
+        <details>
+          <summary class="small muted">reserved materials</summary>
+          {{range .Plan.Groups}}
+            <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div>
+            <ul class="small muted">
+            {{range .Consumed}}<li>{{.Name}} ×{{.Quantity}}{{if .Trait}} · {{.Trait}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
+            </ul>
+          {{end}}
+        </details>
+      {{else}}
+        <span class="small have-bad">{{.Plan.Error}} The request cannot be approved as-is.</span>
+      {{end}}
+      {{if .PreferredTrait}}<span class="small muted">· keeps {{.PreferredTrait}}</span>{{end}}
+    </li>
+  {{end}}
+  </ul>
+  {{if .Note}}<div class="small"><span class="muted">Player note:</span> {{.Note}}</div>{{end}}
+  <form method="post" action="/admin/requests/{{.ID}}/decide" class="row" style="margin-top:10px">
+    <div style="flex:1;min-width:220px"><label for="note-{{.ID}}">Decision note (optional)</label><input id="note-{{.ID}}" name="decision_note"></div>
+    <div><button name="decision" value="approve" {{if not .Approvable}}disabled{{end}}>Approve</button></div>
+    <div><button class="small" name="decision" value="reject">Reject</button></div>
+  </form>
+</div>
+{{else}}
+<div class="panel muted">No requests are waiting.</div>
+{{end}}
+
+<h2>Recent decisions</h2>
+{{if .Recent}}
+<table class="panel">
+<tr><th>When</th><th>Player</th><th>Status</th><th>Items</th><th>Notes</th></tr>
+{{range .Recent}}
+<tr>
+<td class="small muted">{{.CreatedAt}}</td>
+<td>{{.RequesterName}}</td>
+<td><span class="badge">{{.Status}}</span></td>
+<td>{{range .Lines}}{{if .Item}}{{template "itemname" .Item}}{{else}}unknown{{end}}{{end}}</td>
+<td class="small muted">{{.DecisionNote}}</td>
+</tr>
+{{end}}
+</table>
+{{else}}
+<div class="panel muted">No requests yet.</div>
+{{end}}
+{{template "foot" .}}

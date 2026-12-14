@@ -1,9 +1,13 @@
 {{template "head" .}}
-<h1>Inventory</h1>
-<p class="muted">{{len .Materials}} material stacks, {{len .Crafted}} crafted items, {{.TotalQty}} units total.</p>
+<h1>Inventory{{if .Campaign}} <span class="small muted">· {{.Campaign}}</span>{{end}}</h1>
+{{if .NoCampaign}}
+<div class="flash">You are not in a campaign yet. Ask your dungeon master to add you, then refresh this page.</div>
+{{else}}
+<p class="muted">{{len .Materials}} material stacks, {{len .Crafted}} crafted items, {{.TotalQty}} units total. This inventory is shared by everyone in the campaign.</p>
 {{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
-{{if .CraftedOK}}<div class="flash">Crafting complete. The new items are in your inventory.</div>{{end}}
+{{if .CraftedOK}}<div class="flash">Crafting complete. The new items are in the campaign inventory.</div>{{end}}
 
+{{if .IsDM}}
 <h2>Add a unit</h2>
 <div class="grid">
 <form method="post" action="/inventory/units" class="panel">
@@ -36,9 +40,12 @@
 </form>
 </div>
 <p class="small muted">Materials stack by form + rarity + trait + tags; the stack note is merged, not lost. Crafted items stack by name + rarity + trait + tags. Tags matter for recipes like <em>Material (Dragon)</em> or <em>Fluid (Bug)</em>.</p>
+{{else}}
+<div class="panel small muted">Only the dungeon master can add units or change quantities. You can annotate a stack from its page.</div>
+{{end}}
 
 <h2 id="cart">Crafting cart {{if .CartCount}}<span class="badge">{{.CartCount}}</span>{{end}}</h2>
-<p class="small muted">Crafts reserve their materials here. Reserved units are not counted for other cart lines, and a line's output can feed later lines. Nothing leaves the inventory until you finalize the cart; removing a line returns its materials.</p>
+<p class="small muted">{{if .IsDM}}Crafts reserve their materials here. Reserved units are not counted for other cart lines, and a line's output can feed later lines. Nothing leaves the inventory until you finalize the cart; removing a line returns its materials.{{else}}Crafts reserve their materials here. Reserved units are not counted for other cart lines, and a line's output can feed later lines. Submit the cart to your DM: nothing leaves the inventory until the request is approved, and removing a line returns its materials.{{end}}</p>
 {{if .Cart}}
 <div class="panel">
 {{range .Cart}}
@@ -77,9 +84,12 @@
 </div>
 {{end}}
 <div class="row" style="margin-top:12px">
-  <form method="post" action="/cart/finalize"><button {{if not .CartValid}}disabled{{end}}>Finalize cart</button></form>
+  <form method="post" action="/cart/finalize">
+    {{if not .IsDM}}<div><label for="request_note">Note to the DM</label><input id="request_note" name="note" placeholder="optional"></div>{{end}}
+    <button {{if not .CartValid}}disabled{{end}}>{{if .IsDM}}Finalize cart{{else}}Request craft{{end}}</button>
+  </form>
   <form method="post" action="/cart/clear"><button class="small">Clear cart</button></form>
-  {{if not .CartValid}}<span class="small have-bad">Fix the invalid line(s) before finalizing.</span>{{end}}
+  {{if not .CartValid}}<span class="small have-bad">Fix the invalid line(s) before {{if .IsDM}}finalizing{{else}}submitting{{end}}.</span>{{end}}
 </div>
 </div>
 {{else}}
@@ -105,10 +115,10 @@
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
 <td>{{if .Trait}}{{.Trait}}{{else}}<span class="muted">Basic</span>{{end}}</td>
 <td>{{range .Tags}}<span class="badge">{{.}}</span>{{end}}</td>
-<td><form method="post" action="/inventory/units/{{.ID}}/quantity" class="row"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form></td>
-<td><form method="post" action="/inventory/units/{{.ID}}/delete"><button class="small">Delete</button></form></td>
+<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/quantity" class="row"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form>{{else}}{{.Quantity}}{{if .Reserved}} <span class="small muted">({{.Reserved}} reserved)</span>{{end}}{{end}}</td>
+<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/delete"><button class="small">Delete</button></form>{{else}}<a class="small" href="/inventory/units/{{.ID}}">details</a>{{end}}</td>
 </tr>
-{{else}}<tr><td colspan="6" class="muted">Nothing yet. Add the raw materials you own.</td></tr>{{end}}
+{{else}}<tr><td colspan="6" class="muted">Nothing yet. {{if .IsDM}}Add the raw materials the campaign owns.{{else}}Your DM has not added any materials yet.{{end}}</td></tr>{{end}}
 </table>
 
 <h2>Crafted items</h2>
@@ -122,8 +132,8 @@
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
 <td>{{if .Trait}}{{.Trait}} ({{.TraitQty}}){{else}}<span class="muted">Basic</span>{{end}}</td>
 <td>{{range .Tags}}<span class="badge">{{.}}</span>{{end}}</td>
-<td><form method="post" action="/inventory/units/{{.ID}}/quantity" class="row"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form></td>
-<td><form method="post" action="/inventory/units/{{.ID}}/delete"><button class="small">Delete</button></form></td>
+<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/quantity" class="row"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form>{{else}}{{.Quantity}}{{if .Reserved}} <span class="small muted">({{.Reserved}} reserved)</span>{{end}}{{end}}</td>
+<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/delete"><button class="small">Delete</button></form>{{else}}<a class="small" href="/inventory/units/{{.ID}}">details</a>{{end}}</td>
 </tr>
 {{else}}<tr><td colspan="7" class="muted">No crafted items.</td></tr>{{end}}
 </table>
@@ -137,7 +147,8 @@
   <form method="post" action="/cart" style="margin-top:8px"><input type="hidden" name="item_id" value="{{.Item.ID}}"><button class="small">Add to cart</button></form>
 </div>
 {{else}}
-<div class="panel muted">Nothing yet — gather some materials, or add crafts one at a time from an item page.</div>
+<div class="panel muted">Nothing yet — {{if .IsDM}}add some materials, or add crafts one at a time from an item page.{{else}}gather some materials, or add crafts one at a time from an item page.{{end}}</div>
 {{end}}
 </div>
+{{end}}
 {{template "foot" .}}

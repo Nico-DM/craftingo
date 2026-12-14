@@ -17,11 +17,13 @@ import (
 )
 
 func (cfg *apiConfig) handleAdmin(w http.ResponseWriter, r *http.Request) {
+	campaignID, _ := cfg.campaignDM(r)
 	items := cfg.Store.Items()
 	itemsCount, _ := cfg.Q.CountCatalog(r.Context())
 	recipesCount, _ := cfg.Q.CountRecipes(r.Context())
-	users, _ := cfg.Q.ListUsers(r.Context())
-	craftsCount, _ := cfg.Q.CountCraftLog(r.Context())
+	players, _ := cfg.Q.CountCampaignPlayers(r.Context(), sql.NullString{String: campaignID, Valid: true})
+	craftsCount, _ := cfg.Q.CountCraftLogByCampaign(r.Context(), campaignID)
+	pending, _ := cfg.Q.CountPendingCraftRequests(r.Context(), campaignID)
 	var unmatched int
 	for _, it := range items {
 		if it.MatchStatus != "matched" {
@@ -30,12 +32,14 @@ func (cfg *apiConfig) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg.render(w, r, "admin.html", map[string]any{
 		"Title":     "DM dashboard",
+		"Campaign":  cfg.campaignName(r.Context(), campaignID),
 		"Items":     itemsCount,
 		"Recipes":   recipesCount,
-		"Users":     len(users),
+		"Users":     players,
 		"Unmatched": unmatched,
 		"Loaded":    len(items),
 		"Crafts":    craftsCount,
+		"Pending":   pending,
 	})
 }
 
@@ -406,19 +410,41 @@ func normalizeRecipe(r *catalog.Recipe) error {
 var catalogResolveName = func(string) (*catalog.Item, bool) { return nil, false }
 
 func (cfg *apiConfig) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
-	users, err := cfg.Q.ListUsers(r.Context())
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
+	players, err := cfg.Q.ListCampaignPlayers(r.Context(), sql.NullString{String: campaignID, Valid: true})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	unassigned, err := cfg.Q.ListUnassignedPlayers(r.Context())
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	sortKey := r.URL.Query().Get("sort")
 	dir := r.URL.Query().Get("dir")
+	sortUsers(players, sortKey, dir)
+	sortUsers(unassigned, sortKey, dir)
+	cfg.render(w, r, "admin_users.html", map[string]any{
+		"Title":      "Users",
+		"Campaign":   cfg.campaignName(r.Context(), campaignID),
+		"Players":    players,
+		"Unassigned": unassigned,
+		"Sort":       sortKey,
+		"Dir":        dir,
+		"Error":      r.URL.Query().Get("error"),
+	})
+}
+
+func sortUsers(users []database.User, sortKey, dir string) {
 	sort.SliceStable(users, func(i, j int) bool {
 		a, b := users[i], users[j]
 		var c int
 		switch strings.ToLower(sortKey) {
-		case "role":
-			c = strings.Compare(strings.ToLower(a.Role), strings.ToLower(b.Role))
 		case "created":
 			c = strings.Compare(a.CreatedAt, b.CreatedAt)
 		default:
@@ -434,27 +460,22 @@ func (cfg *apiConfig) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			users[i], users[j] = users[j], users[i]
 		}
 	}
-	cfg.render(w, r, "admin_users.html", map[string]any{
-		"Title": "Users",
-		"Users": users,
-		"Sort":  sortKey,
-		"Dir":   dir,
-		"Error": r.URL.Query().Get("error"),
-	})
 }
 
+// handleAdminUserCreate makes a player account directly in the DM's campaign.
+// DM accounts are created with cmd/createuser; a DM cannot create a peer.
 func (cfg *apiConfig) handleAdminUserCreate(w http.ResponseWriter, r *http.Request) {
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", http.StatusBadRequest)
 		return
 	}
 	username := strings.TrimSpace(r.FormValue("username"))
 	password := r.FormValue("password")
-	role := r.FormValue("role")
-	if role != "dm" && role != "player" {
-		redirectErr(w, r, "/admin/users?error=Pick+a+role")
-		return
-	}
 	if len(username) < 2 || len(password) < 6 {
 		redirectErr(w, r, "/admin/users?error=Username+or+password+too+short")
 		return
@@ -465,8 +486,9 @@ func (cfg *apiConfig) handleAdminUserCreate(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	_, err = cfg.Q.CreateUser(r.Context(), database.CreateUserParams{
-		ID: uuid.NewString(), Username: username, PasswordHash: hash, Role: role,
-		CreatedAt: now(), UpdatedAt: now(),
+		ID: uuid.NewString(), Username: username, PasswordHash: hash, Role: "player",
+		CampaignID: sql.NullString{String: campaignID, Valid: true},
+		CreatedAt:  now(), UpdatedAt: now(),
 	})
 	if err != nil {
 		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
@@ -475,13 +497,84 @@ func (cfg *apiConfig) handleAdminUserCreate(w http.ResponseWriter, r *http.Reque
 	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
 }
 
+// handleAdminUserAssign adds an unassigned player to the DM's campaign.
+func (cfg *apiConfig) handleAdminUserAssign(w http.ResponseWriter, r *http.Request) {
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
+	target, err := cfg.Q.GetUserByID(r.Context(), chi.URLParam(r, "id"))
+	if err != nil || target.Role != "player" {
+		redirectErr(w, r, "/admin/users?error=Only+unassigned+players+can+be+added")
+		return
+	}
+	if target.CampaignID.Valid {
+		redirectErr(w, r, "/admin/users?error=That+player+already+belongs+to+a+campaign")
+		return
+	}
+	if err := cfg.Q.SetUserCampaign(r.Context(), database.SetUserCampaignParams{
+		CampaignID: sql.NullString{String: campaignID, Valid: true},
+		UpdatedAt:  now(), ID: target.ID,
+	}); err != nil {
+		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
+		return
+	}
+	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+}
+
+// handleAdminUserRemove releases a player back to the unassigned pool so
+// another DM can adopt them.
+func (cfg *apiConfig) handleAdminUserRemove(w http.ResponseWriter, r *http.Request) {
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
+	target, err := cfg.Q.GetUserByID(r.Context(), chi.URLParam(r, "id"))
+	if err != nil || target.Role != "player" || target.CampaignID.String != campaignID {
+		redirectErr(w, r, "/admin/users?error=That+player+is+not+in+your+campaign")
+		return
+	}
+	if err := cfg.Q.SetUserCampaign(r.Context(), database.SetUserCampaignParams{
+		UpdatedAt: now(), ID: target.ID,
+	}); err != nil {
+		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
+		return
+	}
+	// Pending requests would otherwise hold campaign materials for a player who
+	// is no longer a member.
+	_ = cfg.Q.CancelPendingRequestsForRequester(r.Context(), database.CancelPendingRequestsForRequesterParams{
+		CampaignID: campaignID, RequesterID: target.ID,
+		DecidedAt: sql.NullString{String: now(), Valid: true},
+	})
+	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+}
+
 func (cfg *apiConfig) handleAdminUserDelete(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r)
-	if chi.URLParam(r, "id") == u.ID {
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
+	target, err := cfg.Q.GetUserByID(r.Context(), chi.URLParam(r, "id"))
+	if err != nil || target.ID == u.ID {
 		redirectErr(w, r, "/admin/users?error=You+cannot+delete+yourself")
 		return
 	}
-	_ = cfg.Q.DeleteUser(r.Context(), chi.URLParam(r, "id"))
+	if target.Role != "player" {
+		redirectErr(w, r, "/admin/users?error=DM+accounts+cannot+be+deleted+here")
+		return
+	}
+	if target.CampaignID.Valid && target.CampaignID.String != campaignID {
+		redirectErr(w, r, "/admin/users?error=That+player+is+in+another+campaign")
+		return
+	}
+	if err := cfg.Q.DeleteUser(r.Context(), target.ID); err != nil {
+		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
+		return
+	}
 	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
 }
 

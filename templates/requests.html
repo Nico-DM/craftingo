@@ -1,0 +1,43 @@
+{{template "head" .}}
+<p class="small"><a href="/inventory">← inventory</a></p>
+<h1>My craft requests</h1>
+{{if .Campaign}}<p class="muted">{{.Campaign}}</p>{{end}}
+{{if .Submitted}}<div class="flash">Request submitted. Your DM has to approve it before the materials are consumed.</div>{{end}}
+{{if .Cancelled}}<div class="flash">Request cancelled. Its materials are available again.</div>{{end}}
+{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{if .NoCampaign}}<div class="flash">You are not in a campaign yet. Ask your dungeon master to add you.</div>{{end}}
+
+{{range .Requests}}
+{{$req := .}}
+<div class="panel">
+  <div class="row" style="justify-content:space-between">
+    <div>
+      <strong>Request</strong>
+      <span class="small muted">· {{.CreatedAt}}</span>
+      <span class="badge">{{.Status}}</span>
+    </div>
+    {{if .CanCancel}}<form method="post" action="/requests/{{.ID}}/cancel"><button class="small">Cancel request</button></form>{{end}}
+  </div>
+  <ul>
+  {{range .Lines}}
+    <li>
+      {{if .Item}}<strong>{{template "itemname" .Item}}</strong>{{else}}Unknown item{{end}}
+      {{if eq $req.Status "pending"}}
+        {{if .Plan.Valid}}
+          <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
+        {{else}}
+          <span class="small have-bad">{{.Plan.Error}}</span>
+        {{end}}
+      {{end}}
+      {{if .PreferredTrait}}<span class="small muted">· keeps {{.PreferredTrait}}</span>{{end}}
+    </li>
+  {{end}}
+  </ul>
+  {{if .Note}}<div class="small"><span class="muted">Your note:</span> {{.Note}}</div>{{end}}
+  {{if .DecisionNote}}<div class="small"><span class="muted">DM note:</span> {{.DecisionNote}}</div>{{end}}
+  {{if eq .Status "pending"}}<div class="small muted">Materials are reserved while this request waits for the DM.</div>{{end}}
+</div>
+{{else}}
+<div class="panel muted">You have not submitted any craft requests yet. Build a cart in the inventory and submit it.</div>
+{{end}}
+{{template "foot" .}}

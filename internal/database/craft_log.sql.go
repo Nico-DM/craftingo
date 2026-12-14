@@ -10,12 +10,14 @@ import (
 	"database/sql"
 )
 
-const countCraftLog = `-- name: CountCraftLog :one
-SELECT COUNT(*) FROM craft_log
+const countCraftLogByCampaign = `-- name: CountCraftLogByCampaign :one
+SELECT COUNT(*)
+FROM craft_log
+WHERE campaign_id = ?1
 `
 
-func (q *Queries) CountCraftLog(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countCraftLog)
+func (q *Queries) CountCraftLogByCampaign(ctx context.Context, campaignID string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countCraftLogByCampaign, campaignID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -23,19 +25,23 @@ func (q *Queries) CountCraftLog(ctx context.Context) (int64, error) {
 
 const createCraftLog = `-- name: CreateCraftLog :one
 INSERT INTO craft_log (
-    id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait,
-    trait_qty, magic, tags, recipe, ingredients, created_at
+    id, campaign_id, request_id, owner_id, inventory_unit_id, item_id, name,
+    quantity, rarity, trait, trait_qty, magic, tags, recipe, ingredients,
+    created_at
 ) VALUES (
-    ?1, ?2, ?3,
-    ?4, ?5, ?6, ?7,
-    ?8, ?9, ?10,
-    ?11, ?12, ?13, ?14
+    ?1, ?2, ?3, ?4,
+    ?5, ?6, ?7,
+    ?8, ?9, ?10, ?11,
+    ?12, ?13, ?14, ?15,
+    ?16
 )
-RETURNING id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, magic, tags, recipe, ingredients, created_at
+RETURNING id, campaign_id, request_id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, tier, magic, tags, recipe, ingredients, created_at
 `
 
 type CreateCraftLogParams struct {
 	ID              string
+	CampaignID      string
+	RequestID       sql.NullString
 	OwnerID         string
 	InventoryUnitID sql.NullString
 	ItemID          sql.NullString
@@ -54,6 +60,8 @@ type CreateCraftLogParams struct {
 func (q *Queries) CreateCraftLog(ctx context.Context, arg CreateCraftLogParams) (CraftLog, error) {
 	row := q.db.QueryRowContext(ctx, createCraftLog,
 		arg.ID,
+		arg.CampaignID,
+		arg.RequestID,
 		arg.OwnerID,
 		arg.InventoryUnitID,
 		arg.ItemID,
@@ -71,6 +79,8 @@ func (q *Queries) CreateCraftLog(ctx context.Context, arg CreateCraftLogParams) 
 	var i CraftLog
 	err := row.Scan(
 		&i.ID,
+		&i.CampaignID,
+		&i.RequestID,
 		&i.OwnerID,
 		&i.InventoryUnitID,
 		&i.ItemID,
@@ -79,6 +89,7 @@ func (q *Queries) CreateCraftLog(ctx context.Context, arg CreateCraftLogParams) 
 		&i.Rarity,
 		&i.Trait,
 		&i.TraitQty,
+		&i.Tier,
 		&i.Magic,
 		&i.Tags,
 		&i.Recipe,
@@ -88,14 +99,15 @@ func (q *Queries) CreateCraftLog(ctx context.Context, arg CreateCraftLogParams) 
 	return i, err
 }
 
-const listCraftLog = `-- name: ListCraftLog :many
-SELECT id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, magic, tags, recipe, ingredients, created_at
+const listCraftLogByCampaign = `-- name: ListCraftLogByCampaign :many
+SELECT id, campaign_id, request_id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, tier, magic, tags, recipe, ingredients, created_at
 FROM craft_log
+WHERE campaign_id = ?1
 ORDER BY created_at DESC, id DESC
 `
 
-func (q *Queries) ListCraftLog(ctx context.Context) ([]CraftLog, error) {
-	rows, err := q.db.QueryContext(ctx, listCraftLog)
+func (q *Queries) ListCraftLogByCampaign(ctx context.Context, campaignID string) ([]CraftLog, error) {
+	rows, err := q.db.QueryContext(ctx, listCraftLogByCampaign, campaignID)
 	if err != nil {
 		return nil, err
 	}
@@ -105,6 +117,8 @@ func (q *Queries) ListCraftLog(ctx context.Context) ([]CraftLog, error) {
 		var i CraftLog
 		if err := rows.Scan(
 			&i.ID,
+			&i.CampaignID,
+			&i.RequestID,
 			&i.OwnerID,
 			&i.InventoryUnitID,
 			&i.ItemID,
@@ -113,6 +127,7 @@ func (q *Queries) ListCraftLog(ctx context.Context) ([]CraftLog, error) {
 			&i.Rarity,
 			&i.Trait,
 			&i.TraitQty,
+			&i.Tier,
 			&i.Magic,
 			&i.Tags,
 			&i.Recipe,
@@ -133,7 +148,7 @@ func (q *Queries) ListCraftLog(ctx context.Context) ([]CraftLog, error) {
 }
 
 const listCraftLogByUnit = `-- name: ListCraftLogByUnit :many
-SELECT id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, magic, tags, recipe, ingredients, created_at
+SELECT id, campaign_id, request_id, owner_id, inventory_unit_id, item_id, name, quantity, rarity, trait, trait_qty, tier, magic, tags, recipe, ingredients, created_at
 FROM craft_log
 WHERE inventory_unit_id = ?1
 ORDER BY created_at, id
@@ -150,6 +165,8 @@ func (q *Queries) ListCraftLogByUnit(ctx context.Context, inventoryUnitID sql.Nu
 		var i CraftLog
 		if err := rows.Scan(
 			&i.ID,
+			&i.CampaignID,
+			&i.RequestID,
 			&i.OwnerID,
 			&i.InventoryUnitID,
 			&i.ItemID,
@@ -158,6 +175,7 @@ func (q *Queries) ListCraftLogByUnit(ctx context.Context, inventoryUnitID sql.Nu
 			&i.Rarity,
 			&i.Trait,
 			&i.TraitQty,
+			&i.Tier,
 			&i.Magic,
 			&i.Tags,
 			&i.Recipe,

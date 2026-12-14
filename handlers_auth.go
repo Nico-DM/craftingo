@@ -14,9 +14,10 @@ type ctxKey string
 const userKey ctxKey = "user"
 
 type sessionUser struct {
-	ID       string
-	Username string
-	Role     string
+	ID         string
+	Username   string
+	Role       string
+	CampaignID string
 }
 
 const sessionCookie = "craftingo_session"
@@ -37,7 +38,7 @@ func (cfg *apiConfig) loadUser(next http.Handler) http.Handler {
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey, sessionUser{
-			ID: u.ID, Username: u.Username, Role: u.Role,
+			ID: u.ID, Username: u.Username, Role: u.Role, CampaignID: u.CampaignID.String,
 		})))
 	})
 }

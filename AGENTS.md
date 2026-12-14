@@ -48,10 +48,17 @@ PORT=8080 DATABASE_URL=file:craftingo.db go run .
 - `internal/catalog` owns the item/recipe model, the in-memory `Store` loaded at
   startup and reloaded by `/admin/reload`, and DB persistence.
 - `internal/crafting` contains matching plus calculator/cart planning. Cart plans
-  are recomputed from inventory on each request; inventory is consumed only on
-  finalize.
+  are recomputed from the campaign inventory on each request; inventory is
+  consumed only on finalize. Pending player requests reserve their materials by
+  replaying their plans in submission order, and those holds are subtracted
+  wherever availability is computed.
 - `internal/auth` is PBKDF2 password hashing. There is no signup; bootstrap
-  accounts with `cmd/createuser`. `/admin` requires role `dm`.
+  accounts with `cmd/createuser`. `/admin` requires role `dm`. Every DM owns
+  exactly one campaign; players belong to a campaign through `users.campaign_id`.
+  DMs manage only their own campaign's players, inventory, requests and craft
+  log, while catalog item editing stays global for any DM. A DM crafts directly
+  from campaign inventory; a player submits a cart as a craft request that the
+  DM approves or rejects.
 - Templates are embedded with `//go:embed templates/*.html`. A new file in
   `templates/` is picked up automatically, but requires a rebuild/restart.
 - Open the DB with `catalog.OpenDB` and obtain queries via `database.For(db)`;

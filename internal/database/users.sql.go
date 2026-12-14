@@ -7,7 +7,21 @@ package database
 
 import (
 	"context"
+	"database/sql"
 )
+
+const countCampaignPlayers = `-- name: CountCampaignPlayers :one
+SELECT COUNT(*)
+FROM users
+WHERE campaign_id = ?1 AND role = 'player'
+`
+
+func (q *Queries) CountCampaignPlayers(ctx context.Context, campaignID sql.NullString) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countCampaignPlayers, campaignID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
 
 const createSession = `-- name: CreateSession :exec
 INSERT INTO sessions (token, user_id, expires_at, created_at)
@@ -32,10 +46,10 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (id, username, password_hash, role, created_at, updated_at)
+INSERT INTO users (id, username, password_hash, role, campaign_id, created_at, updated_at)
 VALUES (?1, ?2, ?3, ?4,
-        ?5, ?6)
-RETURNING id, username, password_hash, role, created_at, updated_at
+        ?5, ?6, ?7)
+RETURNING id, username, password_hash, role, created_at, updated_at, campaign_id
 `
 
 type CreateUserParams struct {
@@ -43,6 +57,7 @@ type CreateUserParams struct {
 	Username     string
 	PasswordHash string
 	Role         string
+	CampaignID   sql.NullString
 	CreatedAt    string
 	UpdatedAt    string
 }
@@ -53,6 +68,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.Username,
 		arg.PasswordHash,
 		arg.Role,
+		arg.CampaignID,
 		arg.CreatedAt,
 		arg.UpdatedAt,
 	)
@@ -64,6 +80,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CampaignID,
 	)
 	return i, err
 }
@@ -99,7 +116,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id string) error {
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT u.id, u.username, u.password_hash, u.role, u.created_at, u.updated_at
+SELECT u.id, u.username, u.password_hash, u.role, u.created_at, u.updated_at, u.campaign_id
 FROM users u
 JOIN sessions s ON s.user_id = u.id
 WHERE s.token = ?1
@@ -121,12 +138,13 @@ func (q *Queries) GetSessionUser(ctx context.Context, arg GetSessionUserParams) 
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CampaignID,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, username, password_hash, role, created_at, updated_at
+SELECT id, username, password_hash, role, created_at, updated_at, campaign_id
 FROM users
 WHERE id = ?1
 `
@@ -141,12 +159,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CampaignID,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, username, password_hash, role, created_at, updated_at
+SELECT id, username, password_hash, role, created_at, updated_at, campaign_id
 FROM users
 WHERE username = ?1
 `
@@ -161,12 +180,89 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User,
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CampaignID,
 	)
 	return i, err
 }
 
+const listCampaignPlayers = `-- name: ListCampaignPlayers :many
+SELECT id, username, password_hash, role, created_at, updated_at, campaign_id
+FROM users
+WHERE campaign_id = ?1 AND role = 'player'
+ORDER BY username
+`
+
+func (q *Queries) ListCampaignPlayers(ctx context.Context, campaignID sql.NullString) ([]User, error) {
+	rows, err := q.db.QueryContext(ctx, listCampaignPlayers, campaignID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Username,
+			&i.PasswordHash,
+			&i.Role,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CampaignID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnassignedPlayers = `-- name: ListUnassignedPlayers :many
+SELECT id, username, password_hash, role, created_at, updated_at, campaign_id
+FROM users
+WHERE role = 'player' AND campaign_id IS NULL
+ORDER BY username
+`
+
+func (q *Queries) ListUnassignedPlayers(ctx context.Context) ([]User, error) {
+	rows, err := q.db.QueryContext(ctx, listUnassignedPlayers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Username,
+			&i.PasswordHash,
+			&i.Role,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CampaignID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
-SELECT id, username, password_hash, role, created_at, updated_at
+SELECT id, username, password_hash, role, created_at, updated_at, campaign_id
 FROM users
 ORDER BY username
 `
@@ -187,6 +283,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.Role,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CampaignID,
 		); err != nil {
 			return nil, err
 		}
@@ -199,6 +296,23 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const setUserCampaign = `-- name: SetUserCampaign :exec
+UPDATE users
+SET campaign_id = ?1, updated_at = ?2
+WHERE id = ?3 AND role = 'player'
+`
+
+type SetUserCampaignParams struct {
+	CampaignID sql.NullString
+	UpdatedAt  string
+	ID         string
+}
+
+func (q *Queries) SetUserCampaign(ctx context.Context, arg SetUserCampaignParams) error {
+	_, err := q.db.ExecContext(ctx, setUserCampaign, arg.CampaignID, arg.UpdatedAt, arg.ID)
+	return err
 }
 
 const updateUserPassword = `-- name: UpdateUserPassword :exec

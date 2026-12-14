@@ -8,6 +8,14 @@ import (
 	"database/sql"
 )
 
+type Campaign struct {
+	ID        string
+	DmID      string
+	Name      string
+	CreatedAt string
+	UpdatedAt string
+}
+
 type CraftCartLine struct {
 	ID             string
 	OwnerID        string
@@ -19,6 +27,8 @@ type CraftCartLine struct {
 
 type CraftLog struct {
 	ID              string
+	CampaignID      string
+	RequestID       sql.NullString
 	OwnerID         string
 	InventoryUnitID sql.NullString
 	ItemID          sql.NullString
@@ -27,6 +37,7 @@ type CraftLog struct {
 	Rarity          string
 	Trait           sql.NullString
 	TraitQty        int64
+	Tier            int64
 	Magic           int64
 	Tags            string
 	Recipe          sql.NullString
@@ -34,23 +45,46 @@ type CraftLog struct {
 	CreatedAt       string
 }
 
+type CraftRequest struct {
+	ID           string
+	CampaignID   string
+	RequesterID  string
+	Status       string
+	Note         sql.NullString
+	DecisionNote sql.NullString
+	DecidedBy    sql.NullString
+	CreatedAt    string
+	DecidedAt    sql.NullString
+}
+
+type CraftRequestLine struct {
+	ID             string
+	RequestID      string
+	ItemID         string
+	Position       int64
+	PreferredTrait string
+	CreatedAt      string
+}
+
 type InventoryUnit struct {
-	ID        string
-	OwnerID   string
-	Kind      string
-	FormKind  string
-	FormName  string
-	ItemID    sql.NullString
-	Name      string
-	Rarity    string
-	Trait     sql.NullString
-	TraitQty  int64
-	Magic     int64
-	Tags      string
-	Quantity  int64
-	Note      sql.NullString
-	CreatedAt string
-	UpdatedAt string
+	ID         string
+	CampaignID string
+	CreatedBy  sql.NullString
+	Kind       string
+	FormKind   string
+	FormName   string
+	ItemID     sql.NullString
+	Name       string
+	Rarity     string
+	Trait      sql.NullString
+	TraitQty   int64
+	Tier       int64
+	Tags       string
+	Quantity   int64
+	Note       sql.NullString
+	Magic      int64
+	CreatedAt  string
+	UpdatedAt  string
 }
 
 type Item struct {
@@ -146,4 +180,5 @@ type User struct {
 	Role         string
 	CreatedAt    string
 	UpdatedAt    string
+	CampaignID   sql.NullString
 }

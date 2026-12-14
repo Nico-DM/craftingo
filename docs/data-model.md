@@ -177,17 +177,32 @@ counting.
 - `recipes`, `recipe_groups`, `recipe_options`, `recipe_extras`: the canonical
   recipe tree. Forms/traits/tags are JSON arrays because they are read and written
   as a unit.
-- `users`, `sessions`: DM/player accounts and cookie sessions.
-- `inventory_units`: stacks of raw materials and crafted items, including the
-  snapshot `magic` flag, trait, tags and stack quantity.
+- `campaigns`: one row per DM (`dm_id` is unique). A DM implicitly owns their
+  campaign; players join through `users.campaign_id`.
+- `users`, `sessions`: DM/player accounts and cookie sessions. `campaign_id` is
+  `NULL` for a DM (their campaign is found through `campaigns.dm_id`) and for a
+  player who has not joined a campaign yet.
+- `inventory_units`: campaign-scoped stacks of raw materials and crafted items,
+  including the snapshot `magic` flag, trait, tags and stack quantity. Everyone
+  in the campaign shares these stacks; `created_by` records the DM who added the
+  stack.
 - `craft_cart_lines`: ordered cart lines per user, with an optional
-  `preferred_trait` tie-break. Plans are recomputed from the inventory on every
-  request; nothing is consumed until the cart is finalized.
-- `craft_log`: one row per crafted output produced by finalizing a cart, with
-  the crafter, a snapshot of the recipe and consumed ingredients, and a link to
-  the created `inventory_units` row. The link is `NULL` when a later cart line
-  consumed the whole output. The DM sees every row at `/admin/crafts`; the
-  item's own page shows its entry under "How it was crafted".
+  `preferred_trait` tie-break. Carts stay private; plans are recomputed from the
+  campaign inventory on every request, and nothing is consumed until the cart
+  is finalized (DM) or approved (player request).
+- `craft_requests`, `craft_request_lines`: a whole cart submitted by a player.
+  Status is `pending`, `approved`, `rejected` or `cancelled`. Pending requests
+  hold their materials: reservations are not stored but replayed in submission
+  order against the campaign inventory, so approving or cancelling a request
+  releases its hold immediately. The DM approves or rejects after re-planning
+  the request against current materials.
+- `craft_log`: one row per crafted output produced by finalizing a cart or
+  approving a request, with the crafter (the requesting player for an approved
+  request), the campaign, the optional request id, a snapshot of the recipe and
+  consumed ingredients, and a link to the created `inventory_units` row. The
+  link is `NULL` when a later cart line consumed the whole output. The DM sees
+  their campaign's rows at `/admin/crafts`; the item's own page shows its entry
+  under "How it was crafted".
 
 ## Build pipeline
 

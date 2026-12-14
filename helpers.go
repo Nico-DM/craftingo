@@ -51,6 +51,10 @@ func (cfg *apiConfig) render(w http.ResponseWriter, r *http.Request, page string
 	}
 	if u, ok := currentUser(r); ok {
 		data["User"] = u
+		data["IsDM"] = u.Role == "dm"
+		if n, err := cfg.pendingRequestCount(r.Context(), u); err == nil && n > 0 {
+			data["PendingRequests"] = n
+		}
 	}
 	if _, ok := data["Title"]; !ok {
 		data["Title"] = "Craftingo"

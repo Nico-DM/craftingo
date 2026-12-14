@@ -1,7 +1,7 @@
 -- name: CreateUser :one
-INSERT INTO users (id, username, password_hash, role, created_at, updated_at)
+INSERT INTO users (id, username, password_hash, role, campaign_id, created_at, updated_at)
 VALUES (sqlc.arg(id), sqlc.arg(username), sqlc.arg(password_hash), sqlc.arg(role),
-        sqlc.arg(created_at), sqlc.arg(updated_at))
+        sqlc.narg(campaign_id), sqlc.arg(created_at), sqlc.arg(updated_at))
 RETURNING *;
 
 -- name: GetUserByUsername :one
@@ -18,6 +18,28 @@ WHERE id = sqlc.arg(id);
 SELECT *
 FROM users
 ORDER BY username;
+
+-- name: ListCampaignPlayers :many
+SELECT *
+FROM users
+WHERE campaign_id = sqlc.arg(campaign_id) AND role = 'player'
+ORDER BY username;
+
+-- name: ListUnassignedPlayers :many
+SELECT *
+FROM users
+WHERE role = 'player' AND campaign_id IS NULL
+ORDER BY username;
+
+-- name: SetUserCampaign :exec
+UPDATE users
+SET campaign_id = sqlc.narg(campaign_id), updated_at = sqlc.arg(updated_at)
+WHERE id = sqlc.arg(id) AND role = 'player';
+
+-- name: CountCampaignPlayers :one
+SELECT COUNT(*)
+FROM users
+WHERE campaign_id = sqlc.arg(campaign_id) AND role = 'player';
 
 -- name: UpdateUserPassword :exec
 UPDATE users

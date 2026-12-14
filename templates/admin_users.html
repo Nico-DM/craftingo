@@ -1,23 +1,54 @@
 {{template "head" .}}
 <p class="small"><a href="/admin">← dashboard</a></p>
 <h1>Users</h1>
+{{if .Campaign}}<p class="muted">{{.Campaign}}</p>{{end}}
 {{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+
+<h2>Add a player</h2>
 <form method="post" action="/admin/users" class="panel row">
 <div><label>Username</label><input name="username" required></div>
 <div><label>Password</label><input name="password" type="password" required></div>
-<div><label>Role</label><select name="role"><option value="player">player</option><option value="dm">dm</option></select></div>
-<div><button>Create account</button></div>
+<div><button>Create player</button></div>
+<div class="small muted" style="align-self:flex-end;max-width:360px">New players join your campaign immediately. DM accounts are created with <code>cmd/createuser</code>.</div>
 </form>
+
+<h2>Players in your campaign</h2>
 <form method="get" action="/admin/users" class="panel row" data-live>
 <input type="hidden" name="dir" value="{{.Dir}}">
-<div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Username</option><option value="role" {{if eq .Sort "role"}}selected{{end}}>Role</option><option value="created" {{if eq .Sort "created"}}selected{{end}}>Created</option></select></div>
+<div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Username</option><option value="created" {{if eq .Sort "created"}}selected{{end}}>Created</option></select></div>
 <div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Dir "desc"}}asc{{else}}desc{{end}}">Reverse</button></div>
 </form>
 <table class="panel">
-<tr><th>Username</th><th>Role</th><th>Created</th><th></th></tr>
-{{range .Users}}
-<tr><td>{{.Username}}</td><td>{{.Role}}</td><td class="small muted">{{.CreatedAt}}</td>
-<td>{{if eq .Role "dm"}}<span class="small muted">—</span>{{end}}<form method="post" action="/admin/users/{{.ID}}/delete"><button class="small">Delete</button></form></td></tr>
+<tr><th>Username</th><th>Created</th><th></th></tr>
+{{range .Players}}
+<tr>
+<td>{{.Username}}</td>
+<td class="small muted">{{.CreatedAt}}</td>
+<td class="row">
+<form method="post" action="/admin/users/{{.ID}}/remove"><button class="small">Remove from campaign</button></form>
+<form method="post" action="/admin/users/{{.ID}}/delete"><button class="small">Delete</button></form>
+</td>
+</tr>
+{{else}}
+<tr><td colspan="3" class="muted">No players yet. Create one above, or add an unassigned player below.</td></tr>
+{{end}}
+</table>
+
+<h2>Unassigned players</h2>
+<p class="small muted">Accounts without a campaign. Adding one moves them and their future requests into your shared inventory.</p>
+<table class="panel">
+<tr><th>Username</th><th>Created</th><th></th></tr>
+{{range .Unassigned}}
+<tr>
+<td>{{.Username}}</td>
+<td class="small muted">{{.CreatedAt}}</td>
+<td class="row">
+<form method="post" action="/admin/users/{{.ID}}/assign"><button class="small">Add to my campaign</button></form>
+<form method="post" action="/admin/users/{{.ID}}/delete"><button class="small">Delete</button></form>
+</td>
+</tr>
+{{else}}
+<tr><td colspan="3" class="muted">No unassigned players.</td></tr>
 {{end}}
 </table>
 {{template "foot" .}}

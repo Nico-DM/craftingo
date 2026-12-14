@@ -12,40 +12,43 @@ import (
 
 const createInventoryUnit = `-- name: CreateInventoryUnit :one
 INSERT INTO inventory_units (
-    id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait,
-    trait_qty, magic, tags, quantity, note, created_at, updated_at
+    id, campaign_id, created_by, kind, form_kind, form_name, item_id, name, rarity,
+    trait, trait_qty, magic, tags, quantity, note, created_at, updated_at
 ) VALUES (
     ?1, ?2, ?3, ?4,
     ?5, ?6, ?7, ?8,
     ?9, ?10, ?11, ?12,
-    ?13, ?14, ?15, ?16
+    ?13, ?14, ?15, ?16,
+    ?17
 )
-RETURNING id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, magic, tags, quantity, note, created_at, updated_at
+RETURNING id, campaign_id, created_by, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, tier, tags, quantity, note, magic, created_at, updated_at
 `
 
 type CreateInventoryUnitParams struct {
-	ID        string
-	OwnerID   string
-	Kind      string
-	FormKind  string
-	FormName  string
-	ItemID    sql.NullString
-	Name      string
-	Rarity    string
-	Trait     sql.NullString
-	TraitQty  int64
-	Magic     int64
-	Tags      string
-	Quantity  int64
-	Note      sql.NullString
-	CreatedAt string
-	UpdatedAt string
+	ID         string
+	CampaignID string
+	CreatedBy  sql.NullString
+	Kind       string
+	FormKind   string
+	FormName   string
+	ItemID     sql.NullString
+	Name       string
+	Rarity     string
+	Trait      sql.NullString
+	TraitQty   int64
+	Magic      int64
+	Tags       string
+	Quantity   int64
+	Note       sql.NullString
+	CreatedAt  string
+	UpdatedAt  string
 }
 
 func (q *Queries) CreateInventoryUnit(ctx context.Context, arg CreateInventoryUnitParams) (InventoryUnit, error) {
 	row := q.db.QueryRowContext(ctx, createInventoryUnit,
 		arg.ID,
-		arg.OwnerID,
+		arg.CampaignID,
+		arg.CreatedBy,
 		arg.Kind,
 		arg.FormKind,
 		arg.FormName,
@@ -64,7 +67,8 @@ func (q *Queries) CreateInventoryUnit(ctx context.Context, arg CreateInventoryUn
 	var i InventoryUnit
 	err := row.Scan(
 		&i.ID,
-		&i.OwnerID,
+		&i.CampaignID,
+		&i.CreatedBy,
 		&i.Kind,
 		&i.FormKind,
 		&i.FormName,
@@ -73,10 +77,11 @@ func (q *Queries) CreateInventoryUnit(ctx context.Context, arg CreateInventoryUn
 		&i.Rarity,
 		&i.Trait,
 		&i.TraitQty,
-		&i.Magic,
+		&i.Tier,
 		&i.Tags,
 		&i.Quantity,
 		&i.Note,
+		&i.Magic,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -85,36 +90,37 @@ func (q *Queries) CreateInventoryUnit(ctx context.Context, arg CreateInventoryUn
 
 const deleteInventoryUnit = `-- name: DeleteInventoryUnit :exec
 DELETE FROM inventory_units
-WHERE id = ?1 AND owner_id = ?2
+WHERE id = ?1 AND campaign_id = ?2
 `
 
 type DeleteInventoryUnitParams struct {
-	ID      string
-	OwnerID string
+	ID         string
+	CampaignID string
 }
 
 func (q *Queries) DeleteInventoryUnit(ctx context.Context, arg DeleteInventoryUnitParams) error {
-	_, err := q.db.ExecContext(ctx, deleteInventoryUnit, arg.ID, arg.OwnerID)
+	_, err := q.db.ExecContext(ctx, deleteInventoryUnit, arg.ID, arg.CampaignID)
 	return err
 }
 
 const getInventoryUnit = `-- name: GetInventoryUnit :one
-SELECT id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, magic, tags, quantity, note, created_at, updated_at
+SELECT id, campaign_id, created_by, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, tier, tags, quantity, note, magic, created_at, updated_at
 FROM inventory_units
-WHERE id = ?1 AND owner_id = ?2
+WHERE id = ?1 AND campaign_id = ?2
 `
 
 type GetInventoryUnitParams struct {
-	ID      string
-	OwnerID string
+	ID         string
+	CampaignID string
 }
 
 func (q *Queries) GetInventoryUnit(ctx context.Context, arg GetInventoryUnitParams) (InventoryUnit, error) {
-	row := q.db.QueryRowContext(ctx, getInventoryUnit, arg.ID, arg.OwnerID)
+	row := q.db.QueryRowContext(ctx, getInventoryUnit, arg.ID, arg.CampaignID)
 	var i InventoryUnit
 	err := row.Scan(
 		&i.ID,
-		&i.OwnerID,
+		&i.CampaignID,
+		&i.CreatedBy,
 		&i.Kind,
 		&i.FormKind,
 		&i.FormName,
@@ -123,10 +129,11 @@ func (q *Queries) GetInventoryUnit(ctx context.Context, arg GetInventoryUnitPara
 		&i.Rarity,
 		&i.Trait,
 		&i.TraitQty,
-		&i.Magic,
+		&i.Tier,
 		&i.Tags,
 		&i.Quantity,
 		&i.Note,
+		&i.Magic,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -134,14 +141,14 @@ func (q *Queries) GetInventoryUnit(ctx context.Context, arg GetInventoryUnitPara
 }
 
 const listInventory = `-- name: ListInventory :many
-SELECT id, owner_id, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, magic, tags, quantity, note, created_at, updated_at
+SELECT id, campaign_id, created_by, kind, form_kind, form_name, item_id, name, rarity, trait, trait_qty, tier, tags, quantity, note, magic, created_at, updated_at
 FROM inventory_units
-WHERE owner_id = ?1
+WHERE campaign_id = ?1
 ORDER BY kind, name, created_at
 `
 
-func (q *Queries) ListInventory(ctx context.Context, ownerID string) ([]InventoryUnit, error) {
-	rows, err := q.db.QueryContext(ctx, listInventory, ownerID)
+func (q *Queries) ListInventory(ctx context.Context, campaignID string) ([]InventoryUnit, error) {
+	rows, err := q.db.QueryContext(ctx, listInventory, campaignID)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +158,8 @@ func (q *Queries) ListInventory(ctx context.Context, ownerID string) ([]Inventor
 		var i InventoryUnit
 		if err := rows.Scan(
 			&i.ID,
-			&i.OwnerID,
+			&i.CampaignID,
+			&i.CreatedBy,
 			&i.Kind,
 			&i.FormKind,
 			&i.FormName,
@@ -160,10 +168,11 @@ func (q *Queries) ListInventory(ctx context.Context, ownerID string) ([]Inventor
 			&i.Rarity,
 			&i.Trait,
 			&i.TraitQty,
-			&i.Magic,
+			&i.Tier,
 			&i.Tags,
 			&i.Quantity,
 			&i.Note,
+			&i.Magic,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -183,14 +192,14 @@ func (q *Queries) ListInventory(ctx context.Context, ownerID string) ([]Inventor
 const updateInventoryNote = `-- name: UpdateInventoryNote :exec
 UPDATE inventory_units
 SET note = ?1, updated_at = ?2
-WHERE id = ?3 AND owner_id = ?4
+WHERE id = ?3 AND campaign_id = ?4
 `
 
 type UpdateInventoryNoteParams struct {
-	Note      sql.NullString
-	UpdatedAt string
-	ID        string
-	OwnerID   string
+	Note       sql.NullString
+	UpdatedAt  string
+	ID         string
+	CampaignID string
 }
 
 func (q *Queries) UpdateInventoryNote(ctx context.Context, arg UpdateInventoryNoteParams) error {
@@ -198,7 +207,7 @@ func (q *Queries) UpdateInventoryNote(ctx context.Context, arg UpdateInventoryNo
 		arg.Note,
 		arg.UpdatedAt,
 		arg.ID,
-		arg.OwnerID,
+		arg.CampaignID,
 	)
 	return err
 }
@@ -206,14 +215,14 @@ func (q *Queries) UpdateInventoryNote(ctx context.Context, arg UpdateInventoryNo
 const updateInventoryQuantity = `-- name: UpdateInventoryQuantity :exec
 UPDATE inventory_units
 SET quantity = ?1, updated_at = ?2
-WHERE id = ?3 AND owner_id = ?4
+WHERE id = ?3 AND campaign_id = ?4
 `
 
 type UpdateInventoryQuantityParams struct {
-	Quantity  int64
-	UpdatedAt string
-	ID        string
-	OwnerID   string
+	Quantity   int64
+	UpdatedAt  string
+	ID         string
+	CampaignID string
 }
 
 func (q *Queries) UpdateInventoryQuantity(ctx context.Context, arg UpdateInventoryQuantityParams) error {
@@ -221,7 +230,7 @@ func (q *Queries) UpdateInventoryQuantity(ctx context.Context, arg UpdateInvento
 		arg.Quantity,
 		arg.UpdatedAt,
 		arg.ID,
-		arg.OwnerID,
+		arg.CampaignID,
 	)
 	return err
 }
@@ -237,21 +246,21 @@ SET name = ?1,
     quantity = ?7,
     note = ?8,
     updated_at = ?9
-WHERE id = ?10 AND owner_id = ?11
+WHERE id = ?10 AND campaign_id = ?11
 `
 
 type UpdateInventoryUnitParams struct {
-	Name      string
-	Rarity    string
-	Trait     sql.NullString
-	TraitQty  int64
-	Magic     int64
-	Tags      string
-	Quantity  int64
-	Note      sql.NullString
-	UpdatedAt string
-	ID        string
-	OwnerID   string
+	Name       string
+	Rarity     string
+	Trait      sql.NullString
+	TraitQty   int64
+	Magic      int64
+	Tags       string
+	Quantity   int64
+	Note       sql.NullString
+	UpdatedAt  string
+	ID         string
+	CampaignID string
 }
 
 func (q *Queries) UpdateInventoryUnit(ctx context.Context, arg UpdateInventoryUnitParams) error {
@@ -266,7 +275,7 @@ func (q *Queries) UpdateInventoryUnit(ctx context.Context, arg UpdateInventoryUn
 		arg.Note,
 		arg.UpdatedAt,
 		arg.ID,
-		arg.OwnerID,
+		arg.CampaignID,
 	)
 	return err
 }

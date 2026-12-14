@@ -31,7 +31,7 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 		cfg.render(w, r, "craft.html", map[string]any{"Title": it.DisplayName(), "Item": it, "NoRecipe": true})
 		return
 	}
-	units, err := cfg.loadUnits(r)
+	units, err := cfg.availableUnits(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -102,7 +102,7 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 	var plan crafting.Plan
 	checked := false
 	if _, ok := currentUser(r); ok {
-		if units, err := cfg.loadUnits(r); err == nil {
+		if units, err := cfg.availableUnits(r); err == nil {
 			checked = true
 			if combo.Recipe != nil && combo.Recipe.Kind == "groups" {
 				calc := &crafting.Calculator{Store: cfg.Store, VisibleOnly: !includeHidden}

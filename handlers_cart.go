@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -18,10 +19,19 @@ import (
 
 type cartLineView struct {
 	ID             string
+	ItemKey        string
 	Item           *catalog.Item
 	Plan           crafting.Plan
 	PreferredTrait string
 	TiedTraits     []string
+}
+
+// cartLineInput is the stored part of a cart or request line: which item (or
+// generated combo key) is being made and which tied trait the crafter kept.
+type cartLineInput struct {
+	ID             string
+	ItemID         string
+	PreferredTrait string
 }
 
 // resolveCartItem accepts a catalog id, or "archetypeID:baseID" for a generated
@@ -49,27 +59,46 @@ func (cfg *apiConfig) resolveCartItem(key string) (*catalog.Item, bool) {
 	return composeCombo(arch, base), true
 }
 
-// cartState replays the cart in order. Each line's output is appended to the
+func (cfg *apiConfig) cartLineInputs(ctx context.Context, q *database.Queries, ownerID string) ([]cartLineInput, error) {
+	rows, err := q.ListCartLines(ctx, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	inputs := make([]cartLineInput, 0, len(rows))
+	for _, row := range rows {
+		inputs = append(inputs, cartLineInput{
+			ID: row.ID, ItemID: row.ItemID, PreferredTrait: row.PreferredTrait,
+		})
+	}
+	return inputs, nil
+}
+
+func (cfg *apiConfig) requestLineInputs(ctx context.Context, q *database.Queries, requestID string) ([]cartLineInput, error) {
+	rows, err := q.ListCraftRequestLines(ctx, requestID)
+	if err != nil {
+		return nil, err
+	}
+	inputs := make([]cartLineInput, 0, len(rows))
+	for _, row := range rows {
+		inputs = append(inputs, cartLineInput{
+			ID: row.ID, ItemID: row.ItemID, PreferredTrait: row.PreferredTrait,
+		})
+	}
+	return inputs, nil
+}
+
+// planCartLines replays lines in order. Each line's output is appended to the
 // working set so later lines can use it, while the units it consumed disappear
 // from that working set.
-func (cfg *apiConfig) cartState(r *http.Request) ([]crafting.Unit, []cartLineView, error) {
-	units, err := cfg.loadUnits(r)
-	if err != nil {
-		return nil, nil, err
-	}
-	u, _ := currentUser(r)
-	rows, err := cfg.Q.ListCartLines(r.Context(), u.ID)
-	if err != nil {
-		return nil, nil, err
-	}
+func (cfg *apiConfig) planCartLines(units []crafting.Unit, inputs []cartLineInput) []cartLineView {
 	calc := &crafting.Calculator{Store: cfg.Store}
 	working := units
-	lines := make([]cartLineView, 0, len(rows))
-	for _, row := range rows {
-		line := cartLineView{ID: row.ID}
-		it, ok := cfg.resolveCartItem(row.ItemID)
+	lines := make([]cartLineView, 0, len(inputs))
+	for _, in := range inputs {
+		line := cartLineView{ID: in.ID, ItemKey: in.ItemID, PreferredTrait: in.PreferredTrait}
+		it, ok := cfg.resolveCartItem(in.ItemID)
 		if !ok {
-			if arch, found := cfg.Store.Item(row.ItemID); found && arch.Archetype != nil {
+			if arch, found := cfg.Store.Item(in.ItemID); found && arch.Archetype != nil {
 				line.Plan.Error = "This generated item has no chosen base. Remove it and generate it again."
 			} else {
 				line.Plan.Error = "This catalog item no longer exists."
@@ -78,18 +107,113 @@ func (cfg *apiConfig) cartState(r *http.Request) ([]crafting.Unit, []cartLineVie
 			continue
 		}
 		line.Item = it
-		line.Plan = calc.PlanWithTrait(it, working, row.PreferredTrait)
-		line.PreferredTrait = row.PreferredTrait
+		line.Plan = calc.PlanWithTrait(it, working, in.PreferredTrait)
 		line.TiedTraits = tiedTraits(line.Plan.TraitTotals)
 		if line.Plan.Valid {
 			working = crafting.ApplyPlan(working, line.Plan)
 			out := line.Plan.Output
-			out.ID = virtualUnitID(row.ID)
+			out.ID = virtualUnitID(line.ID)
 			working = append(working, out)
 		}
 		lines = append(lines, line)
 	}
-	return units, lines, nil
+	return lines
+}
+
+// cartState returns the full campaign inventory, the quantities reserved by
+// pending requests, and the viewer's cart planned against what is still
+// available.
+func (cfg *apiConfig) cartState(r *http.Request) ([]crafting.Unit, map[string]int, []cartLineView, error) {
+	campaignID, err := cfg.currentCampaignID(r)
+	if err != nil || campaignID == "" {
+		return nil, nil, nil, err
+	}
+	units, err := cfg.loadCampaignUnits(r.Context(), cfg.Q, campaignID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	reserved, err := cfg.pendingReservations(r.Context(), cfg.Q, campaignID, units, "")
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	u, _ := currentUser(r)
+	inputs, err := cfg.cartLineInputs(r.Context(), cfg.Q, u.ID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	lines := cfg.planCartLines(unitsWithReservations(units, reserved), inputs)
+	return units, reserved, lines, nil
+}
+
+// availableUnits is the campaign inventory minus every pending request's hold.
+func (cfg *apiConfig) availableUnits(r *http.Request) ([]crafting.Unit, error) {
+	campaignID, err := cfg.currentCampaignID(r)
+	if err != nil || campaignID == "" {
+		return nil, err
+	}
+	units, err := cfg.loadCampaignUnits(r.Context(), cfg.Q, campaignID)
+	if err != nil {
+		return nil, err
+	}
+	reserved, err := cfg.pendingReservations(r.Context(), cfg.Q, campaignID, units, "")
+	if err != nil {
+		return nil, err
+	}
+	return unitsWithReservations(units, reserved), nil
+}
+
+// pendingReservations replays every pending request in submission order against
+// the inventory and reports the real inventory units each one holds. The
+// excluded request (the one being approved or displayed) still blocks later
+// requests, but its own materials are not counted as reserved.
+func (cfg *apiConfig) pendingReservations(ctx context.Context, q *database.Queries, campaignID string, units []crafting.Unit, excludeRequestID string) (map[string]int, error) {
+	reqs, err := q.ListPendingCraftRequests(ctx, campaignID)
+	if err != nil {
+		return nil, err
+	}
+	reserved := make(map[string]int)
+	working := units
+	for _, req := range reqs {
+		inputs, err := cfg.requestLineInputs(ctx, q, req.ID)
+		if err != nil {
+			return nil, err
+		}
+		lines := cfg.planCartLines(working, inputs)
+		for _, line := range lines {
+			if !line.Plan.Valid {
+				continue
+			}
+			if req.ID != excludeRequestID {
+				for _, a := range line.Plan.Consumed {
+					if strings.HasPrefix(a.UnitID, "cart:") {
+						continue
+					}
+					reserved[a.UnitID] += a.Quantity
+				}
+			}
+			working = crafting.ApplyPlan(working, line.Plan)
+			out := line.Plan.Output
+			out.ID = virtualUnitID(line.ID)
+			working = append(working, out)
+		}
+	}
+	return reserved, nil
+}
+
+// unitsWithReservations returns a copy of units with pending reservations
+// removed. Stacks fully held by a pending request disappear.
+func unitsWithReservations(units []crafting.Unit, reserved map[string]int) []crafting.Unit {
+	out := make([]crafting.Unit, 0, len(units))
+	for _, u := range units {
+		if held := reserved[u.ID]; held > 0 {
+			u.Quantity -= held
+			if u.Quantity <= 0 {
+				continue
+			}
+		}
+		out = append(out, u)
+	}
+	return out
 }
 
 func virtualUnitID(lineID string) string { return "cart:" + lineID }
@@ -160,19 +284,18 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	_, lines, err := cfg.cartState(r)
+	units, reserved, lines, err := cfg.cartState(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if units == nil {
+		redirectErr(w, r, "/inventory?error=You+are+not+in+a+campaign+yet")
 		return
 	}
 	// Rebuild the working set with every existing line applied, then check the
 	// new line against what is left.
-	working, err := cfg.loadUnits(r)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	working = applyCartLines(working, lines)
+	working := applyCartLines(unitsWithReservations(units, reserved), lines)
 	if plan := (&crafting.Calculator{Store: cfg.Store}).Plan(it, working); !plan.Valid {
 		redirectErr(w, r, "/inventory?error="+urlMsg("Not enough left for "+it.Name+": "+plan.Error))
 		return
@@ -215,7 +338,7 @@ func (cfg *apiConfig) handleCartTrait(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	trait := strings.TrimSpace(r.FormValue("trait"))
 
-	_, lines, err := cfg.cartState(r)
+	_, _, lines, err := cfg.cartState(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -255,7 +378,16 @@ func (cfg *apiConfig) handleCartClear(w http.ResponseWriter, r *http.Request) {
 
 func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r)
-	units, lines, err := cfg.cartState(r)
+	campaignID, err := cfg.currentCampaignID(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if campaignID == "" {
+		redirectErr(w, r, "/inventory?error=You+are+not+in+a+campaign+yet")
+		return
+	}
+	_, _, lines, err := cfg.cartState(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -274,10 +406,141 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 			return
 		}
 	}
+	inputs := make([]cartLineInput, 0, len(lines))
+	for _, line := range lines {
+		inputs = append(inputs, cartLineInput{
+			ID: line.ID, ItemID: line.ItemKey, PreferredTrait: line.PreferredTrait,
+		})
+	}
 
-	// Aggregate the final amount taken from every real inventory row. Virtual
-	// outputs start at their full batch size; later lines consume from that
-	// batch, and only the leftovers are inserted.
+	if isDM(r) {
+		cfg.finalizeCartNow(w, r, campaignID, u, inputs)
+		return
+	}
+	cfg.submitCraftRequest(w, r, campaignID, u, inputs)
+}
+
+// finalizeCartNow applies a DM's cart immediately against the campaign
+// inventory. The DM needs no approval step for their own crafts.
+func (cfg *apiConfig) finalizeCartNow(w http.ResponseWriter, r *http.Request, campaignID string, u sessionUser, inputs []cartLineInput) {
+	tx, err := cfg.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+	q := database.For(tx)
+
+	units, err := cfg.loadCampaignUnits(r.Context(), q, campaignID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	reserved, err := cfg.pendingReservations(r.Context(), q, campaignID, units, "")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	lines := cfg.planCartLines(unitsWithReservations(units, reserved), inputs)
+	for _, line := range lines {
+		if line.Item == nil || !line.Plan.Valid {
+			name := "a cart line"
+			if line.Item != nil {
+				name = line.Item.Name
+			}
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot craft "+name+": "+line.Plan.Error))
+			return
+		}
+	}
+	if err := cfg.applyCraftLines(r.Context(), q, campaignID, u.ID, u.ID, sql.NullString{}, units, lines); err != nil {
+		redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+		return
+	}
+	if err := q.ClearCart(r.Context(), u.ID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/inventory?crafted=1", http.StatusSeeOther)
+}
+
+// submitCraftRequest stores the cart as a pending request for the DM. The
+// request header is inserted before validation so the write locks out another
+// player submitting against the same materials at the same time.
+func (cfg *apiConfig) submitCraftRequest(w http.ResponseWriter, r *http.Request, campaignID string, u sessionUser, inputs []cartLineInput) {
+	note := strings.TrimSpace(r.FormValue("note"))
+	tx, err := cfg.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+	q := database.For(tx)
+
+	req, err := q.CreateCraftRequest(r.Context(), database.CreateCraftRequestParams{
+		ID:          uuid.NewString(),
+		CampaignID:  campaignID,
+		RequesterID: u.ID,
+		Note:        nullString(strPtrOrNil(note)),
+		CreatedAt:   now(),
+	})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	units, err := cfg.loadCampaignUnits(r.Context(), q, campaignID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	reserved, err := cfg.pendingReservations(r.Context(), q, campaignID, units, req.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	lines := cfg.planCartLines(unitsWithReservations(units, reserved), inputs)
+	for _, line := range lines {
+		if line.Item == nil || !line.Plan.Valid {
+			name := "a cart line"
+			if line.Item != nil {
+				name = line.Item.Name
+			}
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot request "+name+": "+line.Plan.Error+" (another request may hold the materials)"))
+			return
+		}
+	}
+	for i, in := range inputs {
+		if _, err := q.CreateCraftRequestLine(r.Context(), database.CreateCraftRequestLineParams{
+			ID:             uuid.NewString(),
+			RequestID:      req.ID,
+			ItemID:         in.ItemID,
+			Position:       int64(i + 1),
+			PreferredTrait: in.PreferredTrait,
+			CreatedAt:      now(),
+		}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+	if err := q.ClearCart(r.Context(), u.ID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/requests?submitted=1", http.StatusSeeOther)
+}
+
+// applyCraftLines consumes the planned real units, inserts the leftover outputs
+// and writes one craft log row per line. units is the full inventory snapshot;
+// lines were planned against availability, so only consumed amounts are
+// subtracted.
+func (cfg *apiConfig) applyCraftLines(ctx context.Context, q *database.Queries, campaignID, ownerID, addedBy string, requestID sql.NullString, units []crafting.Unit, lines []cartLineView) error {
 	remaining := make(map[string]int, len(units))
 	for _, unit := range units {
 		remaining[unit.ID] = unit.Quantity
@@ -298,33 +561,23 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	tx, err := cfg.DB.BeginTx(r.Context(), nil)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	defer func() { _ = tx.Rollback() }()
-	q := database.For(tx)
-
 	for _, unit := range units {
 		left, ok := remaining[unit.ID]
 		if !ok || left == unit.Quantity {
 			continue
 		}
 		if left <= 0 {
-			if err := q.DeleteInventoryUnit(r.Context(), database.DeleteInventoryUnitParams{
-				ID: unit.ID, OwnerID: u.ID,
+			if err := q.DeleteInventoryUnit(ctx, database.DeleteInventoryUnitParams{
+				ID: unit.ID, CampaignID: campaignID,
 			}); err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
+				return err
 			}
 			continue
 		}
-		if err := q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
-			Quantity: int64(left), UpdatedAt: now(), ID: unit.ID, OwnerID: u.ID,
+		if err := q.UpdateInventoryQuantity(ctx, database.UpdateInventoryQuantityParams{
+			Quantity: int64(left), UpdatedAt: now(), ID: unit.ID, CampaignID: campaignID,
 		}); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+			return err
 		}
 	}
 
@@ -334,30 +587,30 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 		tagJSON, _ := json.Marshal(out.Tags)
 
 		// Only leftovers become an inventory stack; an output consumed by a
-		// later cart line still gets a log row, just without a unit link.
+		// later line still gets a log row, just without a unit link.
 		var unitID sql.NullString
 		if left > 0 {
-			created, err := q.CreateInventoryUnit(r.Context(), database.CreateInventoryUnitParams{
-				ID:        uuid.NewString(),
-				OwnerID:   u.ID,
-				Kind:      "crafted",
-				FormKind:  "item",
-				FormName:  out.FormName,
-				ItemID:    nullString(strPtrOrNil(out.ItemID)),
-				Name:      out.Name,
-				Rarity:    out.Rarity,
-				Trait:     nullString(strPtrOrNil(out.Trait)),
-				TraitQty:  int64(out.TraitQty),
-				Magic:     boolInt(out.Magic),
-				Tags:      string(tagJSON),
-				Quantity:  int64(left),
-				Note:      nullString(nil),
-				CreatedAt: now(),
-				UpdatedAt: now(),
+			created, err := q.CreateInventoryUnit(ctx, database.CreateInventoryUnitParams{
+				ID:         uuid.NewString(),
+				CampaignID: campaignID,
+				CreatedBy:  nullString(&addedBy),
+				Kind:       "crafted",
+				FormKind:   "item",
+				FormName:   out.FormName,
+				ItemID:     nullString(strPtrOrNil(out.ItemID)),
+				Name:       out.Name,
+				Rarity:     out.Rarity,
+				Trait:      nullString(strPtrOrNil(out.Trait)),
+				TraitQty:   int64(out.TraitQty),
+				Magic:      boolInt(out.Magic),
+				Tags:       string(tagJSON),
+				Quantity:   int64(left),
+				Note:       nullString(nil),
+				CreatedAt:  now(),
+				UpdatedAt:  now(),
 			})
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
+				return err
 			}
 			unitID = sql.NullString{String: created.ID, Valid: true}
 		}
@@ -369,9 +622,11 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 			}
 		}
 		ingredientJSON, _ := json.Marshal(ingredientsFromPlan(line.Plan.Consumed))
-		if _, err := q.CreateCraftLog(r.Context(), database.CreateCraftLogParams{
+		if _, err := q.CreateCraftLog(ctx, database.CreateCraftLogParams{
 			ID:              uuid.NewString(),
-			OwnerID:         u.ID,
+			CampaignID:      campaignID,
+			RequestID:       requestID,
+			OwnerID:         ownerID,
 			InventoryUnitID: unitID,
 			ItemID:          nullString(strPtrOrNil(out.ItemID)),
 			Name:            out.Name,
@@ -385,18 +640,8 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 			Ingredients:     string(ingredientJSON),
 			CreatedAt:       now(),
 		}); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+			return err
 		}
 	}
-
-	if err := q.ClearCart(r.Context(), u.ID); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	if err := tx.Commit(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	http.Redirect(w, r, "/inventory?crafted=1", http.StatusSeeOther)
+	return nil
 }
