@@ -15,9 +15,9 @@ import (
 
 func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	includeHidden := isDM(r)
+	vis := cfg.visibilityForRequest(r)
 	it, ok := cfg.Store.Item(id)
-	if !ok || (!includeHidden && !it.Visible) {
+	if !ok || !vis.visible(it) {
 		http.NotFound(w, r)
 		return
 	}
@@ -36,7 +36,7 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	calc := &crafting.Calculator{Store: cfg.Store, VisibleOnly: !includeHidden}
+	calc := vis.calculator(cfg.Store)
 	res := calc.Evaluate(it, units, 3)
 	plan := calc.Plan(it, units)
 	cfg.render(w, r, "craft.html", map[string]any{
@@ -52,27 +52,28 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 func (cfg *apiConfig) handleGenerateIndex(w http.ResponseWriter, r *http.Request) {
 	sortKey := r.URL.Query().Get("sort")
 	dir := r.URL.Query().Get("dir")
-	includeHidden := isDM(r)
-	modifiers := filterVisibleItems(cfg.Store.Modifiers(), includeHidden)
+	vis := cfg.visibilityForRequest(r)
+	modifiers := vis.filter(cfg.Store.Modifiers())
 	sortItems(modifiers, sortKey, dir)
 	cfg.render(w, r, "generate.html", map[string]any{
-		"Title":     "Generator",
-		"Modifiers": modifiers,
-		"Sort":      sortKey,
-		"Dir":       dir,
+		"Title":         "Generator",
+		"Modifiers":     modifiers,
+		"Sort":          sortKey,
+		"Dir":           dir,
+		"CatalogNotice": catalogNotice(r),
 	})
 }
 
 func (cfg *apiConfig) handleGenerateArchetype(w http.ResponseWriter, r *http.Request) {
-	includeHidden := isDM(r)
+	vis := cfg.visibilityForRequest(r)
 	arch, ok := cfg.Store.Item(chi.URLParam(r, "id"))
-	if !ok || arch.Archetype == nil || (!includeHidden && !arch.Visible) {
+	if !ok || arch.Archetype == nil || !vis.visible(arch) {
 		http.NotFound(w, r)
 		return
 	}
 	sortKey := r.URL.Query().Get("sort")
 	dir := r.URL.Query().Get("dir")
-	bases := filterVisibleItems(cfg.Store.BaseCandidates(arch.Archetype.Base.Kind, arch.Archetype.Base.Name), includeHidden)
+	bases := vis.filter(cfg.Store.BaseCandidates(arch.Archetype.Base.Kind, arch.Archetype.Base.Name))
 	bases = filterBaseCandidates(arch, bases)
 	sortItems(bases, sortKey, dir)
 	cfg.render(w, r, "generate_base.html", map[string]any{
@@ -85,14 +86,14 @@ func (cfg *apiConfig) handleGenerateArchetype(w http.ResponseWriter, r *http.Req
 }
 
 func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request) {
-	includeHidden := isDM(r)
+	vis := cfg.visibilityForRequest(r)
 	arch, ok := cfg.Store.Item(chi.URLParam(r, "id"))
-	if !ok || arch.Archetype == nil || (!includeHidden && !arch.Visible) {
+	if !ok || arch.Archetype == nil || !vis.visible(arch) {
 		http.NotFound(w, r)
 		return
 	}
 	base, ok := cfg.Store.Item(chi.URLParam(r, "base"))
-	if !ok || (!includeHidden && !base.Visible) {
+	if !ok || !vis.visible(base) {
 		http.NotFound(w, r)
 		return
 	}
@@ -105,7 +106,7 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 		if units, err := cfg.availableUnits(r); err == nil {
 			checked = true
 			if combo.Recipe != nil && combo.Recipe.Kind == "groups" {
-				calc := &crafting.Calculator{Store: cfg.Store, VisibleOnly: !includeHidden}
+				calc := vis.calculator(cfg.Store)
 				res = calc.Evaluate(combo, units, 3)
 				plan = calc.Plan(combo, units)
 			}
@@ -281,17 +282,17 @@ func composeCombo(arch, base *catalog.Item) *catalog.Item {
 // only record of which modifier was used; its item id already points at the
 // chosen base. The returned string is the modifier id, for links back to the
 // generator.
-func (cfg *apiConfig) composeCraftedUnit(base *catalog.Item, name string, includeHidden bool) (*catalog.Item, string) {
-	return matchCraftedCombo(cfg.Store.Modifiers(), base, name, includeHidden)
+func (cfg *apiConfig) composeCraftedUnit(base *catalog.Item, name string, vis catalogVisibility) (*catalog.Item, string) {
+	return matchCraftedCombo(cfg.Store.Modifiers(), base, name, vis)
 }
 
-func matchCraftedCombo(modifiers []catalog.Item, base *catalog.Item, name string, includeHidden bool) (*catalog.Item, string) {
+func matchCraftedCombo(modifiers []catalog.Item, base *catalog.Item, name string, vis catalogVisibility) (*catalog.Item, string) {
 	if base == nil || base.Archetype != nil || name == "" || name == base.Name {
 		return nil, ""
 	}
 	for _, mod := range modifiers {
 		arch := mod
-		if !includeHidden && !arch.Visible {
+		if !vis.visible(&arch) {
 			continue
 		}
 		combo := composeCombo(&arch, base)

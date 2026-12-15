@@ -62,6 +62,19 @@ type Calculator struct {
 	Store *catalog.Store
 	// VisibleOnly hides catalog items the DM has not made visible to players.
 	VisibleOnly bool
+	// Visibility carries per-campaign visibility overrides. Items without an
+	// entry fall back to Item.Visible, which is the dataset default.
+	Visibility map[string]bool
+}
+
+func (c *Calculator) visible(it *catalog.Item) bool {
+	if !c.VisibleOnly {
+		return true
+	}
+	if allowed, ok := c.Visibility[it.ID]; ok {
+		return allowed
+	}
+	return it.Visible
 }
 
 // MatchOption reports whether one unit satisfies one recipe option, ignoring the
@@ -340,7 +353,7 @@ func (c *Calculator) subcrafts(item *catalog.Item, units []Unit, res Result, dep
 				if !ok || cand.Recipe == nil || cand.Recipe.Kind != "groups" || seen[cand.ID] {
 					continue
 				}
-				if c.VisibleOnly && !cand.Visible {
+				if !c.visible(cand) {
 					continue
 				}
 				sub := c.evaluate(cand, units, depth-1, seen)
@@ -380,7 +393,7 @@ func (c *Calculator) Craftable(units []Unit, limit int) []Result {
 		if it.Archetype != nil {
 			continue
 		}
-		if c.VisibleOnly && !it.Visible {
+		if !c.visible(&it) {
 			continue
 		}
 		res := c.Evaluate(&it, units, 0)

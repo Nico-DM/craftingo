@@ -205,7 +205,7 @@ func TestMatchCraftedComboRecoversModifier(t *testing.T) {
 	if storedName != "Flame Tongue Longsword" {
 		t.Fatalf("composed UnitName = %q, want %q", storedName, "Flame Tongue Longsword")
 	}
-	combo, archID := matchCraftedCombo(modifiers, base, storedName, false)
+	combo, archID := matchCraftedCombo(modifiers, base, storedName, catalogVisibility{loaded: true})
 	if combo == nil || archID != "flame-tongue" {
 		t.Fatalf("matchCraftedCombo() = %v, %q; want the Flame Tongue modifier", combo, archID)
 	}
@@ -229,7 +229,7 @@ func TestMatchCraftedComboRecoversLegacyBatchName(t *testing.T) {
 
 	legacy := legacyComboName(&modifiers[0], base)
 	storedName := (&catalog.Item{Name: legacy, ScrapedName: base.ScrapedName}).UnitName()
-	combo, archID := matchCraftedCombo(modifiers, base, storedName, false)
+	combo, archID := matchCraftedCombo(modifiers, base, storedName, catalogVisibility{loaded: true})
 	if combo == nil || archID != "silvered-ammunition" {
 		t.Fatalf("matchCraftedCombo(%q) = %v, %q; want the modifier", storedName, combo, archID)
 	}
@@ -243,10 +243,10 @@ func TestMatchCraftedComboSkipsHiddenModifier(t *testing.T) {
 		Archetype: &catalog.Archetype{Kind: "modifier"},
 	}}
 	base := &catalog.Item{ID: "longsword", Name: "Longsword"}
-	if combo, _ := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", false); combo != nil {
+	if combo, _ := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", catalogVisibility{loaded: true}); combo != nil {
 		t.Fatalf("matchCraftedCombo() = %v, want nil for a hidden modifier", combo)
 	}
-	if combo, _ := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", true); combo == nil {
+	if combo, _ := matchCraftedCombo(modifiers, base, "Flame Tongue Longsword", catalogVisibility{loaded: true, all: true}); combo == nil {
 		t.Fatal("matchCraftedCombo() = nil, want the modifier for a DM")
 	}
 }
@@ -275,7 +275,7 @@ func TestFindCraftedBaseRecoversLegacyBase(t *testing.T) {
 		{Name: "Bone", Kind: "material"},
 		{Name: "Longsword", Kind: "crafted"},
 	}
-	base := findCraftedBase(arch, ingredients, lookup, true)
+	base := findCraftedBase(arch, ingredients, lookup, catalogVisibility{loaded: true, all: true})
 	if base == nil || base.ID != "longsword" {
 		t.Fatalf("findCraftedBase() = %v, want the Longsword base", base)
 	}
@@ -296,17 +296,17 @@ func TestFindCraftedBaseSkipsHiddenBase(t *testing.T) {
 	base := &catalog.Item{ID: "longsword", Name: "Longsword", Category: "Weapon", Groups: strptr("Sword")}
 	lookup := func(string) (*catalog.Item, bool) { return base, true }
 	ingredients := []craftIngredient{{Name: "Longsword", Kind: "crafted"}}
-	if got := findCraftedBase(arch, ingredients, lookup, false); got != nil {
+	if got := findCraftedBase(arch, ingredients, lookup, catalogVisibility{loaded: true}); got != nil {
 		t.Fatalf("findCraftedBase() = %v, want nil for a hidden base", got)
 	}
-	if got := findCraftedBase(arch, ingredients, lookup, true); got == nil {
+	if got := findCraftedBase(arch, ingredients, lookup, catalogVisibility{loaded: true, all: true}); got == nil {
 		t.Fatal("findCraftedBase() = nil, want the base for a DM")
 	}
 }
 
 func TestMatchCraftedComboIgnoresPlainItemName(t *testing.T) {
 	base := &catalog.Item{ID: "longsword", Name: "Longsword"}
-	if combo, _ := matchCraftedCombo(nil, base, "Longsword", false); combo != nil {
+	if combo, _ := matchCraftedCombo(nil, base, "Longsword", catalogVisibility{loaded: true}); combo != nil {
 		t.Fatalf("matchCraftedCombo() = %v, want nil for a plain item", combo)
 	}
 }

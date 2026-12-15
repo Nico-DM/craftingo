@@ -44,10 +44,15 @@ func (cfg *apiConfig) handleAdmin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cfg *apiConfig) handleAdminItems(w http.ResponseWriter, r *http.Request) {
+	campaignID, _ := cfg.campaignDM(r)
+	overrides, _ := cfg.campaignVisibility(r.Context(), campaignID)
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	sortKey := r.URL.Query().Get("sort")
 	dir := r.URL.Query().Get("dir")
 	items := cfg.Store.Items()
+	for i := range items {
+		items[i].Visible = effectiveItemVisible(&items[i], overrides)
+	}
 	var out []catalog.Item
 	for _, it := range items {
 		if q == "" || strings.Contains(strings.ToLower(it.Name), strings.ToLower(q)) {
@@ -68,6 +73,11 @@ func (cfg *apiConfig) handleAdminItems(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cfg *apiConfig) handleAdminItemCreate(w http.ResponseWriter, r *http.Request) {
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", http.StatusBadRequest)
 		return
@@ -124,6 +134,14 @@ func (cfg *apiConfig) handleAdminItemCreate(w http.ResponseWriter, r *http.Reque
 		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
 		return
 	}
+	if err := cfg.Q.SetItemVisibility(r.Context(), database.SetItemVisibilityParams{
+		CampaignID: campaignID, ItemID: id,
+		Visible:   boolInt(r.FormValue("visible") != ""),
+		UpdatedAt: now(),
+	}); err != nil {
+		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		return
+	}
 	if err := cfg.Store.Load(r.Context()); err != nil {
 		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
 		return
@@ -169,6 +187,10 @@ func (cfg *apiConfig) handleAdminItem(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	campaignID, _ := cfg.campaignDM(r)
+	overrides, _ := cfg.campaignVisibility(r.Context(), campaignID)
+	view := *it
+	view.Visible = effectiveItemVisible(it, overrides)
 	recipeJSON := "null"
 	if it.Recipe != nil {
 		raw, _ := json.MarshalIndent(it.Recipe, "", "  ")
@@ -177,7 +199,7 @@ func (cfg *apiConfig) handleAdminItem(w http.ResponseWriter, r *http.Request) {
 	tags, _ := json.Marshal(it.IntrinsicTags)
 	cfg.render(w, r, "admin_item.html", map[string]any{
 		"Title":      "Edit " + it.Name,
-		"Item":       it,
+		"Item":       &view,
 		"RecipeJSON": recipeJSON,
 		"Tags":       string(tags),
 		"Rarities":   rarities,
@@ -189,8 +211,14 @@ func (cfg *apiConfig) handleAdminItem(w http.ResponseWriter, r *http.Request) {
 
 func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	if _, ok := cfg.Store.Item(id); !ok {
+	it, ok := cfg.Store.Item(id)
+	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
@@ -206,7 +234,7 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		TypeRaw:          r.FormValue("type_raw"),
 		Rarity:           r.FormValue("rarity"),
 		Magic:            boolInt(r.FormValue("magic") != ""),
-		Visible:          boolInt(r.FormValue("visible") != ""),
+		Visible:          boolInt(it.Visible),
 		Source:           r.FormValue("source"),
 		ShortDescription: nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("short_description")))),
 		VariantOf:        nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("variant_of")))),
@@ -236,6 +264,14 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
 		return
 	}
+	if err := cfg.Q.SetItemVisibility(r.Context(), database.SetItemVisibilityParams{
+		CampaignID: campaignID, ItemID: id,
+		Visible:   boolInt(r.FormValue("visible") != ""),
+		UpdatedAt: now(),
+	}); err != nil {
+		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		return
+	}
 	if err := cfg.Store.Load(r.Context()); err != nil {
 		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
 		return
@@ -255,17 +291,18 @@ func (cfg *apiConfig) handleAdminItemVisible(w http.ResponseWriter, r *http.Requ
 		http.NotFound(w, r)
 		return
 	}
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		return
+	}
 	visible := int64(0)
 	if r.FormValue("visible") != "" {
 		visible = 1
 	}
-	if err := cfg.Q.UpdateItemVisible(r.Context(), database.UpdateItemVisibleParams{
-		Visible: visible, UpdatedAt: now(), ID: id,
+	if err := cfg.Q.SetItemVisibility(r.Context(), database.SetItemVisibilityParams{
+		CampaignID: campaignID, ItemID: id, Visible: visible, UpdatedAt: now(),
 	}); err != nil {
-		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
-		return
-	}
-	if err := cfg.Store.Load(r.Context()); err != nil {
 		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
 		return
 	}

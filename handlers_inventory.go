@@ -72,7 +72,7 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 	campaignID, _ := cfg.currentCampaignID(r)
 	q := r.URL.Query()
 	mform, mtrait, mrarity := q.Get("mform"), q.Get("mtrait"), q.Get("mrarity")
-	includeHidden := isDM(r)
+	msort := q.Get("msort")
 	var materials, crafted []crafting.Unit
 	totalQty := 0
 	for _, u := range units {
@@ -102,9 +102,10 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 
 	// Repair the display of generated instances created before archetypes were
 	// blocked from direct crafting. Their stored name is just the modifier.
+	vis := cfg.visibilityForRequest(r)
 	for i := range crafted {
 		if it, ok := cfg.Store.Item(crafted[i].ItemID); ok && it.Archetype != nil {
-			if item, _, _, composed := cfg.resolveCraftedItem(r.Context(), crafted[i], includeHidden); composed && item != nil {
+			if item, _, _, composed := cfg.resolveCraftedItem(r.Context(), crafted[i], vis); composed && item != nil {
 				crafted[i].Name = item.UnitName()
 				crafted[i].FormName = item.UnitName()
 				crafted[i].ItemID = item.ID
@@ -114,14 +115,13 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	msort := q.Get("msort")
 	mdir := q.Get("mdir")
 	csort := q.Get("csort")
 	cdir := q.Get("cdir")
 	sortUnits(materials, msort, mdir)
 	sortUnits(crafted, csort, cdir)
 
-	calc := &crafting.Calculator{Store: cfg.Store, VisibleOnly: !includeHidden}
+	calc := vis.calculator(cfg.Store)
 	working := applyCartLines(unitsWithReservations(units, reserved), cart)
 	craftable := calc.Craftable(working, 40)
 	cartValid := true
@@ -141,7 +141,7 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 		"Forms":      rawForms,
 		"Traits":     traits,
 		"Rarities":   rarities,
-		"Items":      filterVisibleItems(cfg.Store.Items(), includeHidden),
+		"Items":      vis.filter(cfg.Store.Items()),
 		"Craftable":  craftable,
 		"Cart":       cart,
 		"CartValid":  cartValid,
@@ -197,10 +197,6 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 	var itemID *string
 	magic := false
 	if it, ok := cfg.Store.ItemByName(name); ok && kind == "crafted" {
-		if !isDM(r) && !it.Visible {
-			redirectErr(w, r, "/inventory?error=That+item+is+hidden")
-			return
-		}
 		itemID = &it.ID
 		magic = it.Magic
 		name = it.UnitName()
@@ -407,16 +403,16 @@ func redirectErr(w http.ResponseWriter, r *http.Request, to string) {
 // the unit's base id and name. Units created before archetypes were blocked may
 // point straight at the modifier row; in that case the chosen base is recovered
 // from the craft log's ingredient snapshot.
-func (cfg *apiConfig) resolveCraftedItem(ctx context.Context, unit crafting.Unit, includeHidden bool) (item, base *catalog.Item, archID string, composed bool) {
+func (cfg *apiConfig) resolveCraftedItem(ctx context.Context, unit crafting.Unit, vis catalogVisibility) (item, base *catalog.Item, archID string, composed bool) {
 	if unit.ItemID == "" {
 		return nil, nil, "", false
 	}
 	found, ok := cfg.Store.Item(unit.ItemID)
-	if !ok || (!includeHidden && !found.Visible) {
+	if !ok || !vis.visible(found) {
 		return nil, nil, "", false
 	}
 	if found.Archetype == nil {
-		if combo, id := cfg.composeCraftedUnit(found, unit.Name, includeHidden); combo != nil {
+		if combo, id := cfg.composeCraftedUnit(found, unit.Name, vis); combo != nil {
 			return combo, found, id, true
 		}
 		return found, found, "", false
@@ -431,7 +427,7 @@ func (cfg *apiConfig) resolveCraftedItem(ctx context.Context, unit crafting.Unit
 			if json.Unmarshal([]byte(row.Ingredients), &ingredients) != nil {
 				continue
 			}
-			if base := findCraftedBase(found, ingredients, cfg.Store.ItemByName, includeHidden); base != nil {
+			if base := findCraftedBase(found, ingredients, cfg.Store.ItemByName, vis); base != nil {
 				return composeCombo(found, base), base, found.ID, true
 			}
 		}
@@ -443,10 +439,10 @@ func (cfg *apiConfig) resolveCraftedItem(ctx context.Context, unit crafting.Unit
 // craft log's ingredient snapshot. Materials and other recipe inputs are
 // ignored; only a catalog item that satisfies the modifier's base selector
 // qualifies.
-func findCraftedBase(arch *catalog.Item, ingredients []craftIngredient, lookup func(string) (*catalog.Item, bool), includeHidden bool) *catalog.Item {
+func findCraftedBase(arch *catalog.Item, ingredients []craftIngredient, lookup func(string) (*catalog.Item, bool), vis catalogVisibility) *catalog.Item {
 	for _, ing := range ingredients {
 		cand, ok := lookup(ing.Name)
-		if !ok || cand.Archetype != nil || (!includeHidden && !cand.Visible) {
+		if !ok || cand.Archetype != nil || !vis.visible(cand) {
 			continue
 		}
 		if !archetypeBaseAllowed(arch, cand) {
@@ -477,8 +473,8 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 		Quantity: int(row.Quantity),
 	}
 	_ = json.Unmarshal([]byte(row.Tags), &unit.Tags)
-	includeHidden := isDM(r)
-	item, baseItem, archID, composed := cfg.resolveCraftedItem(r.Context(), unit, includeHidden)
+	vis := cfg.visibilityForRequest(r)
+	item, baseItem, archID, composed := cfg.resolveCraftedItem(r.Context(), unit, vis)
 	craftHref := ""
 	if item != nil {
 		unit.Category = item.Category
@@ -512,7 +508,7 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 	if item != nil && item.Recipe != nil && item.Recipe.Kind == "groups" {
 		if units, err := cfg.availableUnits(r); err == nil {
 			checked = true
-			res = (&crafting.Calculator{Store: cfg.Store, VisibleOnly: !includeHidden}).Evaluate(item, units, 0)
+			res = vis.calculator(cfg.Store).Evaluate(item, units, 0)
 		}
 	}
 	cfg.render(w, r, "inventory_unit.html", map[string]any{

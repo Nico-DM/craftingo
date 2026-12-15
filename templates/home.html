@@ -1,5 +1,6 @@
 {{template "head" .}}
 <h1>Catalog</h1>
+{{if .CatalogNotice}}<div class="flash">{{.CatalogNotice}}</div>{{end}}
 <p class="muted">{{.Filter.Total}} items · {{if .User}}<a href="/inventory">your inventory</a>{{else}}<a href="/login">sign in</a> to see what you can craft{{end}}</p>
 
 <form class="panel row" method="get" action="/" data-live>

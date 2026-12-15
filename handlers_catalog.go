@@ -62,8 +62,8 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 		Page:     1,
 		PerPage:  60,
 	}
-	includeHidden := isDM(r)
-	items := filterVisibleItems(cfg.Store.Items(), includeHidden)
+	vis := cfg.visibilityForRequest(r)
+	items := vis.filter(cfg.Store.Items())
 	var filtered []catalog.Item
 	for _, it := range items {
 		if matchesFilter(it, f) {
@@ -86,27 +86,28 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 		end = len(filtered)
 	}
 	cfg.render(w, r, "home.html", map[string]any{
-		"Title":      "Catalog",
-		"Filter":     f,
-		"Items":      filtered[start:end],
-		"Categories": distinctItemValues(items, func(it catalog.Item) string { return it.Category }),
-		"Rarities":   catalogRarities(items),
-		"Sources":    distinctItemValues(items, func(it catalog.Item) string { return it.Source }),
-		"PrevPage":   f.Page - 1,
-		"NextPage":   f.Page + 1,
-		"HasPrev":    start > 0,
-		"HasNext":    end < len(filtered),
+		"Title":         "Catalog",
+		"Filter":        f,
+		"Items":         filtered[start:end],
+		"CatalogNotice": catalogNotice(r),
+		"Categories":    distinctItemValues(items, func(it catalog.Item) string { return it.Category }),
+		"Rarities":      catalogRarities(items),
+		"Sources":       distinctItemValues(items, func(it catalog.Item) string { return it.Source }),
+		"PrevPage":      f.Page - 1,
+		"NextPage":      f.Page + 1,
+		"HasPrev":       start > 0,
+		"HasNext":       end < len(filtered),
 	})
 }
 
 func (cfg *apiConfig) handleItem(w http.ResponseWriter, r *http.Request) {
-	includeHidden := isDM(r)
+	vis := cfg.visibilityForRequest(r)
 	it, ok := cfg.Store.Item(chi.URLParam(r, "id"))
-	if !ok || (!includeHidden && !it.Visible) {
+	if !ok || !vis.visible(it) {
 		http.NotFound(w, r)
 		return
 	}
-	usedBy := filterVisibleItemPtrs(cfg.Store.UsedBy(it.ID), includeHidden)
+	usedBy := vis.filterPtrs(cfg.Store.UsedBy(it.ID))
 	var variants []*catalog.Item
 	if it.VariantOf != nil {
 		all := cfg.Store.Items()
@@ -115,7 +116,7 @@ func (cfg *apiConfig) handleItem(w http.ResponseWriter, r *http.Request) {
 			if cand.ID == it.ID || cand.VariantOf == nil || *cand.VariantOf != *it.VariantOf {
 				continue
 			}
-			if !includeHidden && !cand.Visible {
+			if !vis.visible(cand) {
 				continue
 			}
 			variants = append(variants, cand)

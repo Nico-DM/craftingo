@@ -16,6 +16,13 @@ type Campaign struct {
 	UpdatedAt string
 }
 
+type CampaignItemVisibility struct {
+	CampaignID string
+	ItemID     string
+	Visible    int64
+	UpdatedAt  string
+}
+
 type CraftCartLine struct {
 	ID             string
 	OwnerID        string

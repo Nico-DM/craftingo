@@ -267,22 +267,23 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 		redirectErr(w, r, "/generate/"+url.PathEscape(arch.ID))
 		return
 	}
+	vis := cfg.visibilityForRequest(r)
+	if parts := strings.SplitN(itemID, ":", 2); len(parts) == 2 {
+		arch, archOK := cfg.Store.Item(parts[0])
+		base, baseOK := cfg.Store.Item(parts[1])
+		if !archOK || !baseOK || !vis.visible(arch) || !vis.visible(base) {
+			redirectErr(w, r, "/inventory?error=That+item+is+hidden")
+			return
+		}
+	}
 	it, ok := cfg.resolveCartItem(itemID)
 	if !ok || it.Recipe == nil || it.Recipe.Kind != "groups" {
 		redirectErr(w, r, "/inventory?error=That+item+cannot+be+crafted")
 		return
 	}
-	if !isDM(r) {
-		hidden := !it.Visible
-		if parts := strings.SplitN(itemID, ":", 2); len(parts) == 2 {
-			if arch, ok := cfg.Store.Item(parts[0]); !ok || !arch.Visible {
-				hidden = true
-			}
-		}
-		if hidden {
-			redirectErr(w, r, "/inventory?error=That+item+is+hidden")
-			return
-		}
+	if !vis.visible(it) {
+		redirectErr(w, r, "/inventory?error=That+item+is+hidden")
+		return
 	}
 	units, reserved, lines, err := cfg.cartState(r)
 	if err != nil {
@@ -296,7 +297,7 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	// Rebuild the working set with every existing line applied, then check the
 	// new line against what is left.
 	working := applyCartLines(unitsWithReservations(units, reserved), lines)
-	if plan := (&crafting.Calculator{Store: cfg.Store}).Plan(it, working); !plan.Valid {
+	if plan := vis.calculator(cfg.Store).Plan(it, working); !plan.Valid {
 		redirectErr(w, r, "/inventory?error="+urlMsg("Not enough left for "+it.Name+": "+plan.Error))
 		return
 	}

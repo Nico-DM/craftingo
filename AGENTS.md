@@ -56,9 +56,11 @@ PORT=8080 DATABASE_URL=file:craftingo.db go run .
   accounts with `cmd/createuser`. `/admin` requires role `dm`. Every DM owns
   exactly one campaign; players belong to a campaign through `users.campaign_id`.
   DMs manage only their own campaign's players, inventory, requests and craft
-  log, while catalog item editing stays global for any DM. A DM crafts directly
-  from campaign inventory; a player submits a cart as a craft request that the
-  DM approves or rejects.
+  log, while catalog item editing stays global for any DM. Item visibility is
+  per campaign (`campaign_item_visibility`, defaulting to `items.visible`);
+  anonymous users and players without a campaign see an empty catalog. A DM
+  crafts directly from campaign inventory; a player submits a cart as a craft
+  request that the DM approves or rejects.
 - Templates are embedded with `//go:embed templates/*.html`. A new file in
   `templates/` is picked up automatically, but requires a rebuild/restart.
 - Open the DB with `catalog.OpenDB` and obtain queries via `database.For(db)`;

@@ -179,6 +179,10 @@ counting.
   as a unit.
 - `campaigns`: one row per DM (`dm_id` is unique). A DM implicitly owns their
   campaign; players join through `users.campaign_id`.
+- `campaign_item_visibility`: per-campaign overrides for item visibility. The
+  `items.visible` column is the dataset default; a row here decides visibility
+  for one campaign. Missing rows fall back to the dataset default. Anonymous
+  users and players without a campaign see an empty catalog.
 - `users`, `sessions`: DM/player accounts and cookie sessions. `campaign_id` is
   `NULL` for a DM (their campaign is found through `campaigns.dm_id`) and for a
   player who has not joined a campaign yet.
