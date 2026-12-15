@@ -75,14 +75,6 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 | Identify a tune  |  10 |
 | Improvise a tune |  20 |
 
-#### +1 Rod of the Pact Keeper
-
----
-
-While holding this rod, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
-
-In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
-
 #### +1 Wand of the War Mage
 
 ---
@@ -166,14 +158,6 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 | Identify a tune  |  10 |
 | Improvise a tune |  20 |
 
-#### +2 Rod of the Pact Keeper
-
----
-
-While holding this rod, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
-
-In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
-
 #### +2 Wand of the War Mage
 
 ---
@@ -256,14 +240,6 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 |------------------|:---:|
 | Identify a tune  |  10 |
 | Improvise a tune |  20 |
-
-#### +3 Rod of the Pact Keeper
-
----
-
-While holding this rod, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
-
-In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
 
 #### +3 Wand of the War Mage
 
@@ -395,6 +371,230 @@ The lodestone has 6 charges for the following properties, which you can use whil
 ***Gravitational Thrust.*** As an action, you can expend 1 charge to focus gravity around a creature you can see within 60 feet of you. The target must succeed on a DC 18 Strength saving throw or be pushed up to 20 feet in a direction of your choice.
 
 ***Reverse Gravity.*** As an action, you can expend 3 charges to cast *reverse gravity* from the stone (save DC 18).
+
+#### Ammunition of Slaying, Aberrations
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **aberrations**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Beasts
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **beasts**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Celestials
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **celestials**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Constructs
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **constructs**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Amethyst
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **amethyst dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Black/Copper
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **black and copper dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Blue/Bronze
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **blue and bronze dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Brass/Gold/Red
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **brass, gold, and red dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Crystal
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **crystal dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Emerald
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **emerald dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Green
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **green dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Sapphire
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **sapphire dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Silver/White
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **silver and white dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Dragons, Topaz
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **topaz dragons**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Elementals
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **elementals**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Elementals, Air
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **air elementals**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Elementals, Earth
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **earth elementals**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Elementals, Fire
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **fire elementals**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Elementals, Water
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **water elementals**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Fey
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **fey**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Fiends
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **fiends**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Giants
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **giants**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Humanoids
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **humanoids**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Monstrosities
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **monstrosities**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Oozes
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **oozes**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Plants
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **plants**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
+
+#### Ammunition of Slaying, Undead
+
+---
+
+A piece of ammunition of slaying is a magic weapon meant to slay **undead**. If a creature that the ammunition is meant to slay takes damage from it, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
+
+Once a piece of ammunition of slaying deals its extra damage to a creature, it becomes nonmagical ammunition.
 
 #### Amulet
 
@@ -543,14 +743,6 @@ You have resistance to radiant damage while you wear this armor.
 
 You have resistance to thunder damage while you wear this armor.
 
-#### Arrow of Slaying
-
----
-
-An arrow of slaying is a magic weapon meant to slay a particular kind of creature. Some are more focused than others; for example, there are both *arrows of dragon slaying* and *arrows of blue dragon slaying*. If a creature belonging to the type, race, or group associated with an arrow of slaying takes damage from the arrow, the creature must make a DC 17 Constitution saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a successful one.
-
-Once an arrow of slaying deals its extra damage to a creature, it becomes a nonmagical arrow.
-
 #### Arrow-Catching Shield
 
 ---
@@ -669,7 +861,7 @@ A backpack can hold one cubic foot or 30 pounds of gear. You can also strap item
 
 ---
 
-Inside this heavy cloth bag are 3d4 dry beans. The bag weighs ½ pound plus ¼ pound for each bean it contains.
+Inside this heavy cloth bag are 7 dry beans. The bag weighs ½ pound plus ¼ pound for each bean it contains.
 
 If you dump the bag's contents out on the ground, they explode in a 10-foot radius, extending from the beans. Each creature in the area, including you, must make a DC 15 Dexterity saving throw, taking 5d4 fire damage on a failed save, or half as much damage on a successful one. The fire ignites flammable objects in the area that aren't being worn or carried.
 
@@ -809,6 +1001,31 @@ Proficiency with a musical instrument indicates you are familiar with the techni
 ---
 
 As an action, you can spill these tiny metal balls from their pouch to cover a level area 10 feet square. A creature moving across the covered area must succeed on a DC 10 Dexterity saving throw or fall prone. A creature moving through the area at half speed doesn't need to make the saving throw.
+
+#### Bandore
+
+---
+
+A bandore is a stringed instrument with a pear-shaped body, a fretted neck, and a bright, ringing tone.
+
+***Instrument.*** If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency.
+
+---
+*See the Tool Proficiencies entry for more information.*
+
+Proficiency with a musical instrument indicates you are familiar with the techniques used to play it. You also have knowledge of some songs commonly performed with that instrument.
+
+***History.*** Your expertise aids you in recalling lore related to your instrument.
+
+***Performance.*** Your ability to put on a good show is improved when you incorporate an instrument into your act.
+
+***Compose a Tune.*** As part of a long rest, you can compose a new tune and lyrics for your instrument. You might use this ability to impress a noble or spread scandalous rumors with a catchy tune.
+
+##### Musical Instrument
+| Activity         |  DC |
+|------------------|:---:|
+| Identify a tune  |  10 |
+| Improvise a tune |  20 |
 
 #### Barding
 
@@ -1252,27 +1469,111 @@ As an action, you can spread a single bag of caltrops to cover a 5-foot-square a
 
 For 1 hour, a candle sheds bright light in a 5-foot radius and dim light for an additional 5 feet.
 
-#### Candle of Invocation
+#### Candle of Invocation, Chaotic Evil
 
 ---
 
-This slender taper is dedicated to a deity and shares that deity's alignment. The candle's alignment can be detected with the *detect evil and good* spell. The DM chooses the god and associated alignment or determines the alignment randomly.
-
-|  d20  | Alignment       |
-|:-----:|-----------------|
-|  1-2  | Chaotic evil    |
-|  3-4  | Chaotic neutral |
-|  5-7  | Chaotic good    |
-|  8-9  | Neutral evil    |
-| 10-11 | Neutral         |
-| 12-13 | Neutral good    |
-| 14-15 | Lawful evil     |
-| 16-17 | Lawful neutral  |
-| 18-20 | Lawful good     |
+This slender taper is dedicated to a deity of chaotic evil alignment. The candle's alignment is chaotic evil and can be detected with the *detect evil and good* spell.
 
 The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
 
-While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells he or she has prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+
+Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
+
+#### Candle of Invocation, Chaotic Good
+
+---
+
+This slender taper is dedicated to a deity of chaotic good alignment. The candle's alignment is chaotic good and can be detected with the *detect evil and good* spell.
+
+The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
+
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+
+Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
+
+#### Candle of Invocation, Chaotic Neutral
+
+---
+
+This slender taper is dedicated to a deity of chaotic neutral alignment. The candle's alignment is chaotic neutral and can be detected with the *detect evil and good* spell.
+
+The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
+
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+
+Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
+
+#### Candle of Invocation, Lawful Evil
+
+---
+
+This slender taper is dedicated to a deity of lawful evil alignment. The candle's alignment is lawful evil and can be detected with the *detect evil and good* spell.
+
+The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
+
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+
+Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
+
+#### Candle of Invocation, Lawful Good
+
+---
+
+This slender taper is dedicated to a deity of lawful good alignment. The candle's alignment is lawful good and can be detected with the *detect evil and good* spell.
+
+The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
+
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+
+Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
+
+#### Candle of Invocation, Lawful Neutral
+
+---
+
+This slender taper is dedicated to a deity of lawful neutral alignment. The candle's alignment is lawful neutral and can be detected with the *detect evil and good* spell.
+
+The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
+
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+
+Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
+
+#### Candle of Invocation, Neutral
+
+---
+
+This slender taper is dedicated to a deity of neutral alignment. The candle's alignment is neutral and can be detected with the *detect evil and good* spell.
+
+The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
+
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+
+Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
+
+#### Candle of Invocation, Neutral Evil
+
+---
+
+This slender taper is dedicated to a deity of neutral evil alignment. The candle's alignment is neutral evil and can be detected with the *detect evil and good* spell.
+
+The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
+
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
+
+Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
+
+#### Candle of Invocation, Neutral Good
+
+---
+
+This slender taper is dedicated to a deity of neutral good alignment. The candle's alignment is neutral good and can be detected with the *detect evil and good* spell.
+
+The candle's magic is activated when the candle is lit, which requires an action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from the candle's total burn time.
+
+While lit, the candle sheds dim light in a 30-foot radius. Any creature within that light whose alignment matches that of the candle makes attack rolls, saving throws, and ability checks with advantage. In addition, a cleric or druid in the light whose alignment matches the candle's can cast 1st-level spells they have prepared without expending spell slots, though the spell's effect is as if cast with a 1st-level slot.
 
 Alternatively, when you light the candle for the first time, you can cast the *gate* spell with it. Doing so destroys the candle.
 
@@ -1466,6 +1767,31 @@ The chime can be used ten times. After the tenth time it cracks and becomes usel
 
 While wearing this circlet, you can use an action to cast the *scorching ray* spell with it. When you make the spell's attacks, you do so with an attack bonus of +5. The circlet can't be used this way again until the next dawn.
 
+#### Cittern
+
+---
+
+A cittern is a stringed instrument with a flat, pear-shaped body, metal strings, and a bright, metallic sound.
+
+***Instrument.*** If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency.
+
+---
+*See the Tool Proficiencies entry for more information.*
+
+Proficiency with a musical instrument indicates you are familiar with the techniques used to play it. You also have knowledge of some songs commonly performed with that instrument.
+
+***History.*** Your expertise aids you in recalling lore related to your instrument.
+
+***Performance.*** Your ability to put on a good show is improved when you incorporate an instrument into your act.
+
+***Compose a Tune.*** As part of a long rest, you can compose a new tune and lyrics for your instrument. You might use this ability to impress a noble or spread scandalous rumors with a catchy tune.
+
+##### Musical Instrument
+| Activity         |  DC |
+|------------------|:---:|
+| Identify a tune  |  10 |
+| Improvise a tune |  20 |
+
 #### Climber's Kit
 
 ---
@@ -1625,6 +1951,31 @@ If your attunement to the tattoo ends, the tattoo vanishes, and the needle reapp
 ---
 
 A component pouch is a small, watertight leather belt pouch that has compartments to hold all the material components and other special items you need to cast your spells, except for those components that have a specific cost (as indicated in a spell's description).
+
+#### Concertina
+
+---
+
+A concertina is a small, hexagonal free-reed instrument with bellows and buttons, related to the accordion.
+
+***Instrument.*** If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency.
+
+---
+*See the Tool Proficiencies entry for more information.*
+
+Proficiency with a musical instrument indicates you are familiar with the techniques used to play it. You also have knowledge of some songs commonly performed with that instrument.
+
+***History.*** Your expertise aids you in recalling lore related to your instrument.
+
+***Performance.*** Your ability to put on a good show is improved when you incorporate an instrument into your act.
+
+***Compose a Tune.*** As part of a long rest, you can compose a new tune and lyrics for your instrument. You might use this ability to impress a noble or spread scandalous rumors with a catchy tune.
+
+##### Musical Instrument
+| Activity         |  DC |
+|------------------|:---:|
+| Identify a tune  |  10 |
+| Improvise a tune |  20 |
 
 #### Cook's Utensils
 
@@ -1907,11 +2258,101 @@ While the sword hovers, you can use a bonus action to cause it to fly up to 30 f
 
 After the hovering sword attacks for the fourth time, it flies up to 30 feet and tries to return to your hand. If you have no hand free, it falls to the ground at your feet. If the sword has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or move more than 30 feet away from it.
 
-#### Dark Shard Amulet
+#### Dark Shard Amulet, Archfey
 
 ---
 
-This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of your warlock patron. While you are wearing it, you gain the following benefits:
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of an archfey patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Celestial
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of a celestial patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Fathomless
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of a fathomless patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Fiend
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of a fiend patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Genie, Dao
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of a dao genie patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Genie, Djinni
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of a djinni genie patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Genie, Efreeti
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of an efreeti genie patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Genie, Marid
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of a marid genie patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Great Old One
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of a Great Old One patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Hexblade
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of a hexblade patron. While you are wearing it, you gain the following benefits:
+
+- You can use the amulet as a spellcasting focus for your warlock spells.
+- You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
+
+#### Dark Shard Amulet, Undead/Undying
+
+---
+
+This amulet is fashioned from a single shard of resilient extraplanar material originating from the realm of an undead or undying patron. While you are wearing it, you gain the following benefits:
 
 - You can use the amulet as a spellcasting focus for your warlock spells.
 - You can try to cast a cantrip that you don't know. The cantrip must be on the warlock spell list, and you must make a DC 10 Intelligence (Arcana) check. If the check succeeds, you cast the spell. If the check fails, so does the spell, and the action used to cast the spell is wasted. In either case, you can't use this property again until you finish a long rest.
@@ -2164,24 +2605,55 @@ At other times, it takes 10 minutes to craft a disguise that involves moderate c
 ---
 *See the Tool Proficiencies entry for more information.*
 
-#### Dragon Scale Mail
+#### Dragon Scale Mail, Amethyst
 
 ---
 
+Dragon scale mail is made of the scales of one kind of dragon. Sometimes dragons collect their cast-off scales and gift them to humanoids. Other times, hunters carefully skin and preserve the hide of a dead dragon. In either case, dragon scale mail is highly valued. While wearing this armor, you gain a +1 bonus to AC, you have advantage on saving throws against the Frightful Presence and breath weapons of dragons, and you have resistance to force damage.
+
+Additionally, you can focus your senses as an action to magically discern the distance and direction to the closest amethyst dragon within 30 miles of you. This special action can't be used again until the next dawn.
+
 The wearer has disadvantage on Dexterity (Stealth) checks.
 
-Multiple variations of this item exist, as listed below:
+#### Dragon Scale Mail, Crystal
 
-- *Black Dragon Scale Mail*
-- *Blue Dragon Scale Mail*
-- *Brass Dragon Scale Mail*
-- *Bronze Dragon Scale Mail*
-- *Copper Dragon Scale Mail*
-- *Gold Dragon Scale Mail*
-- *Green Dragon Scale Mail*
-- *Red Dragon Scale Mail*
-- *Silver Dragon Scale Mail*
-- *White Dragon Scale Mail*
+---
+
+Dragon scale mail is made of the scales of one kind of dragon. Sometimes dragons collect their cast-off scales and gift them to humanoids. Other times, hunters carefully skin and preserve the hide of a dead dragon. In either case, dragon scale mail is highly valued. While wearing this armor, you gain a +1 bonus to AC, you have advantage on saving throws against the Frightful Presence and breath weapons of dragons, and you have resistance to radiant damage.
+
+Additionally, you can focus your senses as an action to magically discern the distance and direction to the closest crystal dragon within 30 miles of you. This special action can't be used again until the next dawn.
+
+The wearer has disadvantage on Dexterity (Stealth) checks.
+
+#### Dragon Scale Mail, Emerald
+
+---
+
+Dragon scale mail is made of the scales of one kind of dragon. Sometimes dragons collect their cast-off scales and gift them to humanoids. Other times, hunters carefully skin and preserve the hide of a dead dragon. In either case, dragon scale mail is highly valued. While wearing this armor, you gain a +1 bonus to AC, you have advantage on saving throws against the Frightful Presence and breath weapons of dragons, and you have resistance to psychic damage.
+
+Additionally, you can focus your senses as an action to magically discern the distance and direction to the closest emerald dragon within 30 miles of you. This special action can't be used again until the next dawn.
+
+The wearer has disadvantage on Dexterity (Stealth) checks.
+
+#### Dragon Scale Mail, Sapphire
+
+---
+
+Dragon scale mail is made of the scales of one kind of dragon. Sometimes dragons collect their cast-off scales and gift them to humanoids. Other times, hunters carefully skin and preserve the hide of a dead dragon. In either case, dragon scale mail is highly valued. While wearing this armor, you gain a +1 bonus to AC, you have advantage on saving throws against the Frightful Presence and breath weapons of dragons, and you have resistance to thunder damage.
+
+Additionally, you can focus your senses as an action to magically discern the distance and direction to the closest sapphire dragon within 30 miles of you. This special action can't be used again until the next dawn.
+
+The wearer has disadvantage on Dexterity (Stealth) checks.
+
+#### Dragon Scale Mail, Topaz
+
+---
+
+Dragon scale mail is made of the scales of one kind of dragon. Sometimes dragons collect their cast-off scales and gift them to humanoids. Other times, hunters carefully skin and preserve the hide of a dead dragon. In either case, dragon scale mail is highly valued. While wearing this armor, you gain a +1 bonus to AC, you have advantage on saving throws against the Frightful Presence and breath weapons of dragons, and you have resistance to necrotic damage.
+
+Additionally, you can focus your senses as an action to magically discern the distance and direction to the closest topaz dragon within 30 miles of you. This special action can't be used again until the next dawn.
+
+The wearer has disadvantage on Dexterity (Stealth) checks.
 
 #### Dragon Slayer
 
@@ -2325,7 +2797,7 @@ Found in a small packet, this powder resembles very fine sand. There is enough o
 
 ---
 
-This small packet contains 1d6 + 4 pinches of dust. You can use an action to sprinkle a pinch of it over water. The dust turns a cube of water 15 feet on a side into one marble-sized pellet, which floats or rests near where the dust was sprinkled. The pellet's weight is negligible.
+This small packet contains 10 pinches of dust. You can use an action to sprinkle a pinch of it over water. The dust turns a cube of water 15 feet on a side into one marble-sized pellet, which floats or rests near where the dust was sprinkled. The pellet's weight is negligible.
 
 Someone can use an action to smash the pellet against a hard surface, causing the pellet to shatter and release the water the dust absorbed. Doing so ends that pellet's magic.
 
@@ -2953,7 +3425,7 @@ Someone who is proficient with glassblower's tools has not only the ability to s
 
 ---
 
-Your Dexterity score is 19 while you wear these gloves. It has no effect on you if your Dexterity score is already 19 or higher without it.
+Your Dexterity score is 19 while you wear these gloves. It has no effect on you if your Dexterity score is already 19 or higher without them.
 
 #### Gloves of Missile Snaring
 
@@ -3135,6 +3607,31 @@ The hammer also has 5 charges. While attuned to it, you can expend 1 charge and 
 
 ***Thrown.*** If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a handaxe, you use your Strength, but if you throw a dagger, you can use either your Strength or your Dexterity, since the dagger has the finesse property.
 
+#### Harp
+
+---
+
+A harp is a stringed instrument with a triangular frame and strings plucked with the fingers.
+
+***Instrument.*** If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency.
+
+---
+*See the Tool Proficiencies entry for more information.*
+
+Proficiency with a musical instrument indicates you are familiar with the techniques used to play it. You also have knowledge of some songs commonly performed with that instrument.
+
+***History.*** Your expertise aids you in recalling lore related to your instrument.
+
+***Performance.*** Your ability to put on a good show is improved when you incorporate an instrument into your act.
+
+***Compose a Tune.*** As part of a long rest, you can compose a new tune and lyrics for your instrument. You might use this ability to impress a noble or spread scandalous rumors with a catchy tune.
+
+##### Musical Instrument
+| Activity         |  DC |
+|------------------|:---:|
+| Identify a tune  |  10 |
+| Improvise a tune |  20 |
+
 #### Hat of Disguise
 
 ---
@@ -3185,7 +3682,7 @@ The book has 3 charges, and it regains 1d3 expended charges daily at dawn. You c
 
 ---
 
-This dazzling helm is set with 1d10 diamonds, 2d10 rubies, 3d10 fire opals, and 4d10 opals. Any gem pried from the helm crumbles to dust. When all the gems are removed or destroyed, the helm loses its magic.
+This dazzling helm is set with 5 diamonds, 10 rubies, 15 fire opals, and 20 opals. Any gem pried from the helm crumbles to dust. When all the gems are removed or destroyed, the helm loses its magic.
 
 You gain the following benefits while wearing it:
 
@@ -4097,7 +4594,7 @@ A jug holds 1 gallon of liquid.
 
 ---
 
-This glass jar, 3 inches in diameter, contains 1d4 + 1 doses of a thick mixture that smells faintly of aloe. The jar and its contents weigh ½ pound.
+This glass jar, 3 inches in diameter, contains 5 doses of a thick mixture that smells faintly of aloe. The jar and its contents weigh ½ pound.
 
 As an action, one dose of the ointment can be swallowed or applied to the skin. The creature that receives it regains 2d8 + 2 hit points, ceases to be poisoned, and is cured of any disease.
 
@@ -4272,7 +4769,7 @@ You gain a +1 bonus to attack and damage rolls made with this magic weapon. Whil
 
 ***Luck.*** If the sword is on your person, you can call on its luck (no action required) to reroll one attack roll, ability check, or saving throw you dislike. You must use the second roll. This property can't be used again until the next dawn.
 
-***Wish.*** The sword has 1d4 - 1 charges. While holding it, you can use an action to expend 1 charge and cast the *wish* spell from it. This property can't be used again until the next dawn. The sword loses this property if it has no charges.
+***Wish.*** The sword has 3 charges. While holding it, you can use an action to expend 1 charge and cast the *wish* spell from it. This property can't be used again until the next dawn. The sword loses this property if it has no charges.
 
 #### Lute
 
@@ -4418,6 +4915,31 @@ A creature subjected to this poison must succeed on a DC 15 Constitution saving 
 ---
 
 These metal restraints can bind a Small or Medium creature. Escaping the manacles requires a successful DC 20 Dexterity check. Breaking them requires a successful DC 20 Strength check. Each set of manacles comes with one key. Without the key, a creature proficient with *thieves' tools* can pick the manacles' lock with a successful DC 15 Dexterity check. Manacles have 15 hit points.
+
+#### Mandolin
+
+---
+
+A mandolin is a stringed instrument with a teardrop-shaped body, paired metal strings, and a bright, tremolo-friendly tone.
+
+***Instrument.*** If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency.
+
+---
+*See the Tool Proficiencies entry for more information.*
+
+Proficiency with a musical instrument indicates you are familiar with the techniques used to play it. You also have knowledge of some songs commonly performed with that instrument.
+
+***History.*** Your expertise aids you in recalling lore related to your instrument.
+
+***Performance.*** Your ability to put on a good show is improved when you incorporate an instrument into your act.
+
+***Compose a Tune.*** As part of a long rest, you can compose a new tune and lyrics for your instrument. You might use this ability to impress a noble or spread scandalous rumors with a catchy tune.
+
+##### Musical Instrument
+| Activity         |  DC |
+|------------------|:---:|
+| Identify a tune  |  10 |
+| Improvise a tune |  20 |
 
 #### Mantle of Spell Resistance
 
@@ -4621,42 +5143,6 @@ In darkness, the unsheathed blade of this sword sheds moonlight, creating bright
 - **MOD Rune Slots:** 2
 - **Power Rune Slots:** UC=1, R=2, VR=3, L=4
 
-#### Musical Instrument
-
----
-
-***Instrument.*** If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency.
-
-Multiple variations of this item exist, as listed below:
-
-- *Bagpipes*
-- *Drum*
-- *Dulcimer*
-- *Flute*
-- *Horn*
-- *Lute*
-- *Lyre*
-- *Pan Flute*
-- *Shawm*
-- *Viol*
-
----
-*See the Tool Proficiencies entry for more information.*
-
-Proficiency with a musical instrument indicates you are familiar with the techniques used to play it. You also have knowledge of some songs commonly performed with that instrument.
-
-***History.*** Your expertise aids you in recalling lore related to your instrument.
-
-***Performance.*** Your ability to put on a good show is improved when you incorporate an instrument into your act.
-
-***Compose a Tune.*** As part of a long rest, you can compose a new tune and lyrics for your instrument. You might use this ability to impress a noble or spread scandalous rumors with a catchy tune.
-
-##### Musical Instrument
-| Activity         |  DC |
-|------------------|:---:|
-| Identify a tune  |  10 |
-| Improvise a tune |  20 |
-
 #### Mystery Key
 
 ---
@@ -4703,26 +5189,9 @@ While wearing this necklace, you can breathe normally in any environment, and yo
 
 ---
 
-This necklace has 1d6 + 3 beads hanging from it. You can use an action to detach a bead and throw it up to 60 feet away. When it reaches the end of its trajectory, the bead detonates as a 3rd-level *fireball* spell (save DC 15).
+This necklace has 7 beads hanging from it. You can use an action to detach a bead and throw it up to 60 feet away. When it reaches the end of its trajectory, the bead detonates as a 3rd-level *fireball* spell (save DC 15).
 
 You can hurl multiple beads, or even the whole necklace, as one action. When you do so, increase the level of the *fireball* by 1 for each bead beyond the first.
-
-#### Necklace of Prayer Beads
-
----
-
-This necklace has 1d4 + 2 magic beads made from aquamarine, black pearl, or topaz. It also has many nonmagical beads made from stones such as amber, bloodstone, citrine, coral, jade, pearl, or quartz. If a magic bead is removed from the necklace, that bead loses its magic.
-
-Six types of magic beads exist. The DM decides the type of each bead on the necklace or determines it randomly. A necklace can have more than one bead of the same type. To use one, you must be wearing the necklace. Each bead contains a spell that you can cast from it as a bonus action (using your spell save DC if a save is necessary). Once a magic bead's spell is cast, that bead can't be used again until the next dawn.
-
-|  d20  | Bead of...   | Spell                                             |
-|:-----:|--------------|---------------------------------------------------|
-|  1-6  | Blessing     | *Bless*                                           |
-|  7-12 | Curing       | *Cure wounds* (2nd level) or *lesser restoration* |
-| 13-16 | Favor        | *Greater restoration*                             |
-| 17-18 | Smiting      | *Branding smite*                                  |
-|   19  | Summons      | *Planar ally*                                     |
-|   20  | Wind walking | *Wind walk*                                       |
 
 #### Necrotic Absorbing Tattoo
 
@@ -4744,7 +5213,7 @@ If your attunement to the tattoo ends, the tattoo vanishes, and the needle reapp
 
 You gain a +2 bonus to attack and damage rolls made with this magic weapon.
 
-The sword has 1d8 + 1 charges. If you score a critical hit against a creature that has fewer than 100 hit points, it must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body (a construct or an undead is immune). The sword loses 1 charge if the creature is slain. When the sword has no charges remaining, it loses this property.
+The sword has 9 charges. If you score a critical hit against a creature that has fewer than 100 hit points, it must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body (a construct or an undead is immune). The sword loses 1 charge if the creature is slain. When the sword has no charges remaining, it loses this property.
 
 #### Nolzur's Marvelous Pigments
 
@@ -5504,6 +5973,62 @@ Potter's tools are used to create a variety of ceramic objects, most typically p
 
 A cloth or leather pouch can hold up to 20 *sling bullets* or 50 *blowgun needles*, among other things. A compartmentalized pouch for holding spell components is called a *component pouch*. A pouch can hold up to ⅕ cubic foot or 6 pounds of gear.
 
+#### Prayer Bead, Blessing
+
+---
+
+This magic bead is carved from aquamarine, black pearl, or topaz and holds a single casting of *bless*. As a bonus action, you can cast the spell from the bead, using your spell save DC if a save is necessary. Once the bead's spell is cast, the bead becomes a nonmagical gemstone and can't be used again.
+
+A prayer bead can instead be attached to a *necklace of prayer beads*; while attached, its magic recharges at the next dawn instead of being consumed.
+
+#### Prayer Bead, Curing
+
+---
+
+This magic bead is carved from aquamarine, black pearl, or topaz and holds a single casting of either *cure wounds* (cast at 2nd level) or *lesser restoration*. As a bonus action, you can cast either spell from the bead, using your spell save DC if a save is necessary. Once the bead's spell is cast, the bead becomes a nonmagical gemstone and can't be used again.
+
+A prayer bead can instead be attached to a *necklace of prayer beads*; while attached, its magic recharges at the next dawn instead of being consumed.
+
+#### Prayer Bead, Favor
+
+---
+
+This magic bead is carved from aquamarine, black pearl, or topaz and holds a single casting of *greater restoration*. As a bonus action, you can cast the spell from the bead, using your spell save DC if a save is necessary. Once the bead's spell is cast, the bead becomes a nonmagical gemstone and can't be used again.
+
+A prayer bead can instead be attached to a *necklace of prayer beads*; while attached, its magic recharges at the next dawn instead of being consumed.
+
+#### Prayer Bead, Smiting
+
+---
+
+This magic bead is carved from aquamarine, black pearl, or topaz and holds a single casting of *branding smite*. As a bonus action, you can cast the spell from the bead, using your spell save DC if a save is necessary. Once the bead's spell is cast, the bead becomes a nonmagical gemstone and can't be used again.
+
+A prayer bead can instead be attached to a *necklace of prayer beads*; while attached, its magic recharges at the next dawn instead of being consumed.
+
+#### Prayer Bead, Summons
+
+---
+
+This magic bead is carved from aquamarine, black pearl, or topaz and holds a single casting of *planar ally*. As a bonus action, you can cast the spell from the bead, using your spell save DC if a save is necessary. Once the bead's spell is cast, the bead becomes a nonmagical gemstone and can't be used again.
+
+A prayer bead can instead be attached to a *necklace of prayer beads*; while attached, its magic recharges at the next dawn instead of being consumed.
+
+#### Prayer Bead, Wind Walking
+
+---
+
+This magic bead is carved from aquamarine, black pearl, or topaz and holds a single casting of *wind walk*. As a bonus action, you can cast the spell from the bead, using your spell save DC if a save is necessary. Once the bead's spell is cast, the bead becomes a nonmagical gemstone and can't be used again.
+
+A prayer bead can instead be attached to a *necklace of prayer beads*; while attached, its magic recharges at the next dawn instead of being consumed.
+
+#### Prayer Beads, Necklace of
+
+---
+
+This necklace is strung with nonmagical beads of amber, bloodstone, citrine, coral, jade, pearl, and quartz, with room for up to six magic prayer beads. You can attach a prayer bead to the necklace as part of a short rest and remove one as an action; up to six beads can be attached at a time.
+
+While wearing the necklace, you can use a bonus action to cast a spell from one of its attached beads, using your spell save DC if a save is necessary. Unlike a loose prayer bead, an attached bead isn't consumed when its spell is cast; it can't be used again until the next dawn. A bead removed from the necklace becomes a single-use prayer bead again.
+
 #### Prosthetic Limb
 
 ---
@@ -6077,16 +6602,40 @@ In addition, the robe has 4d4 other patches. The DM chooses the patches or deter
 | 91-96 | Window (2 feet by 4 feet, up to 2 feet deep), which you can place on a vertical surface you can reach                                                                                             |
 | 97-00 | *Portable ram*                                                                                                                                                                                    |
 
-#### Robe of the Archmagi
+#### Robe of the Archmagi, Black
 
 ---
 
-This elegant garment is made from exquisite cloth of white, gray, or black and adorned with silvery runes. The robe's color corresponds to the alignment for which the item was created. A white robe was made for good, gray for neutral, and black for evil. You can't attune to a robe of the archmagi that doesn't correspond to your alignment.
+This elegant garment is made from exquisite black cloth and adorned with silvery runes. The robe's color corresponds to the alignment for which the item was created: a black robe was made for evil. You can't attune to a robe of the archmagi that doesn't correspond to your alignment.
 
 You gain these benefits while wearing the robe:
 
 - If you aren't wearing armor, your base Armor Class is 15 + your Dexterity modifier.
-- You have advantage on saving throws against spell and other magical effects.
+- You have advantage on saving throws against spells and other magical effects.
+- Your spell save DC and spell attack bonus each increase by 2.
+
+#### Robe of the Archmagi, Gray
+
+---
+
+This elegant garment is made from exquisite gray cloth and adorned with silvery runes. The robe's color corresponds to the alignment for which the item was created: a gray robe was made for neutral. You can't attune to a robe of the archmagi that doesn't correspond to your alignment.
+
+You gain these benefits while wearing the robe:
+
+- If you aren't wearing armor, your base Armor Class is 15 + your Dexterity modifier.
+- You have advantage on saving throws against spells and other magical effects.
+- Your spell save DC and spell attack bonus each increase by 2.
+
+#### Robe of the Archmagi, White
+
+---
+
+This elegant garment is made from exquisite white cloth and adorned with silvery runes. The robe's color corresponds to the alignment for which the item was created: a white robe was made for good. You can't attune to a robe of the archmagi that doesn't correspond to your alignment.
+
+You gain these benefits while wearing the robe:
+
+- If you aren't wearing armor, your base Armor Class is 15 + your Dexterity modifier.
+- You have advantage on saving throws against spells and other magical effects.
 - Your spell save DC and spell attack bonus each increase by 2.
 
 #### Robes
@@ -6176,6 +6725,270 @@ While holding this rod, you can use an action to activate it. The rod then insta
 For each hour spent in the paradise, a visitor regains hit points as if it had spent 1 Hit Die. Also, creatures don't age while in the paradise, although time passes normally. Visitors can remain in the paradise for up to 200 days divided by the number of creatures present (round down).
 
 When the time runs out or you use an action to end it, all visitors reappear in the location they occupied when you activated the rod, or an unoccupied space nearest that location. The rod can't be used again until ten days have passed.
+
+#### Rod of the Pact Keeper +1, Archfey
+
+---
+
+This rod is favored by warlocks who serve an archfey patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Celestial
+
+---
+
+This rod is favored by warlocks who serve a celestial patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Fathomless
+
+---
+
+This rod is favored by warlocks who serve a fathomless patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Fiend
+
+---
+
+This rod is favored by warlocks who serve a fiend patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Genie, Dao
+
+---
+
+This rod is favored by warlocks who serve a dao genie patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Genie, Djinni
+
+---
+
+This rod is favored by warlocks who serve a djinni genie patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Genie, Efreeti
+
+---
+
+This rod is favored by warlocks who serve an efreeti genie patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Genie, Marid
+
+---
+
+This rod is favored by warlocks who serve a marid genie patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Great Old One
+
+---
+
+This rod is favored by warlocks who serve a Great Old One patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Hexblade
+
+---
+
+This rod is favored by warlocks who serve a hexblade patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +1, Undead/Undying
+
+---
+
+This rod is favored by warlocks who serve an undead or undying patron. While holding it, you gain a +1 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Archfey
+
+---
+
+This rod is favored by warlocks who serve an archfey patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Celestial
+
+---
+
+This rod is favored by warlocks who serve a celestial patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Fathomless
+
+---
+
+This rod is favored by warlocks who serve a fathomless patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Fiend
+
+---
+
+This rod is favored by warlocks who serve a fiend patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Genie, Dao
+
+---
+
+This rod is favored by warlocks who serve a dao genie patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Genie, Djinni
+
+---
+
+This rod is favored by warlocks who serve a djinni genie patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Genie, Efreeti
+
+---
+
+This rod is favored by warlocks who serve an efreeti genie patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Genie, Marid
+
+---
+
+This rod is favored by warlocks who serve a marid genie patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Great Old One
+
+---
+
+This rod is favored by warlocks who serve a Great Old One patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Hexblade
+
+---
+
+This rod is favored by warlocks who serve a hexblade patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +2, Undead/Undying
+
+---
+
+This rod is favored by warlocks who serve an undead or undying patron. While holding it, you gain a +2 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Archfey
+
+---
+
+This rod is favored by warlocks who serve an archfey patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Celestial
+
+---
+
+This rod is favored by warlocks who serve a celestial patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Fathomless
+
+---
+
+This rod is favored by warlocks who serve a fathomless patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Fiend
+
+---
+
+This rod is favored by warlocks who serve a fiend patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Genie, Dao
+
+---
+
+This rod is favored by warlocks who serve a dao genie patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Genie, Djinni
+
+---
+
+This rod is favored by warlocks who serve a djinni genie patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Genie, Efreeti
+
+---
+
+This rod is favored by warlocks who serve an efreeti genie patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Genie, Marid
+
+---
+
+This rod is favored by warlocks who serve a marid genie patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Great Old One
+
+---
+
+This rod is favored by warlocks who serve a Great Old One patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Hexblade
+
+---
+
+This rod is favored by warlocks who serve a hexblade patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
+
+#### Rod of the Pact Keeper +3, Undead/Undying
+
+---
+
+This rod is favored by warlocks who serve an undead or undying patron. While holding it, you gain a +3 bonus to spell attack rolls and to the saving throw DCs of your warlock spells.
+
+In addition, you can regain one warlock spell slot as an action while holding the rod. You can't use this property again until you finish a long rest.
 
 #### Rope of Climbing
 
@@ -6282,21 +7095,6 @@ You gain a +2 bonus to attack and damage rolls made with this magic weapon. In a
 
 ***Light.*** A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons.
 
-#### Scroll of Protection
-
----
-
-Multiple variations of this item exist, as listed below:
-
-- *Scroll of Protection from Aberrations*
-- *Scroll of Protection from Beasts*
-- *Scroll of Protection from Celestials*
-- *Scroll of Protection from Elementals*
-- *Scroll of Protection from Fey*
-- *Scroll of Protection from Fiends*
-- *Scroll of Protection from Plants*
-- *Scroll of Protection from Undead*
-
 #### Scroll of Protection from Aberrations
 
 ---
@@ -6315,6 +7113,18 @@ Using an action to read the scroll encloses you in an invisible barrier that ext
 
 Using an action to read the scroll encloses you in an invisible barrier that extends from you to form a 5-foot-radius, 10-foot-high cylinder. For 5 minutes, this barrier prevents celestials from entering or affecting anything within the cylinder. The cylinder moves with you and remains centered on you. However, if you move in such a way that a celestial would be inside the cylinder, the effect ends. A creature can attempt to overcome the barrier by using an action to make a DC 15 Charisma check. On a success, the creature ceases to be affected by the barrier.
 
+#### Scroll of Protection from Constructs
+
+---
+
+Using an action to read the scroll encloses you in an invisible barrier that extends from you to form a 5-foot-radius, 10-foot-high cylinder. For 5 minutes, this barrier prevents constructs from entering or affecting anything within the cylinder. The cylinder moves with you and remains centered on you. However, if you move in such a way that a construct would be inside the cylinder, the effect ends. A creature can attempt to overcome the barrier by using an action to make a DC 15 Charisma check. On a success, the creature ceases to be affected by the barrier.
+
+#### Scroll of Protection from Dragons
+
+---
+
+Using an action to read the scroll encloses you in an invisible barrier that extends from you to form a 5-foot-radius, 10-foot-high cylinder. For 5 minutes, this barrier prevents dragons from entering or affecting anything within the cylinder. The cylinder moves with you and remains centered on you. However, if you move in such a way that a dragon would be inside the cylinder, the effect ends. A creature can attempt to overcome the barrier by using an action to make a DC 15 Charisma check. On a success, the creature ceases to be affected by the barrier.
+
 #### Scroll of Protection from Elementals
 
 ---
@@ -6332,6 +7142,30 @@ Using an action to read the scroll encloses you in an invisible barrier that ext
 ---
 
 Using an action to read the scroll encloses you in an invisible barrier that extends from you to form a 5-foot-radius, 10-foot-high cylinder. For 5 minutes, this barrier prevents fiends from entering or affecting anything within the cylinder. The cylinder moves with you and remains centered on you. However, if you move in such a way that a fiend would be inside the cylinder, the effect ends. A creature can attempt to overcome the barrier by using an action to make a DC 15 Charisma check. On a success, the creature ceases to be affected by the barrier.
+
+#### Scroll of Protection from Giants
+
+---
+
+Using an action to read the scroll encloses you in an invisible barrier that extends from you to form a 5-foot-radius, 10-foot-high cylinder. For 5 minutes, this barrier prevents giants from entering or affecting anything within the cylinder. The cylinder moves with you and remains centered on you. However, if you move in such a way that a giant would be inside the cylinder, the effect ends. A creature can attempt to overcome the barrier by using an action to make a DC 15 Charisma check. On a success, the creature ceases to be affected by the barrier.
+
+#### Scroll of Protection from Humanoids
+
+---
+
+Using an action to read the scroll encloses you in an invisible barrier that extends from you to form a 5-foot-radius, 10-foot-high cylinder. For 5 minutes, this barrier prevents humanoids from entering or affecting anything within the cylinder. The cylinder moves with you and remains centered on you. However, if you move in such a way that a humanoid would be inside the cylinder, the effect ends. A creature can attempt to overcome the barrier by using an action to make a DC 15 Charisma check. On a success, the creature ceases to be affected by the barrier.
+
+#### Scroll of Protection from Monstrosities
+
+---
+
+Using an action to read the scroll encloses you in an invisible barrier that extends from you to form a 5-foot-radius, 10-foot-high cylinder. For 5 minutes, this barrier prevents monstrosities from entering or affecting anything within the cylinder. The cylinder moves with you and remains centered on you. However, if you move in such a way that a monstrosity would be inside the cylinder, the effect ends. A creature can attempt to overcome the barrier by using an action to make a DC 15 Charisma check. On a success, the creature ceases to be affected by the barrier.
+
+#### Scroll of Protection from Oozes
+
+---
+
+Using an action to read the scroll encloses you in an invisible barrier that extends from you to form a 5-foot-radius, 10-foot-high cylinder. For 5 minutes, this barrier prevents oozes from entering or affecting anything within the cylinder. The cylinder moves with you and remains centered on you. However, if you move in such a way that a ooze would be inside the cylinder, the effect ends. A creature can attempt to overcome the barrier by using an action to make a DC 15 Charisma check. On a success, the creature ceases to be affected by the barrier.
 
 #### Scroll of Protection from Plants
 
@@ -6623,7 +7457,7 @@ Wisps of harmless, odorless smoke rise from this armor while it is worn.
 
 ---
 
-This viscous, milky-white substance can form a permanent adhesive bond between any two objects. It must be stored in a jar or flask that has been coated inside with *oil of slipperiness*. When found, a container contains 1d6 + 1 ounces.
+This viscous, milky-white substance can form a permanent adhesive bond between any two objects. It must be stored in a jar or flask that has been coated inside with *oil of slipperiness*. When found, a container contains 7 ounces.
 
 One ounce of the glue can cover a 1-foot square surface. The glue takes 1 minute to set. Once it has done so, the bond it creates can be broken only by the application of *universal solvent* or *oil of etherealness*, or with a *wish* spell.
 

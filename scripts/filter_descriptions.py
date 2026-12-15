@@ -41,10 +41,19 @@ def main() -> int:
     out = bd.DATA / "descriptions.md"
     existing = bd.parse_descriptions(out.read_text()) if out.exists() else {}
     existing_lookup = bd.description_lookup(existing)
+    existing_exact = bd.description_exact_lookup(existing)
 
     used: dict[str, str] = {}
     missing: list[dict] = []
     for item in items:
+        name_key = bd.BARE_COUNT_RE.sub(
+            "", (item.get("name") or "").strip()
+        ).strip().lower()
+        if name_key and name_key in existing_exact:
+            # Keep an explicit per-item description added to the reduced file.
+            heading = existing_exact[name_key]
+            used[heading] = bd.pick_description(existing[heading])
+            continue
         heading = bd.description_heading(item, descriptions, lookup)
         if heading is None:
             # Keep a manual entry added directly to the reduced file.

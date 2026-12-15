@@ -210,6 +210,7 @@ BRACKET_RE = re.compile(r"\[([^\[\]]*)\]")
 LEADING_BRACKET_RE = re.compile(r"^\[([^\[\]]*)\]\s*")
 TRAILING_COUNT_RE = re.compile(r"\s*\(\s*\d[\d,]*[^)]*\)\s*$")
 OUTPUT_QTY_RE = re.compile(r"\((\d+)\)\s*$")
+BARE_COUNT_RE = re.compile(r"\s*\(\s*\d+\s*\)\s*$")
 NARRATIVE_RE = re.compile(r"magic circle|Djinni", re.IGNORECASE)
 
 # ---------------------------------------------------------------------------
@@ -1182,20 +1183,43 @@ def description_lookup(descriptions: dict[str, list[str]]) -> dict[str, str]:
     return lookup
 
 
+def description_exact_lookup(
+    descriptions: dict[str, list[str]],
+) -> dict[str, str]:
+    """Exact lower-case item names -> heading, ignoring a trailing `(N)` batch.
+
+    A description heading that equals the item's own name is an explicit
+    per-item override. It wins over `scraped_name`, which for variant items
+    points at a shared generic base ("Arrow of Slaying", "Dragon Scale Mail").
+    """
+    out = {}
+    for heading in descriptions:
+        key = BARE_COUNT_RE.sub("", heading).strip().lower()
+        out.setdefault(key, heading)
+    return out
+
+
 def description_heading(
     item: dict,
     descriptions: dict[str, list[str]],
     lookup: dict[str, str] | None = None,
+    exact: dict[str, str] | None = None,
 ) -> str | None:
     """Find the description heading for an item.
 
-    `scraped_name` is the upstream name recorded when the stat block was
-    matched, so it is the most reliable key. A few catalog rows append a
-    generic base ("Dragon Slayer Sword"), so that suffix is tried too. Finally
-    fall back to the same loose name keys used for item lookup.
+    An explicit per-item heading (the item's own name) wins first. Then
+    `scraped_name` is used: it is the upstream name recorded when the stat
+    block was matched, so it is the most reliable key. A few catalog rows
+    append a generic base ("Dragon Slayer Sword"), so that suffix is tried too.
+    Finally fall back to the same loose name keys used for item lookup.
     """
     if not descriptions:
         return None
+    if exact is None:
+        exact = description_exact_lookup(descriptions)
+    name_key = BARE_COUNT_RE.sub("", (item.get("name") or "").strip()).strip().lower()
+    if name_key and name_key in exact:
+        return exact[name_key]
     scraped = (item.get("scraped_name") or "").strip()
     if scraped in descriptions:
         return scraped
@@ -1318,8 +1342,11 @@ def build() -> int:
             file=sys.stderr,
         )
     description_keys = description_lookup(descriptions)
+    description_exact = description_exact_lookup(descriptions)
     for r in items:
-        heading = description_heading(r, descriptions, description_keys)
+        heading = description_heading(
+            r, descriptions, description_keys, description_exact
+        )
         r["_description"] = (
             pick_description(descriptions[heading]) if heading else None
         )

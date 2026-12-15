@@ -55,10 +55,14 @@ Markdown description.
 
 The properties line from the original dump is ignored, and a trailing
 `***Base items.***` section is removed. Descriptions are Markdown; the server
-renders them with goldmark. Items are matched to descriptions through
-`scraped_name`, with fallbacks for a trailing ` Sword` and for normalized name
-keys. Items without a description keep `NULL` and are listed under
-`## Descriptions missing` in `data/build/report.md`.
+renders them with goldmark. A heading equal to the item's own name (ignoring a
+trailing `(N)` batch count) is an explicit per-item description and takes
+precedence; this is how variants that share an upstream base (`Arrow of
+Slaying`, `Dragon Scale Mail`, `Rod of the Pact Keeper +1`, ...) get their own
+text. Otherwise items are matched through `scraped_name`, with fallbacks for a
+trailing ` Sword` and for normalized name keys. Items without a description
+keep `NULL` and are listed under `## Descriptions missing` in
+`data/build/report.md`.
 
 The full upstream dump is not committed. To regenerate the reduced file after
 changing `data/items.tsv`, keep it in `data/descriptions.full.md` and run:
@@ -68,7 +72,8 @@ python3 scripts/filter_descriptions.py
 ```
 
 When the full dump repeats a heading, the existing entry in
-`data/descriptions.md` wins, so prior choices survive a rerun.
+`data/descriptions.md` wins, so prior choices survive a rerun. Existing per-item
+entries are kept even when the dump only has the shared base description.
 
 ## Recipes
 
