@@ -37,7 +37,7 @@ have {{.Have}} / {{.Required}}{{if .Missing}} · missing {{.Missing}}{{end}}
 {{range .Plan.Groups}}
 <div class="opt">
 <div><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div>
-<div class="small muted">{{range .Consumed}}{{.Name}} ×{{.Quantity}}{{if .Trait}} ({{.Trait}}){{end}} · {{end}}</div>
+<div class="small muted">{{range $i, $a := .Consumed}}{{if $i}} · {{end}}{{$a.Name}} ×{{$a.Quantity}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>
 </div>
 {{end}}
 <p class="small muted">Output: {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}{{range .Plan.Output.Tags}} · <span class="badge">{{.}}</span>{{end}}</p>

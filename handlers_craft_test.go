@@ -390,4 +390,10 @@ func TestFlameTongueComboCanUseGreatswordFromCart(t *testing.T) {
 	if comboPlan.Output.Name != "Flame Tongue Greatsword" {
 		t.Fatalf("combo output = %q, want Flame Tongue Greatsword", comboPlan.Output.Name)
 	}
+	if comboPlan.Output.Trait != "Fiery" || comboPlan.Output.TraitQty != 8 {
+		t.Fatalf("combo trait = %q (%d), want Fiery (8)", comboPlan.Output.Trait, comboPlan.Output.TraitQty)
+	}
+	if len(comboPlan.Consumed) != 2 {
+		t.Fatalf("combo should reserve the greatsword and 2 metal, got %+v", comboPlan.Consumed)
+	}
 }
