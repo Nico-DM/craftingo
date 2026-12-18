@@ -352,7 +352,7 @@ func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound stri
 		if cand.perUnit > 1 {
 			// A crafted stack contributes TraitQty per item. Consume only as
 			// many items as the remaining trait units need.
-			items = min((need + cand.perUnit - 1) / cand.perUnit, cand.remaining)
+			items = min((need+cand.perUnit-1)/cand.perUnit, cand.remaining)
 		} else if items > need {
 			items = need
 		}
