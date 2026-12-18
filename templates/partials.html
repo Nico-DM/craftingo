@@ -57,6 +57,35 @@ footer{color:var(--muted);font-size:.8rem;padding:30px 0}
   table.panel{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
   table.panel th,table.panel td{padding:6px}
 }
+.filter-pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;background:var(--panel2);color:var(--ink)}
+.pill:hover{text-decoration:none;border-color:var(--gold)}
+.pill.pos{border-color:#4f7a4f}
+.pill.neg{border-color:#8a4a3a}
+.pill .sign{font-weight:700}
+.pill.pos .sign{color:var(--accent)}
+.pill.neg .sign{color:#e28a7a}
+.filter-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0;max-width:min(900px,95vw);width:900px}
+.filter-dialog::backdrop{background:rgba(0,0,0,.6)}
+.filter-dialog header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.filter-dialog .dialog-body{padding:14px 18px;max-height:70vh;overflow:auto}
+.filter-dialog footer{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.filter-group{margin-bottom:18px}
+.filter-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.filter-group-head h3{margin:0;font-size:1rem;color:var(--ink)}
+.filter-options{display:flex;flex-wrap:wrap;gap:6px}
+.filter-opt{background:#15120e;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;cursor:pointer;color:var(--muted)}
+.filter-opt:hover{border-color:var(--gold)}
+.filter-opt[data-state="pos"]{border-color:var(--accent);background:#20301f;color:var(--ink)}
+.filter-opt[data-state="neg"]{border-color:#8a4a3a;background:#33201b;color:var(--ink)}
+.filter-opt[data-state="pos"]::before,
+.filter-opt[data-state="neg"]::before{display:inline-block;width:.9em;font-weight:700;text-align:center}
+.filter-opt[data-state="pos"]::before{content:"+";color:var(--accent)}
+.filter-opt[data-state="neg"]::before{content:"−";color:#e28a7a}
+.filter-confirm{max-width:460px;width:460px}
+.filter-confirm .dialog-body{padding:16px 18px}
+button.primary{background:var(--gold);color:#1b1712;border-color:var(--gold);font-weight:700}
+button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 </style>
 </head>
 <body>
@@ -68,33 +97,394 @@ footer{color:var(--muted);font-size:.8rem;padding:30px 0}
 <footer>Craftingo · homebrew D&amp;D 5e crafting catalog</footer>
 </main>
 <script>
+// Progressive enhancement: live forms swap <main> in place instead of doing a
+// full page load. The URL still changes (pushState), so reload and history work.
+// Listeners are delegated to the document so they survive every swap.
 (() => {
-  document.querySelectorAll('form[data-live]').forEach((form) => {
-    let timer;
-    const submit = () => form.requestSubmit();
-    form.querySelectorAll('select').forEach((el) => {
-      el.addEventListener('change', submit);
+  let debounceTimer;
+  let getController = null;
+  let ticket = 0;
+
+  const textSelector = 'input[type="search"], input[type="text"], input[type="number"], textarea';
+
+  function captureFocus() {
+    const el = document.activeElement;
+    if (!el || el === document.body || !el.id) return null;
+    const info = { id: el.id };
+    if (el.matches(textSelector)) {
+      info.value = el.value;
+      try {
+        info.start = el.selectionStart;
+        info.end = el.selectionEnd;
+      } catch (_) {}
+    }
+    return info;
+  }
+
+  function restoreFocus(info) {
+    if (!info) return;
+    const el = document.getElementById(info.id);
+    if (!el) return;
+    if (info.value !== undefined && 'value' in el) {
+      try { el.value = info.value; } catch (_) {}
+    }
+    el.focus({ preventScroll: true });
+    if (info.start !== undefined && typeof el.setSelectionRange === 'function') {
+      try { el.setSelectionRange(info.start, info.end); } catch (_) {}
+    }
+  }
+
+  function relative(href) {
+    const u = new URL(href, location.href);
+    return u.pathname + u.search + u.hash;
+  }
+
+  // Swaps the current page with the response. Returns the final URL on success,
+  // false when the caller should fall back to a normal submit, or null when the
+  // response is stale or the session expired (already navigating).
+  async function swap(url, options) {
+    const mine = ++ticket;
+    let response;
+    try {
+      response = await fetch(url, Object.assign({
+        cache: 'no-store',
+        credentials: 'same-origin'
+      }, options || {}));
+    } catch (err) {
+      if (err && err.name === 'AbortError') return null;
+      return false;
+    }
+    if (!response.ok) return false;
+    const finalUrl = new URL(response.url);
+    if (finalUrl.pathname === '/login') {
+      window.location.assign(finalUrl.href);
+      return null;
+    }
+    if (mine !== ticket) return null;
+    let html;
+    try {
+      html = await response.text();
+    } catch (err) {
+      if (err && err.name === 'AbortError') return null;
+      return false;
+    }
+    if (mine !== ticket) return null;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const current = document.querySelector('main.wrap');
+    const next = doc.querySelector('main.wrap');
+    if (!current || !next) return false;
+
+    const focus = captureFocus();
+    const scrollY = window.scrollY;
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    current.innerHTML = next.innerHTML;
+    document.title = doc.title;
+    restoreFocus(focus);
+    window.scrollTo(0, scrollY);
+    return finalUrl.href;
+  }
+
+  function nativeSubmit(form) {
+    HTMLFormElement.prototype.submit.call(form);
+  }
+
+  async function navigate(url, push) {
+    clearTimeout(debounceTimer);
+    if (getController) {
+      getController.abort();
+      getController = null;
+    }
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    const result = await swap(url, {});
+    if (result === false) {
+      window.location.assign(url);
+      return;
+    }
+    if (typeof result === 'string') {
+      if (push) history.pushState({ live: true }, '', relative(result));
+      else history.replaceState({ live: true }, '', relative(result));
+    }
+  }
+
+  const cycleForward = { off: 'pos', pos: 'neg', neg: 'off' };
+  const cycleBackward = { off: 'neg', neg: 'pos', pos: 'off' };
+
+  function setOptionState(button, state) {
+    button.dataset.state = state;
+    button.setAttribute('aria-pressed', state === 'off' ? 'false' : 'true');
+  }
+
+  function cycleOption(button, cycle) {
+    setOptionState(button, cycle[button.dataset.state] || 'off');
+  }
+
+  function closeFilterConfirm() {
+    const confirm = document.getElementById('filter-confirm');
+    if (confirm && confirm.open) confirm.close();
+  }
+
+  function closeFilterModal() {
+    closeFilterConfirm();
+    const dialog = document.getElementById('filter-modal');
+    if (dialog && dialog.open) dialog.close();
+  }
+
+  function filterModalDirty() {
+    const dialog = document.getElementById('filter-modal');
+    if (!dialog) return false;
+    return [...dialog.querySelectorAll('[data-filter-option]')].some((btn) => (
+      (btn.dataset.state || 'off') !== (btn.dataset.initialState || 'off')
+    ));
+  }
+
+  function requestCloseFilterModal() {
+    const dialog = document.getElementById('filter-modal');
+    if (!dialog || !dialog.open) return;
+    if (!filterModalDirty()) {
+      closeFilterModal();
+      return;
+    }
+    const confirm = document.getElementById('filter-confirm');
+    if (!confirm) {
+      closeFilterModal();
+      return;
+    }
+    if (typeof confirm.showModal === 'function') confirm.showModal();
+    else confirm.setAttribute('open', '');
+  }
+
+  function openFilterModal() {
+    clearTimeout(debounceTimer);
+    const dialog = document.getElementById('filter-modal');
+    if (!dialog) return;
+    dialog.querySelectorAll('[data-filter-option]').forEach((btn) => {
+      setOptionState(btn, btn.dataset.initialState || 'off');
     });
-    form.querySelectorAll('input[type="search"], input[type="text"]').forEach((el) => {
-      el.addEventListener('input', () => {
-        clearTimeout(timer);
-        timer = setTimeout(submit, 350);
-      });
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
+  function applyFilters() {
+    const dialog = document.getElementById('filter-modal');
+    if (!dialog) return;
+    const params = new URLSearchParams();
+    const mainForm = document.getElementById('catalog-form');
+    if (mainForm) {
+      const data = new FormData(mainForm);
+      for (const key of ['q', 'sort', 'dir']) {
+        const value = data.get(key);
+        if (typeof value === 'string' && value.trim() !== '') params.set(key, value.trim());
+      }
+    }
+    const groups = {};
+    dialog.querySelectorAll('[data-filter-option]').forEach((btn) => {
+      const state = btn.dataset.state;
+      if (state === 'off') return;
+      const group = btn.dataset.filterGroup;
+      if (!groups[group]) groups[group] = [];
+      const value = btn.dataset.filterValue;
+      groups[group].push(state === 'neg' ? '!' + value : value);
     });
-    const reverse = form.querySelector('[data-reverse]');
-    if (reverse) {
-      reverse.addEventListener('click', () => {
-        const dir = form.querySelector('input[name="dir"], input[name="mdir"], input[name="cdir"]');
-        if (dir) dir.value = reverse.dataset.dir;
-        submit();
-      });
+    for (const group of ['category', 'rarity', 'source', 'magic']) {
+      if (groups[group] && groups[group].length) {
+        params.set(group, groups[group].join(', '));
+      }
+    }
+    const query = params.toString();
+    const url = query ? '/?' + query : '/';
+    document.querySelectorAll('#filter-modal[open], #filter-confirm[open]').forEach((d) => d.close());
+    navigate(url, true);
+  }
+
+  async function submitLive(form) {
+    const url = new URL(form.getAttribute('action') || location.href, location.href);
+    url.search = new URLSearchParams(new FormData(form)).toString();
+    if (getController) getController.abort();
+    const controller = new AbortController();
+    getController = controller;
+    const result = await swap(url.href, { signal: controller.signal });
+    if (getController === controller) getController = null;
+    if (result === false) {
+      nativeSubmit(form);
+    } else if (typeof result === 'string') {
+      history.pushState({ live: true }, '', relative(result));
+    }
+  }
+
+  async function submitCheckbox(form) {
+    const body = new URLSearchParams(new FormData(form)).toString();
+    const result = await swap(form.getAttribute('action'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body
+    });
+    if (result === false) {
+      nativeSubmit(form);
+    } else if (typeof result === 'string') {
+      history.replaceState({ live: true }, '', relative(result));
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const el = event.target;
+    if (!el.matches || !el.matches('input[type="search"], input[type="text"]')) return;
+    const form = el.form;
+    if (!form || !form.hasAttribute('data-live')) return;
+    const id = el.id;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      const current = id ? document.getElementById(id) : null;
+      const target = current && current.form ? current.form : form;
+      if (target.isConnected) target.requestSubmit();
+    }, 350);
+  });
+
+  document.addEventListener('change', (event) => {
+    const el = event.target;
+    if (!el.matches) return;
+    const form = el.form;
+    if (!form) return;
+    if (el.matches('select') && form.hasAttribute('data-live')) {
+      form.requestSubmit();
+    } else if (el.matches('input[type="checkbox"]') && form.hasAttribute('data-checkbox-submit')) {
+      form.requestSubmit();
     }
   });
-  document.querySelectorAll('form[data-checkbox-submit]').forEach((form) => {
-    form.querySelectorAll('input[type="checkbox"]').forEach((el) => {
-      el.addEventListener('change', () => form.requestSubmit());
-    });
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest) return;
+
+    const link = event.target.closest('a[data-live-nav]');
+    if (link) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      navigate(link.href, true);
+      return;
+    }
+
+    const option = event.target.closest('[data-filter-option]');
+    if (option) {
+      cycleOption(option, cycleForward);
+      return;
+    }
+
+    const clearGroup = event.target.closest('[data-clear-group]');
+    if (clearGroup) {
+      const key = clearGroup.dataset.clearGroup;
+      document.querySelectorAll('#filter-modal [data-filter-option]').forEach((btn) => {
+        if (btn.dataset.filterGroup === key) setOptionState(btn, 'off');
+      });
+      return;
+    }
+
+    if (event.target.closest('#open-filters')) {
+      openFilterModal();
+      return;
+    }
+
+    if (event.target.closest('[data-close-filters]')) {
+      requestCloseFilterModal();
+      return;
+    }
+
+    if (event.target.closest('#filter-modal-reset')) {
+      document.querySelectorAll('#filter-modal [data-filter-option]').forEach((btn) => setOptionState(btn, 'off'));
+      return;
+    }
+
+    if (event.target.closest('#filter-modal-apply')) {
+      applyFilters();
+      return;
+    }
+
+    if (event.target.closest('#filter-confirm-apply')) {
+      closeFilterConfirm();
+      applyFilters();
+      return;
+    }
+
+    if (event.target.closest('#filter-confirm-discard')) {
+      closeFilterModal();
+      return;
+    }
+
+    if (event.target.closest('#filter-confirm-keep')) {
+      closeFilterConfirm();
+      return;
+    }
+
+    if (event.target.matches && event.target.matches('#filter-confirm')) {
+      closeFilterConfirm();
+      return;
+    }
+
+    if (event.target.matches && event.target.matches('#filter-modal')) {
+      requestCloseFilterModal();
+      return;
+    }
+
+    const button = event.target.closest('[data-reverse]');
+    if (!button) return;
+    const form = button.form;
+    if (!form || !form.hasAttribute('data-live')) return;
+    const dir = form.querySelector('input[name="dir"], input[name="mdir"], input[name="cdir"]');
+    if (dir) dir.value = button.dataset.dir;
+    form.requestSubmit();
   });
+
+  document.addEventListener('contextmenu', (event) => {
+    if (!event.target.closest) return;
+    const option = event.target.closest('[data-filter-option]');
+    if (!option) return;
+    event.preventDefault();
+    cycleOption(option, cycleBackward);
+  });
+
+  function trapDialogCancel(id, handler) {
+    const dialog = document.getElementById(id);
+    if (!dialog) return;
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      handler();
+    });
+  }
+
+  trapDialogCancel('filter-modal', requestCloseFilterModal);
+  trapDialogCancel('filter-confirm', closeFilterConfirm);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const confirm = document.getElementById('filter-confirm');
+    const modal = document.getElementById('filter-modal');
+    if (confirm && confirm.open) {
+      event.preventDefault();
+      closeFilterConfirm();
+    } else if (modal && modal.open) {
+      event.preventDefault();
+      requestCloseFilterModal();
+    }
+  });
+
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!form.hasAttribute('data-live') && !form.hasAttribute('data-checkbox-submit')) return;
+    event.preventDefault();
+    clearTimeout(debounceTimer);
+    if (form.hasAttribute('data-live')) {
+      submitLive(form);
+    } else {
+      submitCheckbox(form);
+    }
+  });
+
+  window.addEventListener('popstate', (event) => {
+    if (!event.state || !event.state.live) return;
+    swap(location.href, {});
+  });
+
+  if (history.state === null) {
+    history.replaceState({ live: true }, '', location.href);
+  }
 })();
 </script>
 </body></html>

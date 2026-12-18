@@ -3,16 +3,71 @@
 {{if .CatalogNotice}}<div class="flash">{{.CatalogNotice}}</div>{{end}}
 <p class="muted">{{.Filter.Total}} items · {{if .User}}<a href="/inventory">your inventory</a>{{else}}<a href="/login">sign in</a> to see what you can craft{{end}}</p>
 
-<form class="panel row" method="get" action="/" data-live>
+<form class="panel row" method="get" action="/" data-live id="catalog-form">
   <input type="hidden" name="dir" value="{{.Filter.Dir}}">
+  <input type="hidden" name="category" value="{{.Filter.Category}}">
+  <input type="hidden" name="rarity" value="{{.Filter.Rarity}}">
+  <input type="hidden" name="source" value="{{.Filter.Source}}">
+  <input type="hidden" name="magic" value="{{.Filter.Magic}}">
   <div><label for="q">Search</label><input id="q" name="q" type="search" value="{{.Filter.Q}}" placeholder="name or type"></div>
-  <div><label for="category">Category</label><select id="category" name="category"><option value="">All</option>{{range .Categories}}<option {{if eq . $.Filter.Category}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-  <div><label for="rarity">Rarity</label><select id="rarity" name="rarity"><option value="">All</option>{{range .Rarities}}<option {{if eq . $.Filter.Rarity}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-  <div><label for="source">Source</label><select id="source" name="source"><option value="">All</option>{{range .Sources}}<option {{if eq . $.Filter.Source}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-  <div><label for="magic">Magic</label><select id="magic" name="magic"><option value="">All</option><option value="yes" {{if eq .Filter.Magic "yes"}}selected{{end}}>Magic only</option><option value="no" {{if eq .Filter.Magic "no"}}selected{{end}}>Mundane only</option></select></div>
   <div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Default</option><option value="name" {{if eq .Filter.Sort "name"}}selected{{end}}>Name</option><option value="category" {{if eq .Filter.Sort "category"}}selected{{end}}>Category</option><option value="rarity" {{if eq .Filter.Sort "rarity"}}selected{{end}}>Rarity</option><option value="source" {{if eq .Filter.Sort "source"}}selected{{end}}>Source</option><option value="magic" {{if eq .Filter.Sort "magic"}}selected{{end}}>Magic</option></select></div>
-  <div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Filter.Dir "desc"}}asc{{else}}desc{{end}}">Reverse</button> <a class="small" href="/">reset</a></div>
+  <div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Filter.Dir "desc"}}asc{{else}}desc{{end}}">Reverse</button></div>
+  <div><label>Filters</label><button type="button" id="open-filters">Filters{{if .FilterPills}} <span class="badge">{{len .FilterPills}}</span>{{end}}</button></div>
+  <div><label>Reset</label><a class="small" href="/" data-live-nav>Reset all</a></div>
 </form>
+
+{{if .FilterPills}}
+<div class="filter-pills">
+  <span class="small muted">Active filters:</span>
+  {{range .FilterPills}}
+  <a class="pill {{if .Negative}}neg{{else}}pos{{end}}" href="{{.RemoveURL}}" data-live-nav title="Remove {{if .Negative}}excluded{{else}}included{{end}} filter: {{.Title}}"><span class="sign">{{if .Negative}}−{{else}}+{{end}}</span>{{.Label}}</a>
+  {{end}}
+</div>
+{{end}}
+
+<dialog id="filter-modal" class="filter-dialog" aria-labelledby="filter-modal-title">
+  <header>
+    <strong id="filter-modal-title">Filters</strong>
+    <button type="button" class="small" data-close-filters>Close</button>
+  </header>
+  <div class="dialog-body">
+    <p class="small muted">Click an option to include it, click again to exclude it, and once more to turn it off. Right-click cycles backwards.</p>
+    {{range $g := .FilterGroups}}
+    <section class="filter-group">
+      <div class="filter-group-head">
+        <h3>{{$g.Label}}</h3>
+        <button type="button" class="small" data-clear-group="{{$g.Key}}" aria-label="Clear {{$g.Label}} filters">Clear</button>
+      </div>
+      <div class="filter-options">
+        {{range $g.Options}}
+        <button type="button" class="filter-opt" data-filter-option data-filter-group="{{$g.Key}}" data-filter-value="{{.Value}}" data-state="{{.State}}" data-initial-state="{{.State}}" title="{{.Title}}">{{.Label}}</button>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+  </div>
+  <footer>
+    <button type="button" class="small" id="filter-modal-reset">Clear all filters</button>
+    <span style="flex:1"></span>
+    <button type="button" data-close-filters>Cancel</button>
+    <button type="button" class="primary" id="filter-modal-apply">Apply filters</button>
+  </footer>
+</dialog>
+
+<dialog id="filter-confirm" class="filter-dialog filter-confirm" aria-labelledby="filter-confirm-title">
+  <header>
+    <strong id="filter-confirm-title">Unsaved filter changes</strong>
+  </header>
+  <div class="dialog-body">
+    <p>Do you want to apply these filters or discard the changes?</p>
+  </div>
+  <footer>
+    <button type="button" class="small" id="filter-confirm-keep">Keep editing</button>
+    <span style="flex:1"></span>
+    <button type="button" id="filter-confirm-discard">Discard</button>
+    <button type="button" class="primary" id="filter-confirm-apply">Apply filters</button>
+  </footer>
+</dialog>
 
 <div class="grid">
 {{range .Items}}
@@ -32,9 +87,9 @@
 
 {{if or .HasPrev .HasNext}}
 <div class="row" style="margin-top:18px">
-{{if .HasPrev}}<a href="/?page={{.PrevPage}}&q={{.Filter.Q}}&category={{.Filter.Category}}&rarity={{.Filter.Rarity}}&source={{.Filter.Source}}&magic={{.Filter.Magic}}&sort={{.Filter.Sort}}&dir={{.Filter.Dir}}">← previous</a>{{end}}
+{{if .HasPrev}}<a href="{{.PrevURL}}">← previous</a>{{end}}
 <span class="muted small">page {{.Filter.Page}}</span>
-{{if .HasNext}}<a href="/?page={{.NextPage}}&q={{.Filter.Q}}&category={{.Filter.Category}}&rarity={{.Filter.Rarity}}&source={{.Filter.Source}}&magic={{.Filter.Magic}}&sort={{.Filter.Sort}}&dir={{.Filter.Dir}}">next →</a>{{end}}
+{{if .HasNext}}<a href="{{.NextURL}}">next →</a>{{end}}
 </div>
 {{end}}
 {{template "foot" .}}

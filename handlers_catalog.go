@@ -2,6 +2,8 @@ package main
 
 import (
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi"
@@ -22,41 +24,58 @@ type listFilter struct {
 	Total    int
 }
 
-func matchesFilter(it catalog.Item, f listFilter) bool {
-	if f.Q != "" {
-		q := strings.ToLower(f.Q)
-		if !strings.Contains(strings.ToLower(it.Name), q) &&
-			!strings.Contains(strings.ToLower(it.Category), q) &&
-			!strings.Contains(strings.ToLower(deref(it.Subtype)), q) {
-			return false
+// queryExpr joins repeated query parameters into one filter expression so both
+// "rarity=Rare&rarity=Uncommon" and "rarity=Rare,Uncommon" work.
+func queryExpr(vals []string) string {
+	parts := make([]string, 0, len(vals))
+	for _, v := range vals {
+		if t := strings.TrimSpace(v); t != "" {
+			parts = append(parts, t)
 		}
 	}
-	if f.Category != "" && it.Category != f.Category {
-		return false
+	return strings.Join(parts, ", ")
+}
+
+func catalogURL(f listFilter, page int) string {
+	v := url.Values{}
+	if f.Q != "" {
+		v.Set("q", f.Q)
 	}
-	if f.Rarity != "" && it.Rarity != f.Rarity {
-		return false
+	if f.Category != "" {
+		v.Set("category", f.Category)
 	}
-	if f.Source != "" && it.Source != f.Source {
-		return false
+	if f.Rarity != "" {
+		v.Set("rarity", f.Rarity)
 	}
-	if f.Magic == "yes" && !it.Magic {
-		return false
+	if f.Source != "" {
+		v.Set("source", f.Source)
 	}
-	if f.Magic == "no" && it.Magic {
-		return false
+	if f.Magic != "" {
+		v.Set("magic", f.Magic)
 	}
-	return true
+	if f.Sort != "" {
+		v.Set("sort", f.Sort)
+	}
+	if f.Dir != "" {
+		v.Set("dir", f.Dir)
+	}
+	if page > 1 {
+		v.Set("page", strconv.Itoa(page))
+	}
+	if encoded := v.Encode(); encoded != "" {
+		return "/?" + encoded
+	}
+	return "/"
 }
 
 func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f := listFilter{
 		Q:        strings.TrimSpace(q.Get("q")),
-		Category: q.Get("category"),
-		Rarity:   q.Get("rarity"),
-		Source:   q.Get("source"),
-		Magic:    q.Get("magic"),
+		Category: queryExpr(q["category"]),
+		Rarity:   queryExpr(q["rarity"]),
+		Source:   queryExpr(q["source"]),
+		Magic:    queryExpr(q["magic"]),
 		Sort:     q.Get("sort"),
 		Dir:      q.Get("dir"),
 		Page:     1,
@@ -64,12 +83,14 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 	}
 	vis := cfg.visibilityForRequest(r)
 	items := vis.filter(cfg.Store.Items())
+	match := compileListFilter(f)
 	var filtered []catalog.Item
 	for _, it := range items {
-		if matchesFilter(it, f) {
+		if match.matches(it) {
 			filtered = append(filtered, it)
 		}
 	}
+	filterGroups, filterPills := buildFilterViews(items, f)
 	sortItems(filtered, f.Sort, f.Dir)
 	f.Total = len(filtered)
 	if p := q.Get("page"); p != "" {
@@ -90,11 +111,12 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 		"Filter":        f,
 		"Items":         filtered[start:end],
 		"CatalogNotice": catalogNotice(r),
-		"Categories":    distinctItemValues(items, func(it catalog.Item) string { return it.Category }),
-		"Rarities":      catalogRarities(items),
-		"Sources":       distinctItemValues(items, func(it catalog.Item) string { return it.Source }),
+		"FilterGroups":  filterGroups,
+		"FilterPills":   filterPills,
 		"PrevPage":      f.Page - 1,
 		"NextPage":      f.Page + 1,
+		"PrevURL":       catalogURL(f, f.Page-1),
+		"NextURL":       catalogURL(f, f.Page+1),
 		"HasPrev":       start > 0,
 		"HasNext":       end < len(filtered),
 	})
