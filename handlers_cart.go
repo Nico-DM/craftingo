@@ -145,21 +145,18 @@ func (cfg *apiConfig) cartState(r *http.Request) ([]crafting.Unit, map[string]in
 	return units, reserved, lines, nil
 }
 
-// availableUnits is the campaign inventory minus every pending request's hold.
-func (cfg *apiConfig) availableUnits(r *http.Request) ([]crafting.Unit, error) {
-	campaignID, err := cfg.currentCampaignID(r)
-	if err != nil || campaignID == "" {
-		return nil, err
-	}
-	units, err := cfg.loadCampaignUnits(r.Context(), cfg.Q, campaignID)
+// cartWorkingUnits is the campaign inventory minus pending holds with the
+// viewer's cart lines applied, so recipe pages plan the next cart line against
+// the same working set as handleCartAdd. Earlier cart outputs can feed it.
+func (cfg *apiConfig) cartWorkingUnits(r *http.Request) ([]crafting.Unit, error) {
+	units, reserved, lines, err := cfg.cartState(r)
 	if err != nil {
 		return nil, err
 	}
-	reserved, err := cfg.pendingReservations(r.Context(), cfg.Q, campaignID, units, "")
-	if err != nil {
-		return nil, err
+	if units == nil {
+		return nil, nil
 	}
-	return unitsWithReservations(units, reserved), nil
+	return applyCartLines(unitsWithReservations(units, reserved), lines), nil
 }
 
 // pendingReservations replays every pending request in submission order against

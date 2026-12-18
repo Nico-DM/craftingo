@@ -196,6 +196,55 @@ func TestCraftedTraitQuantityCountsTowardTraitGroup(t *testing.T) {
 	}
 }
 
+func TestPlanCreditsCommittedUnitToLaterTraitGroup(t *testing.T) {
+	item := &catalog.Item{
+		ID: "flame-tongue", Name: "Flame Tongue", Rarity: "Rare",
+		Recipe: &catalog.Recipe{Kind: "groups", Rarity: "Rare", Groups: []catalog.Group{
+			{
+				Quantity: 1,
+				Options: []catalog.Option{{
+					Forms:     []catalog.Form{{Kind: "item", Name: "Greatsword", ID: "greatsword", Mundane: true}},
+					GroupsAll: []string{"Sword"},
+				}},
+			},
+			{
+				Quantity: 8,
+				Options:  []catalog.Option{{Traits: []string{"Fiery"}}},
+			},
+		}},
+	}
+	units := []Unit{
+		{
+			ID: "greatsword", Kind: "crafted", FormKind: "item", ItemID: "greatsword",
+			Name: "Greatsword", Category: "Weapon", Rarity: "Rare",
+			Trait: "Fiery", TraitQty: 6, Groups: []string{"Melee", "Cleaver", "Lucky", "Sword"},
+			Quantity: 1,
+		},
+		{ID: "rare-ore", Kind: "material", FormKind: "raw", FormName: "Metal", Rarity: "Rare", Trait: "Fiery", Quantity: 4},
+		{ID: "extra-ore", Kind: "material", FormKind: "raw", FormName: "Metal", Rarity: "Legendary", Trait: "Fiery", Quantity: 20},
+	}
+	plan := (&Calculator{}).Plan(item, units)
+	if !plan.Valid {
+		t.Fatalf("expected a valid plan: %s", plan.Error)
+	}
+	if plan.Output.Trait != "Fiery" || plan.Output.TraitQty != 8 {
+		t.Fatalf("output trait = %q (%d), want Fiery (8)", plan.Output.Trait, plan.Output.TraitQty)
+	}
+	if len(plan.Consumed) != 2 {
+		t.Fatalf("expected the greatsword and 2 metal, got %+v", plan.Consumed)
+	}
+	byID := map[string]Allocation{}
+	for _, a := range plan.Consumed {
+		byID[a.UnitID] = a
+	}
+	if byID["greatsword"].Quantity != 1 || byID["rare-ore"].Quantity != 2 {
+		t.Fatalf("consumed = %+v, want greatsword x1 and rare-ore x2", plan.Consumed)
+	}
+	if len(plan.Groups) != 2 || len(plan.Groups[1].Consumed) != 2 {
+		t.Fatalf("second group should credit the greatsword and add 2 metal: %+v", plan.Groups)
+	}
+}
+
 func TestCraftedTraitStackConsumesOnlyNeededItems(t *testing.T) {
 	item := &catalog.Item{
 		ID: "test", Name: "Test",

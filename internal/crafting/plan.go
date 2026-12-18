@@ -162,8 +162,9 @@ func ApplyPlan(units []Unit, p Plan) []Unit {
 	return kept
 }
 
-// allocate chooses an option for every group. Groups are independent at this
-// stage: the same unit may satisfy more than one group, exactly like Evaluate.
+// allocate chooses an option for every group. A unit counts toward every group
+// it qualifies for: quantities already committed by earlier groups are credited
+// to later groups before any additional stock is consumed.
 func allocate(groups []catalog.Group, gi int, units []Unit, prior []GroupPlan, attempts *int) ([]GroupPlan, bool) {
 	if gi >= len(groups) {
 		return prior, true
@@ -197,7 +198,7 @@ func allocate(groups []catalog.Group, gi int, units []Unit, prior []GroupPlan, a
 
 	for _, oi := range order {
 		opt := options[oi]
-		allocs, ok := consumeOption(units, g, opt, bound, traitBased, groups)
+		allocs, ok := consumeOption(units, g, opt, bound, traitBased, groups, prior)
 		if !ok {
 			continue
 		}
@@ -237,15 +238,34 @@ func optionAvailable(units []Unit, g catalog.Group, opt catalog.Option, bound st
 	return total
 }
 
-func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool, groups []catalog.Group) ([]Allocation, bool) {
+// committedQuantities reports how many items from each stack earlier groups
+// already committed. Groups share the same pool, and mergeConsumed keeps the
+// largest quantity per stack, so the committed amount is the max.
+func committedQuantities(prior []GroupPlan) map[string]int {
+	committed := map[string]int{}
+	for _, gp := range prior {
+		for _, a := range gp.Consumed {
+			if a.Quantity > committed[a.UnitID] {
+				committed[a.UnitID] = a.Quantity
+			}
+		}
+	}
+	return committed
+}
+
+func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool, groups []catalog.Group, prior []GroupPlan) ([]Allocation, bool) {
 	need := g.Quantity
 	if need <= 0 {
 		return nil, true
 	}
+	committed := committedQuantities(prior)
 
 	type candidate struct {
 		unit        Unit
-		amount      int
+		already     int // items already committed by earlier groups
+		remaining   int // items still free for this group
+		perUnit     int // contribution of one item to this group
+		amount      int // total potential contribution
 		flexibility int
 	}
 	var candidates []candidate
@@ -262,15 +282,18 @@ func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound stri
 		if !MatchOption(u, opt) {
 			continue
 		}
-		amount := u.Quantity
-		if traitBased {
-			amount = unitTraitAmount(u)
+		already := min(committed[u.ID], u.Quantity)
+		perUnit := 1
+		if traitBased && u.Kind == "crafted" {
+			perUnit = craftedTraitPerItem(u)
 		}
+		amount := u.Quantity * perUnit
 		if amount <= 0 {
 			continue
 		}
 		candidates = append(candidates, candidate{
-			unit: u, amount: amount,
+			unit: u, already: already, remaining: u.Quantity - already,
+			perUnit: perUnit, amount: amount,
 			flexibility: unitFlexibility(u, groups),
 		})
 	}
@@ -285,39 +308,59 @@ func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound stri
 	})
 
 	var allocs []Allocation
+	allocIndex := map[string]int{}
+	addAlloc := func(u Unit, qty int) {
+		if qty <= 0 {
+			return
+		}
+		if idx, ok := allocIndex[u.ID]; ok {
+			allocs[idx].Quantity += qty
+			return
+		}
+		allocIndex[u.ID] = len(allocs)
+		allocs = append(allocs, Allocation{
+			UnitID: u.ID, Name: u.Name, Kind: u.Kind,
+			Rarity: u.Rarity, Trait: u.Trait, TraitQty: u.TraitQty, Quantity: qty,
+		})
+	}
+
+	// Credit units already committed by earlier groups before consuming more:
+	// the same Greatsword that satisfies a [Sword] Weapon group also counts
+	// toward an 8x Fiery group.
 	for _, cand := range candidates {
 		if need <= 0 {
 			break
 		}
-		u := cand.unit
-		take := cand.amount
-		if u.Kind == "crafted" && traitBased {
-			// A crafted stack contributes TraitQty per item. Consume only as
-			// many items as the remaining trait units need.
-			perItem := craftedTraitPerItem(u)
-			items := (need + perItem - 1) / perItem
-			if items > u.Quantity {
-				items = u.Quantity
-			}
-			if items < 1 {
-				break
-			}
-			take = items * perItem
-			allocs = append(allocs, Allocation{
-				UnitID: u.ID, Name: u.Name, Kind: u.Kind,
-				Rarity: u.Rarity, Trait: u.Trait, TraitQty: u.TraitQty, Quantity: items,
-			})
-			need -= take
+		if cand.already <= 0 {
 			continue
 		}
-		if take > need {
-			take = need
+		addAlloc(cand.unit, cand.already)
+		need -= cand.already * cand.perUnit
+		if need < 0 {
+			need = 0
 		}
-		need -= take
-		allocs = append(allocs, Allocation{
-			UnitID: u.ID, Name: u.Name, Kind: u.Kind,
-			Rarity: u.Rarity, Trait: u.Trait, TraitQty: u.TraitQty, Quantity: take,
-		})
+	}
+
+	for _, cand := range candidates {
+		if need <= 0 {
+			break
+		}
+		if cand.remaining <= 0 {
+			continue
+		}
+		items := cand.remaining
+		if cand.perUnit > 1 {
+			// A crafted stack contributes TraitQty per item. Consume only as
+			// many items as the remaining trait units need.
+			items = min((need+cand.perUnit-1)/cand.perUnit, cand.remaining)
+		} else if items > need {
+			items = need
+		}
+		if items < 1 {
+			continue
+		}
+		addAlloc(cand.unit, items)
+		need -= items * cand.perUnit
 	}
 	if need > 0 {
 		return nil, false

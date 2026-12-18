@@ -26,7 +26,7 @@
           {{range .Plan.Groups}}
             <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div>
             <ul class="small muted">
-            {{range .Consumed}}<li>{{.Name}} ×{{.Quantity}}{{if .Trait}} · {{.Trait}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
+            {{range .Consumed}}<li>{{.Name}} ×{{.Quantity}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
             </ul>
           {{end}}
         </details>

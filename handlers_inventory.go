@@ -506,7 +506,7 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 	var res crafting.Result
 	checked := false
 	if item != nil && item.Recipe != nil && item.Recipe.Kind == "groups" {
-		if units, err := cfg.availableUnits(r); err == nil {
+		if units, err := cfg.cartWorkingUnits(r); err == nil {
 			checked = true
 			res = vis.calculator(cfg.Store).Evaluate(item, units, 0)
 		}

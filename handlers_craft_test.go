@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Nico-DM/craftingo/internal/catalog"
+	"github.com/Nico-DM/craftingo/internal/crafting"
 )
 
 func strptr(s string) *string { return &s }
@@ -334,5 +335,65 @@ func TestComboNameUsesBaseFirstPattern(t *testing.T) {
 	form := combo.Recipe.Groups[0].Options[0].Forms[0]
 	if combo.Recipe.Groups[0].Quantity != 4 || form.Kind != "item" || form.ID != base.ID {
 		t.Fatalf("composed recipe = %+v, want 4x %s", combo.Recipe.Groups[0], base.Name)
+	}
+}
+
+func TestFlameTongueComboCanUseGreatswordFromCart(t *testing.T) {
+	arch := &catalog.Item{
+		ID:        "flame-tongue",
+		Name:      "Flame Tongue",
+		Rarity:    "Rare",
+		Magic:     true,
+		Archetype: &catalog.Archetype{Kind: "modifier", Base: catalog.BaseSelector{Kind: "category", Name: "Weapon"}},
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{
+			{Quantity: 1, Options: []catalog.Option{{
+				Forms:     []catalog.Form{{Kind: "generic", Name: "Weapon"}},
+				GroupsAll: []string{"Sword"},
+			}}},
+			{Quantity: 8, Options: []catalog.Option{{Traits: []string{"Fiery"}}}},
+		}},
+	}
+	greatsword := &catalog.Item{
+		ID:       "greatsword",
+		Name:     "Greatsword",
+		Category: "Weapon",
+		Rarity:   "Common",
+		Groups:   strptr("Melee, Cleaver, Lucky, Sword"),
+		Recipe: &catalog.Recipe{Kind: "groups", Rarity: "Common", Groups: []catalog.Group{
+			{Quantity: 6, Options: []catalog.Option{{
+				Forms: []catalog.Form{{Kind: "raw", Name: "Metal"}},
+			}}},
+		}},
+	}
+	combo := composeCombo(arch, greatsword)
+	units := []crafting.Unit{
+		{ID: "rare-metal", Kind: "material", FormKind: "raw", FormName: "Metal", Rarity: "Rare", Trait: "Fiery", Quantity: 10},
+		{ID: "legendary-metal", Kind: "material", FormKind: "raw", FormName: "Metal", Rarity: "Legendary", Trait: "Fiery", Quantity: 20},
+	}
+
+	calc := &crafting.Calculator{}
+	greatswordPlan := calc.Plan(greatsword, units)
+	if !greatswordPlan.Valid {
+		t.Fatalf("greatsword cart line invalid: %s", greatswordPlan.Error)
+	}
+	// Mirror planCartLines: consume the base line's materials and feed its
+	// virtual output to the next line.
+	working := crafting.ApplyPlan(units, greatswordPlan)
+	out := greatswordPlan.Output
+	out.ID = "cart:greatsword"
+	working = append(working, out)
+
+	comboPlan := calc.Plan(combo, working)
+	if !comboPlan.Valid {
+		t.Fatalf("Flame Tongue Greatsword should use the cart's rare greatsword: %s", comboPlan.Error)
+	}
+	if comboPlan.Output.Name != "Flame Tongue Greatsword" {
+		t.Fatalf("combo output = %q, want Flame Tongue Greatsword", comboPlan.Output.Name)
+	}
+	if comboPlan.Output.Trait != "Fiery" || comboPlan.Output.TraitQty != 8 {
+		t.Fatalf("combo trait = %q (%d), want Fiery (8)", comboPlan.Output.Trait, comboPlan.Output.TraitQty)
+	}
+	if len(comboPlan.Consumed) != 2 {
+		t.Fatalf("combo should reserve the greatsword and 2 metal, got %+v", comboPlan.Consumed)
 	}
 }
