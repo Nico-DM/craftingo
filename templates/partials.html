@@ -68,33 +68,182 @@ footer{color:var(--muted);font-size:.8rem;padding:30px 0}
 <footer>Craftingo · homebrew D&amp;D 5e crafting catalog</footer>
 </main>
 <script>
+// Progressive enhancement: live forms swap <main> in place instead of doing a
+// full page load. The URL still changes (pushState), so reload and history work.
+// Listeners are delegated to the document so they survive every swap.
 (() => {
-  document.querySelectorAll('form[data-live]').forEach((form) => {
-    let timer;
-    const submit = () => form.requestSubmit();
-    form.querySelectorAll('select').forEach((el) => {
-      el.addEventListener('change', submit);
+  let debounceTimer;
+  let getController = null;
+  let ticket = 0;
+
+  const textSelector = 'input[type="search"], input[type="text"], input[type="number"], textarea';
+
+  function captureFocus() {
+    const el = document.activeElement;
+    if (!el || el === document.body || !el.id) return null;
+    const info = { id: el.id };
+    if (el.matches(textSelector)) {
+      info.value = el.value;
+      try {
+        info.start = el.selectionStart;
+        info.end = el.selectionEnd;
+      } catch (_) {}
+    }
+    return info;
+  }
+
+  function restoreFocus(info) {
+    if (!info) return;
+    const el = document.getElementById(info.id);
+    if (!el) return;
+    if (info.value !== undefined && 'value' in el) {
+      try { el.value = info.value; } catch (_) {}
+    }
+    el.focus({ preventScroll: true });
+    if (info.start !== undefined && typeof el.setSelectionRange === 'function') {
+      try { el.setSelectionRange(info.start, info.end); } catch (_) {}
+    }
+  }
+
+  function relative(href) {
+    const u = new URL(href, location.href);
+    return u.pathname + u.search + u.hash;
+  }
+
+  // Swaps the current page with the response. Returns the final URL on success,
+  // false when the caller should fall back to a normal submit, or null when the
+  // response is stale or the session expired (already navigating).
+  async function swap(url, options) {
+    const mine = ++ticket;
+    let response;
+    try {
+      response = await fetch(url, Object.assign({
+        cache: 'no-store',
+        credentials: 'same-origin'
+      }, options || {}));
+    } catch (err) {
+      if (err && err.name === 'AbortError') return null;
+      return false;
+    }
+    if (!response.ok) return false;
+    const finalUrl = new URL(response.url);
+    if (finalUrl.pathname === '/login') {
+      window.location.assign(finalUrl.href);
+      return null;
+    }
+    if (mine !== ticket) return null;
+    let html;
+    try {
+      html = await response.text();
+    } catch (err) {
+      if (err && err.name === 'AbortError') return null;
+      return false;
+    }
+    if (mine !== ticket) return null;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const current = document.querySelector('main.wrap');
+    const next = doc.querySelector('main.wrap');
+    if (!current || !next) return false;
+
+    const focus = captureFocus();
+    const scrollY = window.scrollY;
+    current.innerHTML = next.innerHTML;
+    document.title = doc.title;
+    restoreFocus(focus);
+    window.scrollTo(0, scrollY);
+    return finalUrl.href;
+  }
+
+  function nativeSubmit(form) {
+    HTMLFormElement.prototype.submit.call(form);
+  }
+
+  async function submitLive(form) {
+    const url = new URL(form.getAttribute('action') || location.href, location.href);
+    url.search = new URLSearchParams(new FormData(form)).toString();
+    if (getController) getController.abort();
+    const controller = new AbortController();
+    getController = controller;
+    const result = await swap(url.href, { signal: controller.signal });
+    if (getController === controller) getController = null;
+    if (result === false) {
+      nativeSubmit(form);
+    } else if (typeof result === 'string') {
+      history.pushState({ live: true }, '', relative(result));
+    }
+  }
+
+  async function submitCheckbox(form) {
+    const body = new URLSearchParams(new FormData(form)).toString();
+    const result = await swap(form.getAttribute('action'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body
     });
-    form.querySelectorAll('input[type="search"], input[type="text"]').forEach((el) => {
-      el.addEventListener('input', () => {
-        clearTimeout(timer);
-        timer = setTimeout(submit, 350);
-      });
-    });
-    const reverse = form.querySelector('[data-reverse]');
-    if (reverse) {
-      reverse.addEventListener('click', () => {
-        const dir = form.querySelector('input[name="dir"], input[name="mdir"], input[name="cdir"]');
-        if (dir) dir.value = reverse.dataset.dir;
-        submit();
-      });
+    if (result === false) {
+      nativeSubmit(form);
+    } else if (typeof result === 'string') {
+      history.replaceState({ live: true }, '', relative(result));
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const el = event.target;
+    if (!el.matches || !el.matches('input[type="search"], input[type="text"]')) return;
+    const form = el.form;
+    if (!form || !form.hasAttribute('data-live')) return;
+    const id = el.id;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      const current = id ? document.getElementById(id) : null;
+      const target = current && current.form ? current.form : form;
+      if (target.isConnected) target.requestSubmit();
+    }, 350);
+  });
+
+  document.addEventListener('change', (event) => {
+    const el = event.target;
+    if (!el.matches) return;
+    const form = el.form;
+    if (!form) return;
+    if (el.matches('select') && form.hasAttribute('data-live')) {
+      form.requestSubmit();
+    } else if (el.matches('input[type="checkbox"]') && form.hasAttribute('data-checkbox-submit')) {
+      form.requestSubmit();
     }
   });
-  document.querySelectorAll('form[data-checkbox-submit]').forEach((form) => {
-    form.querySelectorAll('input[type="checkbox"]').forEach((el) => {
-      el.addEventListener('change', () => form.requestSubmit());
-    });
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest) return;
+    const button = event.target.closest('[data-reverse]');
+    if (!button) return;
+    const form = button.form;
+    if (!form || !form.hasAttribute('data-live')) return;
+    const dir = form.querySelector('input[name="dir"], input[name="mdir"], input[name="cdir"]');
+    if (dir) dir.value = button.dataset.dir;
+    form.requestSubmit();
   });
+
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!form.hasAttribute('data-live') && !form.hasAttribute('data-checkbox-submit')) return;
+    event.preventDefault();
+    clearTimeout(debounceTimer);
+    if (form.hasAttribute('data-live')) {
+      submitLive(form);
+    } else {
+      submitCheckbox(form);
+    }
+  });
+
+  window.addEventListener('popstate', (event) => {
+    if (!event.state || !event.state.live) return;
+    swap(location.href, {});
+  });
+
+  if (history.state === null) {
+    history.replaceState({ live: true }, '', location.href);
+  }
 })();
 </script>
 </body></html>
