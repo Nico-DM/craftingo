@@ -165,7 +165,7 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 	autoPlan := crafting.Plan{Error: "Sign in to see an automatic proposal."}
 	targetRarities := targetRarityChoices(combo)
 	if _, ok := currentUser(r); ok {
-		if units, err := cfg.cartWorkingUnits(r); err == nil {
+		if units, err := cfg.cartWorkingUnits(r); err == nil && units != nil {
 			checked = true
 			if combo.Recipe != nil && combo.Recipe.Kind == "groups" {
 				calc := vis.calculator(cfg.Store)

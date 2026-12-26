@@ -79,9 +79,10 @@ func (cfg *apiConfig) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cfg.render(w, r, "login.html", map[string]any{
-		"Title": "Sign in",
-		"Next":  r.URL.Query().Get("next"),
-		"Error": r.URL.Query().Get("error"),
+		"Title":    "Sign in",
+		"Next":     r.URL.Query().Get("next"),
+		"Error":    r.URL.Query().Get("error"),
+		"Username": "",
 	})
 }
 
@@ -100,6 +101,7 @@ func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if err != nil || !checkPassword(u.PasswordHash, password) {
 		cfg.render(w, r, "login.html", map[string]any{
 			"Title": "Sign in", "Next": next, "Error": "Wrong username or password",
+			"Username": username,
 		})
 		return
 	}

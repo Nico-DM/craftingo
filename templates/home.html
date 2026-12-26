@@ -89,7 +89,7 @@
     {{if .ShortDescription}}<div class="small">{{.ShortDescription}}</div>{{end}}
   </div>
 {{else}}
-  <div class="panel">No items match those filters.</div>
+  <div class="panel">{{if or .Filter.Q .Filter.Category .Filter.Rarity .Filter.Source .Filter.Magic}}No items match those filters. <a href="/" data-live-nav>Clear search and filters</a>{{else}}No catalog items are visible in this campaign yet.{{if .IsDM}} <a href="/admin/items">Manage item visibility</a>{{end}}{{end}}</div>
 {{end}}
 </div>
 

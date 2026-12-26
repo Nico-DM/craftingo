@@ -11,7 +11,7 @@
 {{end}}
 <div class="small muted">Output: {{.Output.Quantity}}× {{.Output.Name}} · <span class="{{rarityClass .Output.Rarity}}">{{.Output.Rarity}}</span>{{if .Output.Trait}} · {{.Output.Trait}} ({{.Output.TraitQty}}){{else}} · Basic{{end}}{{range .Output.Tags}} · <span class="badge">{{.}}</span>{{end}}</div>
 {{else}}
-<div class="flash err">{{.Error}}</div>
+<div class="flash err" role="alert">{{.Error}}</div>
 {{end}}
 {{end}}
 
@@ -91,6 +91,6 @@
 {{define "selectionPicker"}}{{template "materialPicker" .}}{{end}}
 
 {{define "planExcess"}}
-{{if .Excess}}<div class="flash">This selection consumes more than the recipe requires. Extra selected units are still consumed.</div>{{end}}
+{{if .Excess}}<div class="flash" role="status">This selection consumes more than the recipe requires. Extra selected units are still consumed.</div>{{end}}
 {{if .Extra}}<div class="small muted">Also consumed (not needed by any requirement): {{range $i, $a := .Extra}}{{if $i}} · {{end}}{{$a.Name}} ×{{$a.Quantity}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>{{end}}
 {{end}}

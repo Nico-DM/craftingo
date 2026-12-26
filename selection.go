@@ -13,6 +13,15 @@ import (
 
 const selectionFieldPrefix = "sel_"
 
+// validationError carries a user-facing form message that is shown verbatim.
+type validationError string
+
+func (e validationError) Error() string { return string(e) }
+
+func validationErrorf(format string, args ...any) error {
+	return validationError(fmt.Sprintf(format, args...))
+}
+
 // materialChoice is one stack shown in the manual material picker. Selected is
 // the current quantity from the explicit selection (zero when the line uses the
 // automatic planner); Auto is the quantity the automatic plan would take.
@@ -68,10 +77,10 @@ func selectionFromForm(r *http.Request) (crafting.Selection, bool, error) {
 		}
 		qty, err := strconv.Atoi(raw)
 		if err != nil {
-			return nil, true, fmt.Errorf("Selected quantities must be whole numbers.")
+			return nil, true, validationErrorf("Selected quantities must be whole numbers.")
 		}
 		if qty < 0 {
-			return nil, true, fmt.Errorf("Selected quantities cannot be negative.")
+			return nil, true, validationErrorf("Selected quantities cannot be negative.")
 		}
 		if qty > 0 {
 			sel[id] = qty
@@ -148,16 +157,51 @@ func selectionFromConsumed(consumed []crafting.Allocation) crafting.Selection {
 	return sel
 }
 
+// selectionsEqual reports whether two explicit selections consume the same
+// stacks and quantities. A nil selection is equal to an empty one.
+func selectionsEqual(a, b crafting.Selection) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for id, qty := range a {
+		if b[id] != qty {
+			return false
+		}
+	}
+	return true
+}
+
+// selectionMatchesProposal reports whether an explicit selection is exactly
+// what the automatic planner would propose, either normally or for one of the
+// supported target rarities. Accepted proposals are stored as explicit
+// selections so the reserved units stay fixed, and this keeps their cart label
+// accurate.
+func selectionMatchesProposal(calc *crafting.Calculator, item *catalog.Item, units []crafting.Unit, selection crafting.Selection, preferredTrait string) bool {
+	if len(selection) == 0 {
+		return false
+	}
+	matches := func(plan crafting.Plan) bool {
+		return plan.Valid && selectionsEqual(selection, selectionFromConsumed(plan.Consumed))
+	}
+	if matches(calc.PlanWithTrait(item, units, preferredTrait)) {
+		return true
+	}
+	for _, rarity := range targetRarityChoices(item) {
+		if matches(calc.PlanWithTargetRarity(item, units, rarity, preferredTrait)) {
+			return true
+		}
+	}
+	return false
+}
+
 // materialChoices lists the usable stacks. Selected is the explicit manual
 // selection (zero when none is stored); Auto records what the automatic
 // proposal would use so the UI can show both without overwriting either.
 func materialChoices(item *catalog.Item, units []crafting.Unit, selection crafting.Selection, autoPlan crafting.Plan) []materialChoice {
 	usable := crafting.UsableUnits(item, units)
 	selected := map[string]int{}
-	if selection != nil {
-		for id, qty := range selection {
-			selected[id] = qty
-		}
+	for id, qty := range selection {
+		selected[id] = qty
 	}
 	auto := map[string]int{}
 	if autoPlan.Valid {

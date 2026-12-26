@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -47,5 +48,20 @@ func TestFormatTime(t *testing.T) {
 	}
 	if got := formatTime(""); got != "" {
 		t.Fatalf("formatTime(empty) = %q, want empty", got)
+	}
+}
+
+func TestURLMsgEscapesQueryValues(t *testing.T) {
+	raw := "Couldn't add A+B & C #1?"
+	escaped := urlMsg(raw)
+	if strings.ContainsAny(escaped, " #&?") || strings.Contains(escaped, "++") {
+		t.Fatalf("urlMsg(%q) = %q, still contains unsafe query characters", raw, escaped)
+	}
+	got, err := url.QueryUnescape(escaped)
+	if err != nil {
+		t.Fatalf("url.QueryUnescape(%q): %v", escaped, err)
+	}
+	if got != raw {
+		t.Fatalf("round trip = %q, want %q", got, raw)
 	}
 }

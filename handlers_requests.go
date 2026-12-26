@@ -146,6 +146,10 @@ func (cfg *apiConfig) handleRequestCancel(w http.ResponseWriter, r *http.Request
 		http.Error(w, "You can only cancel your own requests", http.StatusForbidden)
 		return
 	}
+	if req.Status != "pending" {
+		redirectErr(w, r, "/requests?error="+urlMsg("That request was already decided and cannot be cancelled."))
+		return
+	}
 	if err := cfg.Q.CancelCraftRequest(r.Context(), database.CancelCraftRequestParams{
 		ID: req.ID, RequesterID: u.ID, DecidedAt: sql.NullString{String: now(), Valid: true},
 	}); err != nil {

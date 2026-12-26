@@ -2,10 +2,10 @@
 <p class="small"><a href="/inventory">← inventory</a></p>
 <h1>My craft requests</h1>
 {{if .Campaign}}<p class="muted">{{.Campaign}}</p>{{end}}
-{{if .Submitted}}<div class="flash">Request submitted. Your DM has to approve it before the materials are consumed.</div>{{end}}
-{{if .Cancelled}}<div class="flash">Request cancelled. Its materials are available again.</div>{{end}}
-{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
-{{if .NoCampaign}}<div class="flash">You are not in a campaign yet. Ask your dungeon master to add you.</div>{{end}}
+{{if .Submitted}}<div class="flash" role="status">Request submitted. Your DM has to approve it before the materials are consumed.</div>{{end}}
+{{if .Cancelled}}<div class="flash" role="status">Request cancelled. Its materials are available again.</div>{{end}}
+{{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
+{{if .NoCampaign}}<div class="flash" role="status">You are not in a campaign yet. Ask your dungeon master to add you.</div>{{end}}
 
 {{range .Requests}}
 {{$req := .}}
@@ -13,7 +13,7 @@
   <div class="row" style="justify-content:space-between">
     <div>
       <strong>Request</strong>
-      <span class="small muted">· {{formatTime .CreatedAt}}</span>
+      <span class="small muted">· submitted {{formatTime .CreatedAt}}{{if .DecidedAt}} · decided {{formatTime .DecidedAt}}{{end}}</span>
       <span class="badge">{{.Status}}</span>
     </div>
     {{if .CanCancel}}<form method="post" action="/requests/{{.ID}}/cancel" data-confirm="Cancel this craft request? Its reserved materials will be released."><button class="small">Cancel request</button></form>{{end}}
@@ -40,6 +40,6 @@
   {{if eq .Status "pending"}}<div class="small muted">Materials are reserved while this request waits for the DM.</div>{{end}}
 </div>
 {{else}}
-<div class="panel muted">You have not submitted any craft requests yet. Build a cart in the inventory and submit it.</div>
+<div class="panel muted">You have not submitted any craft requests yet. <a href="/inventory#cart">Build a cart in the inventory</a> and submit it for your DM to review.</div>
 {{end}}
 {{template "foot" .}}

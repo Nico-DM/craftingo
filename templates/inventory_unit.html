@@ -1,6 +1,8 @@
 {{template "head" .}}
-<p class="small"><a href="/inventory">← inventory</a></p>
+<p class="small"><a href="{{.BackHref}}">← inventory</a></p>
 <h1>{{.Unit.Name}}</h1>
+{{if .Noted}}<div class="flash" role="status">Note saved.</div>{{end}}
+{{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 <div>
 <span class="badge {{rarityClass .Unit.Rarity}}">{{.Unit.Rarity}}</span>
 <span class="badge">{{if eq .Unit.Kind "material"}}material{{else}}crafted{{end}}</span>

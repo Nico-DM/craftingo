@@ -179,3 +179,47 @@ func TestHasProposalValues(t *testing.T) {
 		t.Fatal("a positive Auto quantity is a proposal value")
 	}
 }
+
+func TestSelectionsEqual(t *testing.T) {
+	if !selectionsEqual(nil, nil) || !selectionsEqual(crafting.Selection{}, nil) {
+		t.Fatal("nil and empty selections should be equal")
+	}
+	a := crafting.Selection{"a": 2, "b": 1}
+	b := crafting.Selection{"a": 2, "b": 1}
+	if !selectionsEqual(a, b) {
+		t.Fatal("identical selections should be equal")
+	}
+	if selectionsEqual(a, crafting.Selection{"a": 2}) {
+		t.Fatal("different lengths should not be equal")
+	}
+	if selectionsEqual(a, crafting.Selection{"a": 3, "b": 1}) {
+		t.Fatal("different quantities should not be equal")
+	}
+}
+
+func TestSelectionMatchesProposal(t *testing.T) {
+	item := &catalog.Item{
+		ID: "test", Name: "Test", Rarity: "Common",
+		Recipe: &catalog.Recipe{Kind: "groups", Rarity: "Common", Groups: []catalog.Group{{
+			Quantity: 2, TraitMode: "fixed",
+			Options: []catalog.Option{{Forms: []catalog.Form{{Kind: "raw", Name: "Metal"}}}},
+		}}},
+	}
+	units := []crafting.Unit{
+		{ID: "common", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Common Metal", Rarity: "Common", Quantity: 5},
+		{ID: "rare", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Rare Metal", Rarity: "Rare", Quantity: 5},
+	}
+	calc := &crafting.Calculator{}
+	if selectionMatchesProposal(calc, item, units, nil, "") {
+		t.Fatal("empty selection should not match a proposal")
+	}
+	if !selectionMatchesProposal(calc, item, units, crafting.Selection{"common": 2}, "") {
+		t.Fatal("default automatic selection should match")
+	}
+	if !selectionMatchesProposal(calc, item, units, crafting.Selection{"rare": 2}, "") {
+		t.Fatal("target-rarity automatic selection should match")
+	}
+	if selectionMatchesProposal(calc, item, units, crafting.Selection{"common": 1, "rare": 1}, "") {
+		t.Fatal("a mixed selection is custom, not an automatic proposal")
+	}
+}

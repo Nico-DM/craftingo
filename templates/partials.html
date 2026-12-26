@@ -10,11 +10,15 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-serif,Georgia,"Times New Roman",serif}
 a{color:var(--gold);text-decoration:none} a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.skip-link{position:absolute;left:12px;top:-60px;z-index:100;background:var(--gold);color:#1b1712;padding:8px 12px;border-radius:6px;font-weight:700}
+.skip-link:focus{top:12px}
 .wrap{max-width:1100px;margin:0 auto;padding:24px}
 nav.top{background:#12100c;border-bottom:1px solid var(--line)}
 nav.top .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 24px}
 nav.top .brand{font-weight:700;font-size:1.25rem;letter-spacing:.04em;color:var(--gold)}
 nav.top a{color:var(--ink)} nav.top .spacer{flex:1}
+nav.top a[aria-current="page"]{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:600px){
   nav.top .wrap{padding:10px 16px;gap:8px 14px}
   nav.top .brand{font-size:1.1rem}
@@ -42,6 +46,7 @@ th{color:var(--muted);font-weight:600;font-size:.85rem;text-transform:uppercase;
 .md table{margin:10px 0}
 input,select,textarea,button{font:inherit;color:var(--ink);background:#15120e;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 button{cursor:pointer;background:var(--panel2);border-color:#6a5639} button:hover{border-color:var(--gold)}
+button:disabled{opacity:.45;cursor:not-allowed} button:disabled:hover{border-color:var(--line)}
 label{display:block;font-size:.82rem;color:var(--muted);margin:8px 0 3px;font-family:ui-sans-serif,system-ui,sans-serif}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .opt{padding:6px 0;border-bottom:1px dashed var(--line)} .opt:last-child{border-bottom:0}
@@ -90,8 +95,9 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to content</a>
 {{template "nav" .}}
-<main class="wrap">
+<main class="wrap" id="main-content">
 {{end}}
 
 {{define "foot"}}
@@ -269,6 +275,10 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
   function applyFilters() {
     const dialog = document.getElementById('filter-modal');
     if (!dialog) return;
+    if (!filterModalDirty()) {
+      closeFilterModal();
+      return;
+    }
     const params = new URLSearchParams();
     const mainForm = document.getElementById('catalog-form');
     if (mainForm) {
@@ -310,8 +320,11 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
       nativeSubmit(form);
     } else if (typeof result === 'string') {
       // Live search/sort updates refine the current view; replacing the history
-      // entry avoids one back-button step per keystroke.
-      history.replaceState({ live: true }, '', relative(result));
+      // entry avoids one back-button step per keystroke. Keep any anchor from
+      // the form action (inventory filters live under #materials/#crafted).
+      const target = new URL(result);
+      if (!target.hash && url.hash) target.hash = url.hash;
+      history.replaceState({ live: true }, '', relative(target.href));
     }
   }
 
@@ -522,7 +535,9 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 
   window.addEventListener('popstate', (event) => {
     if (!event.state || !event.state.live) return;
-    swap(location.href, {});
+    swap(location.href, {}).then((result) => {
+      if (result === false) window.location.reload();
+    });
   });
 
   if (history.state === null) {
@@ -546,19 +561,19 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 {{end}}
 
 {{define "nav"}}
-<nav class="top"><div class="wrap">
+<nav class="top" aria-label="Primary"><div class="wrap">
 <a class="brand" href="/">Craftingo</a>
-<a href="/">Catalog</a>
-<a href="/generate">Generator</a>
+<a href="/"{{if or (eq .Path "/") (hasPrefix .Path "/items/")}} aria-current="page"{{end}}>Catalog</a>
+<a href="/generate"{{if hasPrefix .Path "/generate"}} aria-current="page"{{end}}>Generator</a>
 {{if .User}}
-<a href="/inventory">Inventory</a>
-{{if eq .User.Role "dm"}}<a href="/admin/requests">Requests{{if .PendingRequests}} <span class="badge">{{.PendingRequests}}</span>{{end}}</a><a href="/admin">DM</a>{{else}}<a href="/requests">Requests{{if .PendingRequests}} <span class="badge">{{.PendingRequests}}</span>{{end}}</a>{{end}}
+<a href="/inventory"{{if or (eq .Path "/inventory") (hasPrefix .Path "/inventory/") (hasPrefix .Path "/craft/")}} aria-current="page"{{end}}>Inventory</a>
+{{if eq .User.Role "dm"}}<a href="/admin/requests"{{if or (eq .Path "/admin/requests") (eq .Path "/requests")}} aria-current="page"{{end}}>Requests{{if .PendingRequests}} <span class="badge" title="{{.PendingRequests}} pending">{{.PendingRequests}}</span>{{end}}</a><a href="/admin"{{if hasPrefix .Path "/admin"}}{{if ne .Path "/admin/requests"}} aria-current="page"{{end}}{{end}}>DM</a>{{else}}<a href="/requests"{{if eq .Path "/requests"}} aria-current="page"{{end}}>Requests{{if .PendingRequests}} <span class="badge" title="{{.PendingRequests}} pending">{{.PendingRequests}}</span>{{end}}</a>{{end}}
 <span class="spacer"></span>
 <span class="small muted">{{.User.Username}} ({{.User.Role}})</span>
 <form method="post" action="/logout" style="display:inline"><button class="small">Sign out</button></form>
 {{else}}
 <span class="spacer"></span>
-<a href="/login">Sign in</a>
+<a href="/login"{{if eq .Path "/login"}} aria-current="page"{{end}}>Sign in</a>
 {{end}}
 </div></nav>
 {{end}}

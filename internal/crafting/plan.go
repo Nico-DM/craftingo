@@ -247,20 +247,31 @@ func UsableUnits(item *catalog.Item, units []Unit) []Unit {
 	return out
 }
 
+// validationError carries a user-facing planner message that is shown verbatim
+// in the UI. Keeping it distinct from internal error text lets the message keep
+// normal sentence capitalization and punctuation.
+type validationError string
+
+func (e validationError) Error() string { return string(e) }
+
+func validationErrorf(format string, args ...any) error {
+	return validationError(fmt.Sprintf(format, args...))
+}
+
 // selectionAllocations validates that every selected unit still exists and has
 // enough quantity, and builds the consumed allocations in a deterministic order.
 func selectionAllocations(selection Selection, byID map[string]Unit) ([]Allocation, error) {
 	out := make([]Allocation, 0, len(selection))
 	for id, qty := range selection {
 		if qty <= 0 {
-			return nil, fmt.Errorf("Selected material quantities must be positive.")
+			return nil, validationErrorf("Selected material quantities must be positive.")
 		}
 		u, ok := byID[id]
 		if !ok || u.Quantity <= 0 {
-			return nil, fmt.Errorf("A selected material is no longer available in the inventory.")
+			return nil, validationErrorf("A selected material is no longer available in the inventory.")
 		}
 		if qty > u.Quantity {
-			return nil, fmt.Errorf("%s only has %d available (selected %d).", unitLabel(u), u.Quantity, qty)
+			return nil, validationErrorf("%s only has %d available (selected %d).", unitLabel(u), u.Quantity, qty)
 		}
 		out = append(out, Allocation{
 			UnitID: id, Name: u.Name, Kind: u.Kind, Rarity: u.Rarity,
@@ -364,7 +375,7 @@ func allocateSelected(groups []catalog.Group, selected []Allocation, byID map[st
 		if g.TraitMode == "variable" {
 			bound = boundTrait(g, prior)
 			if bound == "" {
-				return nil, fmt.Errorf("Selected materials do not set the trait for requirement %d× (%s).", g.Quantity, renderGroupRequirement(g))
+				return nil, validationErrorf("Selected materials do not set the trait for requirement %d× (%s).", g.Quantity, renderGroupRequirement(g))
 			}
 		}
 		options := g.Options
@@ -379,7 +390,7 @@ func allocateSelected(groups []catalog.Group, selected []Allocation, byID map[st
 			}
 		}
 		if g.Quantity > 0 && bestHave < g.Quantity {
-			return nil, fmt.Errorf("Selected materials cover %d of %d required for %s.", max(bestHave, 0), g.Quantity, renderGroupRequirement(g))
+			return nil, validationErrorf("Selected materials cover %d of %d required for %s.", max(bestHave, 0), g.Quantity, renderGroupRequirement(g))
 		}
 		var allocs []Allocation
 		if g.Quantity > 0 {

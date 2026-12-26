@@ -123,7 +123,11 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 
 	calc := vis.calculator(cfg.Store)
 	working := applyCartLines(unitsWithReservations(units, reserved), cart)
-	craftable := calc.Craftable(working, 40)
+	craftable := calc.Craftable(working, 41)
+	craftableMore := len(craftable) > 40
+	if craftableMore {
+		craftable = craftable[:40]
+	}
 	cartValid := true
 	for _, line := range cart {
 		if !line.Plan.Valid {
@@ -132,23 +136,31 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	cfg.render(w, r, "inventory.html", map[string]any{
-		"Title":      "Inventory",
-		"Campaign":   cfg.campaignName(r.Context(), campaignID),
-		"NoCampaign": campaignID == "",
-		"Materials":  materials,
-		"Crafted":    crafted,
-		"TotalQty":   totalQty,
-		"Forms":      rawForms,
-		"Traits":     traits,
-		"Rarities":   rarities,
-		"Items":      vis.filter(cfg.Store.Items()),
-		"Craftable":  craftable,
-		"Cart":       cart,
-		"CartValid":  cartValid,
-		"CartCount":  len(cart),
-		"Filter":     map[string]string{"MForm": mform, "MTrait": mtrait, "MRarity": mrarity, "MSort": msort, "MDir": mdir, "CSort": csort, "CDir": cdir},
-		"Error":      r.URL.Query().Get("error"),
-		"CraftedOK":  r.URL.Query().Get("crafted") != "",
+		"Title":         "Inventory",
+		"Campaign":      cfg.campaignName(r.Context(), campaignID),
+		"NoCampaign":    campaignID == "",
+		"Materials":     materials,
+		"Crafted":       crafted,
+		"TotalQty":      totalQty,
+		"Forms":         rawForms,
+		"Traits":        traits,
+		"Rarities":      rarities,
+		"Items":         vis.filter(cfg.Store.Items()),
+		"Craftable":     craftable,
+		"CraftableMore": craftableMore,
+		"Cart":          cart,
+		"CartValid":     cartValid,
+		"CartCount":     len(cart),
+		"Filter":        map[string]string{"MForm": mform, "MTrait": mtrait, "MRarity": mrarity, "MSort": msort, "MDir": mdir, "CSort": csort, "CDir": cdir},
+		"Error":         r.URL.Query().Get("error"),
+		"CraftedOK":     r.URL.Query().Get("crafted") != "",
+		"Added":         q.Get("added") != "",
+		"Updated":       q.Get("updated") != "",
+		"Deleted":       q.Get("deleted") != "",
+		"CartAdded":     q.Get("cart_added") != "",
+		"CartUpdated":   q.Get("cart_updated") != "",
+		"CartRemoved":   q.Get("cart_removed") != "",
+		"CartCleared":   q.Get("cart_cleared") != "",
 	})
 }
 
@@ -233,10 +245,13 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		for _, row := range existing {
 			if row.Kind == "material" && row.FormName == formName && row.Rarity == rarity &&
 				row.Trait.String == trait && row.Tags == string(tagJSON) {
-				_ = cfg.Q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
+				if err := cfg.Q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
 					Quantity: row.Quantity + int64(quantity), UpdatedAt: now(),
 					ID: row.ID, CampaignID: campaignID,
-				})
+				}); err != nil {
+					redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+					return
+				}
 				if note != "" {
 					merged := note
 					if row.Note.Valid && row.Note.String != "" && row.Note.String != note {
@@ -247,13 +262,16 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 						}
 					}
 					if merged != row.Note.String {
-						_ = cfg.Q.UpdateInventoryNote(r.Context(), database.UpdateInventoryNoteParams{
+						if err := cfg.Q.UpdateInventoryNote(r.Context(), database.UpdateInventoryNoteParams{
 							Note: nullString(strPtrOrNil(merged)), UpdatedAt: now(),
 							ID: row.ID, CampaignID: campaignID,
-						})
+						}); err != nil {
+							redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+							return
+						}
 					}
 				}
-				http.Redirect(w, r, "/inventory", http.StatusSeeOther)
+				http.Redirect(w, r, "/inventory?added=1#materials", http.StatusSeeOther)
 				return
 			}
 		}
@@ -281,7 +299,16 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
 		return
 	}
-	http.Redirect(w, r, "/inventory", http.StatusSeeOther)
+	anchor := inventoryAnchor(kind)
+	http.Redirect(w, r, "/inventory?added=1"+anchor, http.StatusSeeOther)
+}
+
+// inventoryAnchor keeps inventory actions anchored to the matching table.
+func inventoryAnchor(kind string) string {
+	if kind == "material" {
+		return "#materials"
+	}
+	return "#crafted"
 }
 
 func (cfg *apiConfig) handleInventoryQuantity(w http.ResponseWriter, r *http.Request) {
@@ -290,17 +317,33 @@ func (cfg *apiConfig) handleInventoryQuantity(w http.ResponseWriter, r *http.Req
 		http.Error(w, "Dungeon master access only", http.StatusForbidden)
 		return
 	}
-	qty, _ := strconv.Atoi(r.FormValue("quantity"))
 	id := chi.URLParam(r, "id")
-	if qty <= 0 {
-		_ = cfg.Q.DeleteInventoryUnit(r.Context(), database.DeleteInventoryUnitParams{ID: id, CampaignID: campaignID})
-		http.Redirect(w, r, "/inventory", http.StatusSeeOther)
+	unit, err := cfg.Q.GetInventoryUnit(r.Context(), database.GetInventoryUnitParams{ID: id, CampaignID: campaignID})
+	if err != nil {
+		redirectErr(w, r, "/inventory?error="+urlMsg("That stack was not found in your campaign"))
 		return
 	}
-	_ = cfg.Q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
+	anchor := inventoryAnchor(unit.Kind)
+	qty, err := strconv.Atoi(strings.TrimSpace(r.FormValue("quantity")))
+	if err != nil || qty < 0 {
+		redirectErr(w, r, "/inventory?error="+urlMsg("Quantity must be a whole number, 0 or more")+anchor)
+		return
+	}
+	if qty == 0 {
+		if err := cfg.Q.DeleteInventoryUnit(r.Context(), database.DeleteInventoryUnitParams{ID: id, CampaignID: campaignID}); err != nil {
+			redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+			return
+		}
+		http.Redirect(w, r, "/inventory?deleted=1"+anchor, http.StatusSeeOther)
+		return
+	}
+	if err := cfg.Q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
 		Quantity: int64(qty), UpdatedAt: now(), ID: id, CampaignID: campaignID,
-	})
-	http.Redirect(w, r, "/inventory", http.StatusSeeOther)
+	}); err != nil {
+		redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+		return
+	}
+	http.Redirect(w, r, "/inventory?updated=1"+anchor, http.StatusSeeOther)
 }
 
 func (cfg *apiConfig) handleInventoryDelete(w http.ResponseWriter, r *http.Request) {
@@ -309,10 +352,17 @@ func (cfg *apiConfig) handleInventoryDelete(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Dungeon master access only", http.StatusForbidden)
 		return
 	}
-	_ = cfg.Q.DeleteInventoryUnit(r.Context(), database.DeleteInventoryUnitParams{
-		ID: chi.URLParam(r, "id"), CampaignID: campaignID,
-	})
-	http.Redirect(w, r, "/inventory", http.StatusSeeOther)
+	id := chi.URLParam(r, "id")
+	unit, err := cfg.Q.GetInventoryUnit(r.Context(), database.GetInventoryUnitParams{ID: id, CampaignID: campaignID})
+	if err != nil {
+		redirectErr(w, r, "/inventory?error="+urlMsg("That stack was not found in your campaign"))
+		return
+	}
+	if err := cfg.Q.DeleteInventoryUnit(r.Context(), database.DeleteInventoryUnitParams{ID: id, CampaignID: campaignID}); err != nil {
+		redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+		return
+	}
+	http.Redirect(w, r, "/inventory?deleted=1"+inventoryAnchor(unit.Kind), http.StatusSeeOther)
 }
 
 // handleInventoryNote lets any campaign member annotate a shared stack. Only
@@ -346,7 +396,7 @@ func (cfg *apiConfig) handleInventoryNote(w http.ResponseWriter, r *http.Request
 		redirectErr(w, r, "/inventory/units/"+url.PathEscape(id)+"?error="+urlMsg(err.Error()))
 		return
 	}
-	http.Redirect(w, r, "/inventory/units/"+url.PathEscape(id), http.StatusSeeOther)
+	http.Redirect(w, r, "/inventory/units/"+url.PathEscape(id)+"?noted=1", http.StatusSeeOther)
 }
 
 func splitTags(s string) []string {
@@ -523,5 +573,8 @@ func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request
 		"CraftLog":  craftLog,
 		"Result":    res,
 		"Checked":   checked,
+		"Error":     r.URL.Query().Get("error"),
+		"Noted":     r.URL.Query().Get("noted") != "",
+		"BackHref":  "/inventory" + inventoryAnchor(unit.Kind),
 	})
 }

@@ -1,45 +1,45 @@
 {{template "head" .}}
 <p class="small"><a href="/admin/items">← items</a></p>
 <h1>Edit {{.Item.Name}}</h1>
-{{if .Saved}}<div class="flash">Saved.</div>{{end}}
-{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{if .Saved}}<div class="flash" role="status">Saved.</div>{{end}}
+{{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 <div class="row"><a class="badge" href="/items/{{.Item.ID}}">view page</a>{{if .Item.Archetype}}<a class="badge" href="/generate/{{.Item.ID}}">generator</a>{{end}}</div>
 
 <h2>Metadata</h2>
 <form method="post" action="/admin/items/{{.Item.ID}}" class="panel">
 <div class="row">
-<div style="min-width:260px"><label>Name</label><input name="name" value="{{.Item.Name}}" required></div>
-<div><label>Category</label><input name="category" value="{{.Item.Category}}" required></div>
-<div><label>Subtype</label><input name="subtype" value="{{if .Item.Subtype}}{{.Item.Subtype}}{{end}}"></div>
-<div><label>Type (raw)</label><input name="type_raw" value="{{.Item.TypeRaw}}"></div>
-<div><label>Rarity</label><select name="rarity">{{range .Rarities}}<option {{if eq . $.Item.Rarity}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-<div><label>Source</label><input name="source" value="{{.Item.Source}}"></div>
-<div><label>Magic</label><input type="checkbox" name="magic" value="1" {{if .Item.Magic}}checked{{end}}></div>
-<div><label>Visible in this campaign</label><input type="checkbox" name="visible" value="1" {{if .Item.Visible}}checked{{end}}></div>
+<div style="min-width:260px"><label for="item-name">Name</label><input id="item-name" name="name" value="{{.Item.Name}}" required></div>
+<div><label for="item-category">Category</label><input id="item-category" name="category" value="{{.Item.Category}}" required></div>
+<div><label for="item-subtype">Subtype</label><input id="item-subtype" name="subtype" value="{{if .Item.Subtype}}{{.Item.Subtype}}{{end}}"></div>
+<div><label for="item-type-raw">Type (raw)</label><input id="item-type-raw" name="type_raw" value="{{.Item.TypeRaw}}"></div>
+<div><label for="item-rarity">Rarity</label><select id="item-rarity" name="rarity">{{range .Rarities}}<option {{if eq . $.Item.Rarity}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+<div><label for="item-source">Source</label><input id="item-source" name="source" value="{{.Item.Source}}"></div>
+<div><label for="item-magic">Magic</label><input id="item-magic" type="checkbox" name="magic" value="1" {{if .Item.Magic}}checked{{end}}></div>
+<div><label for="item-visible">Visible in this campaign</label><input id="item-visible" type="checkbox" name="visible" value="1" {{if .Item.Visible}}checked{{end}}></div>
 </div>
 <div class="row">
-<div><label>Attunement</label><input name="attunement" value="{{if .Item.Attunement}}{{.Item.Attunement}}{{end}}"></div>
-<div><label>Damage</label><input name="damage" value="{{if .Item.Damage}}{{.Item.Damage}}{{end}}"></div>
-<div><label>Weight</label><input name="weight" value="{{if .Item.Weight}}{{.Item.Weight}}{{end}}"></div>
-<div><label>Value</label><input name="value" value="{{if .Item.Value}}{{.Item.Value}}{{end}}"></div>
-<div><label>Variant of (base name)</label><input name="variant_of" value="{{if .Item.VariantOf}}{{.Item.VariantOf}}{{end}}"></div>
-<div><label>Variant label</label><input name="variant_label" value="{{if .Item.VariantLabel}}{{.Item.VariantLabel}}{{end}}"></div>
-<div><label>Archetype kind</label><input name="archetype_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Kind}}{{end}}" placeholder="modifier"></div>
-<div><label>Archetype base kind</label><input name="archetype_base_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Kind}}{{end}}" placeholder="category or item"></div>
-<div><label>Archetype base</label><input name="archetype_base_name" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Name}}{{end}}"></div>
-<div><label>Archetype name pattern</label><input name="archetype_name_pattern" value="{{if .Item.Archetype}}{{.Item.Archetype.NamePattern}}{{end}}" placeholder="{name} {base}"></div>
+<div><label for="item-attunement">Attunement</label><input id="item-attunement" name="attunement" value="{{if .Item.Attunement}}{{.Item.Attunement}}{{end}}"></div>
+<div><label for="item-damage">Damage</label><input id="item-damage" name="damage" value="{{if .Item.Damage}}{{.Item.Damage}}{{end}}"></div>
+<div><label for="item-weight">Weight</label><input id="item-weight" name="weight" value="{{if .Item.Weight}}{{.Item.Weight}}{{end}}"></div>
+<div><label for="item-value">Value</label><input id="item-value" name="value" value="{{if .Item.Value}}{{.Item.Value}}{{end}}"></div>
+<div><label for="item-variant-of">Variant of (base name)</label><input id="item-variant-of" name="variant_of" value="{{if .Item.VariantOf}}{{.Item.VariantOf}}{{end}}"></div>
+<div><label for="item-variant-label">Variant label</label><input id="item-variant-label" name="variant_label" value="{{if .Item.VariantLabel}}{{.Item.VariantLabel}}{{end}}"></div>
+<div><label for="item-archetype-kind">Archetype kind</label><input id="item-archetype-kind" name="archetype_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Kind}}{{end}}" placeholder="modifier"></div>
+<div><label for="item-archetype-base-kind">Archetype base kind</label><input id="item-archetype-base-kind" name="archetype_base_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Kind}}{{end}}" placeholder="category or item"></div>
+<div><label for="item-archetype-base-name">Archetype base</label><input id="item-archetype-base-name" name="archetype_base_name" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Name}}{{end}}"></div>
+<div><label for="item-archetype-name-pattern">Archetype name pattern</label><input id="item-archetype-name-pattern" name="archetype_name_pattern" value="{{if .Item.Archetype}}{{.Item.Archetype.NamePattern}}{{end}}" placeholder="{name} {base}"></div>
 </div>
-<label>Groups</label><input name="groups" value="{{if .Item.Groups}}{{.Item.Groups}}{{end}}" style="width:100%">
-<label>Short description</label><input name="short_description" value="{{if .Item.ShortDescription}}{{.Item.ShortDescription}}{{end}}" style="width:100%">
-<label>Intrinsic tags (comma separated)</label><input name="intrinsic_tags" value="{{.Tags}}" style="width:100%">
-<label>Description (Markdown)</label><textarea name="description" rows="8" style="width:100%">{{if .Item.Description}}{{.Item.Description}}{{end}}</textarea>
+<label for="item-groups">Groups</label><input id="item-groups" name="groups" value="{{if .Item.Groups}}{{.Item.Groups}}{{end}}" style="width:100%">
+<label for="item-short-description">Short description</label><input id="item-short-description" name="short_description" value="{{if .Item.ShortDescription}}{{.Item.ShortDescription}}{{end}}" style="width:100%">
+<label for="item-intrinsic-tags">Intrinsic tags (comma separated)</label><input id="item-intrinsic-tags" name="intrinsic_tags" value="{{.Tags}}" style="width:100%">
+<label for="item-description">Description (Markdown)</label><textarea id="item-description" name="description" rows="8" style="width:100%">{{if .Item.Description}}{{.Item.Description}}{{end}}</textarea>
 <div style="margin-top:12px"><button>Save metadata</button></div>
 </form>
 
 <h2>Recipe JSON</h2>
 <form method="post" action="/admin/items/{{.Item.ID}}/recipe" class="panel">
 <p class="small muted">Canonical recipe tree. Use <code>null</code> to remove the recipe. Item forms may omit <code>id</code> if <code>name</code> matches a catalog item. Save is validated.</p>
-<textarea name="recipe" rows="28" style="width:100%;font-family:ui-monospace,monospace">{{.RecipeJSON}}</textarea>
+<label for="item-recipe" class="small muted">Recipe JSON</label><textarea id="item-recipe" name="recipe" rows="28" style="width:100%;font-family:ui-monospace,monospace">{{.RecipeJSON}}</textarea>
 <div style="margin-top:12px"><button>Save recipe</button></div>
 </form>
 

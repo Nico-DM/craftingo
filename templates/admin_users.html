@@ -2,12 +2,16 @@
 <p class="small"><a href="/admin">← dashboard</a></p>
 <h1>Users</h1>
 {{if .Campaign}}<p class="muted">{{.Campaign}}</p>{{end}}
-{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
+{{if .Created}}<div class="flash" role="status">Player created and added to your campaign.</div>{{end}}
+{{if .Assigned}}<div class="flash" role="status">Player added to your campaign.</div>{{end}}
+{{if .Removed}}<div class="flash" role="status">Player removed from your campaign and returned to the unassigned pool.</div>{{end}}
+{{if .Deleted}}<div class="flash" role="status">Player account deleted.</div>{{end}}
 
 <h2>Add a player</h2>
 <form method="post" action="/admin/users" class="panel row">
-<div><label>Username</label><input name="username" required></div>
-<div><label>Password</label><input name="password" type="password" required></div>
+<div><label for="new-username">Username</label><input id="new-username" name="username" value="{{.NewUsername}}" required autofocus></div>
+<div><label for="new-password">Password</label><input id="new-password" name="password" type="password" required></div>
 <div><button>Create player</button></div>
 <div class="small muted" style="align-self:flex-end;max-width:360px">New players join your campaign immediately. DM accounts are created with <code>cmd/createuser</code>.</div>
 </form>

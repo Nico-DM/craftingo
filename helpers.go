@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -74,6 +75,9 @@ func (cfg *apiConfig) render(w http.ResponseWriter, r *http.Request, page string
 	if _, ok := data["Title"]; !ok {
 		data["Title"] = "Craftingo"
 	}
+	if _, ok := data["Path"]; !ok {
+		data["Path"] = r.URL.Path
+	}
 	var buf bytes.Buffer
 	if err := cfg.templates.ExecuteTemplate(&buf, page, data); err != nil {
 		log.Printf("render %s: %v", page, err)
@@ -135,7 +139,7 @@ func markdownText(s string) template.HTML {
 }
 
 func urlMsg(s string) string {
-	return strings.ReplaceAll(strings.ReplaceAll(s, " ", "+"), "&", "%26")
+	return url.QueryEscape(s)
 }
 
 func deref(s *string) string {

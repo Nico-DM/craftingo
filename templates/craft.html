@@ -10,7 +10,7 @@
 <a class="badge" href="/inventory#cart">Cart</a>
 {{if .Result.CanCraft}}<span class="badge have-ok">you have everything</span>{{else}}<span class="badge have-bad">{{.Result.MissingAll}} unit(s) missing</span>{{end}}
 </div>
-{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 
 <div class="panel">
 {{range .Result.Groups}}

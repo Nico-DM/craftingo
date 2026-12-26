@@ -2,9 +2,9 @@
 <p class="small"><a href="/admin">← DM dashboard</a></p>
 <h1>Craft requests</h1>
 {{if .Campaign}}<p class="muted">{{.Campaign}}</p>{{end}}
-{{if .Approved}}<div class="flash">Request approved. The materials were consumed and the output is in the campaign inventory.</div>{{end}}
-{{if .Rejected}}<div class="flash">Request rejected. Nothing was consumed.</div>{{end}}
-{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{if .Approved}}<div class="flash" role="status">Request approved. The materials were consumed and the output is in the campaign inventory.</div>{{end}}
+{{if .Rejected}}<div class="flash" role="status">Request rejected. Nothing was consumed.</div>{{end}}
+{{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 
 <h2>Waiting for approval</h2>
 {{range .Pending}}
@@ -41,7 +41,7 @@
   {{if .Note}}<div class="small"><span class="muted">Player note:</span> {{.Note}}</div>{{end}}
   <form method="post" action="/admin/requests/{{.ID}}/decide" class="row" style="margin-top:10px">
     <div style="flex:1;min-width:220px"><label for="note-{{.ID}}">Decision note (optional)</label><input id="note-{{.ID}}" name="decision_note"></div>
-    <div><button name="decision" value="approve" {{if not .Approvable}}disabled{{end}}>Approve</button></div>
+    <div><button name="decision" value="approve" data-confirm="Approve this request and consume the listed materials now?" {{if not .Approvable}}disabled{{end}}>Approve</button></div>
     <div><button class="small" name="decision" value="reject" data-confirm="Reject this craft request? Nothing will be consumed.">Reject</button></div>
   </form>
 </div>
@@ -55,10 +55,10 @@
 <tr><th>When</th><th>Player</th><th>Status</th><th>Items</th><th>Notes</th></tr>
 {{range .Recent}}
 <tr>
-<td class="small muted">{{formatTime .CreatedAt}}</td>
+<td class="small muted">{{if .DecidedAt}}{{formatTime .DecidedAt}}{{else}}{{formatTime .CreatedAt}}{{end}}{{if and .DecidedAt .CreatedAt}}<br><span>submitted {{formatTime .CreatedAt}}</span>{{end}}</td>
 <td>{{.RequesterName}}</td>
 <td><span class="badge">{{.Status}}</span></td>
-<td>{{range .Lines}}{{if .Item}}{{template "itemname" .Item}}{{else}}unknown{{end}}{{end}}</td>
+<td>{{range $i, $line := .Lines}}{{if $i}} · {{end}}{{if $line.Item}}{{template "itemname" $line.Item}}{{else}}unknown{{end}}{{end}}</td>
 <td class="small muted">{{.DecisionNote}}</td>
 </tr>
 {{end}}

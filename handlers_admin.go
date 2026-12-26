@@ -541,13 +541,18 @@ func (cfg *apiConfig) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	sortUsers(players, sortKey, dir)
 	sortUsers(unassigned, sortKey, dir)
 	cfg.render(w, r, "admin_users.html", map[string]any{
-		"Title":      "Users",
-		"Campaign":   cfg.campaignName(r.Context(), campaignID),
-		"Players":    players,
-		"Unassigned": unassigned,
-		"Sort":       sortKey,
-		"Dir":        dir,
-		"Error":      r.URL.Query().Get("error"),
+		"Title":       "Users",
+		"Campaign":    cfg.campaignName(r.Context(), campaignID),
+		"Players":     players,
+		"Unassigned":  unassigned,
+		"Sort":        sortKey,
+		"Dir":         dir,
+		"Error":       r.URL.Query().Get("error"),
+		"NewUsername": r.URL.Query().Get("username"),
+		"Created":     r.URL.Query().Get("created") != "",
+		"Assigned":    r.URL.Query().Get("assigned") != "",
+		"Removed":     r.URL.Query().Get("removed") != "",
+		"Deleted":     r.URL.Query().Get("deleted") != "",
 	})
 }
 
@@ -587,13 +592,20 @@ func (cfg *apiConfig) handleAdminUserCreate(w http.ResponseWriter, r *http.Reque
 	}
 	username := strings.TrimSpace(r.FormValue("username"))
 	password := r.FormValue("password")
-	if len(username) < 2 || len(password) < 6 {
-		redirectErr(w, r, "/admin/users?error=Username+or+password+too+short")
+	fail := func(msg string) {
+		redirectErr(w, r, "/admin/users?error="+urlMsg(msg)+"&username="+url.QueryEscape(username))
+	}
+	if len(username) < 2 {
+		fail("Username must be at least 2 characters.")
+		return
+	}
+	if len(password) < 6 {
+		fail("Password must be at least 6 characters.")
 		return
 	}
 	hash, err := hashPassword(password)
 	if err != nil {
-		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	_, err = cfg.Q.CreateUser(r.Context(), database.CreateUserParams{
@@ -602,10 +614,10 @@ func (cfg *apiConfig) handleAdminUserCreate(w http.ResponseWriter, r *http.Reque
 		CreatedAt:  now(), UpdatedAt: now(),
 	})
 	if err != nil {
-		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
-	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/users?created=1", http.StatusSeeOther)
 }
 
 // handleAdminUserAssign adds an unassigned player to the DM's campaign.
@@ -631,7 +643,7 @@ func (cfg *apiConfig) handleAdminUserAssign(w http.ResponseWriter, r *http.Reque
 		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
 		return
 	}
-	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/users?assigned=1", http.StatusSeeOther)
 }
 
 // handleAdminUserRemove releases a player back to the unassigned pool so
@@ -659,7 +671,7 @@ func (cfg *apiConfig) handleAdminUserRemove(w http.ResponseWriter, r *http.Reque
 		CampaignID: campaignID, RequesterID: target.ID,
 		DecidedAt: sql.NullString{String: now(), Valid: true},
 	})
-	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/users?removed=1", http.StatusSeeOther)
 }
 
 func (cfg *apiConfig) handleAdminUserDelete(w http.ResponseWriter, r *http.Request) {
@@ -686,7 +698,7 @@ func (cfg *apiConfig) handleAdminUserDelete(w http.ResponseWriter, r *http.Reque
 		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
 		return
 	}
-	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/users?deleted=1", http.StatusSeeOther)
 }
 
 func (cfg *apiConfig) handleAdminReload(w http.ResponseWriter, r *http.Request) {

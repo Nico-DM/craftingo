@@ -18,15 +18,16 @@ import (
 )
 
 type cartLineView struct {
-	ID             string
-	ItemKey        string
-	Item           *catalog.Item
-	Plan           crafting.Plan
-	PreferredTrait string
-	TiedTraits     []string
-	Selection      crafting.Selection
-	Candidates     []materialChoice
-	Picker         materialPickerView
+	ID              string
+	ItemKey         string
+	Item            *catalog.Item
+	Plan            crafting.Plan
+	PreferredTrait  string
+	TiedTraits      []string
+	Selection       crafting.Selection
+	CustomSelection bool
+	Candidates      []materialChoice
+	Picker          materialPickerView
 }
 
 // cartLineInput is the stored part of a cart or request line: which item (or
@@ -123,8 +124,13 @@ func (cfg *apiConfig) planCartLines(units []crafting.Unit, inputs []cartLineInpu
 			continue
 		}
 		line.Item = it
-		autoPlan := calc.Plan(it, working)
+		autoPlan := calc.PlanWithTrait(it, working, in.PreferredTrait)
 		line.Plan = calc.PlanWithSelection(it, working, in.Selection, in.PreferredTrait)
+		// Accepted proposals are stored as explicit selections so the exact
+		// materials stay reserved. Treat them as proposed (not custom) while
+		// they still match an automatic proposal.
+		line.CustomSelection = len(in.Selection) > 0 &&
+			!selectionMatchesProposal(calc, it, working, in.Selection, in.PreferredTrait)
 		line.Candidates = materialChoices(it, working, in.Selection, autoPlan)
 		line.Picker = materialPickerView{
 			DOMID:               "cart-" + line.ID,
@@ -381,7 +387,7 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
+	http.Redirect(w, r, "/inventory?cart_added=1#cart", http.StatusSeeOther)
 }
 
 // handleCartMove reorders a cart line one step up or down. Order matters:
@@ -454,7 +460,7 @@ func (cfg *apiConfig) handleCartDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
+	http.Redirect(w, r, "/inventory?cart_removed=1#cart", http.StatusSeeOther)
 }
 
 // handleCartTrait records the crafter's tie-break choice for a cart line.
@@ -489,7 +495,7 @@ func (cfg *apiConfig) handleCartTrait(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
+	http.Redirect(w, r, "/inventory?cart_updated=1#cart", http.StatusSeeOther)
 }
 
 // handleCartSelection saves or clears a cart line's explicit material choice.
@@ -581,7 +587,7 @@ func (cfg *apiConfig) handleCartSelection(w http.ResponseWriter, r *http.Request
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
+	http.Redirect(w, r, "/inventory?cart_updated=1#cart", http.StatusSeeOther)
 }
 
 func (cfg *apiConfig) handleCartClear(w http.ResponseWriter, r *http.Request) {
@@ -590,7 +596,7 @@ func (cfg *apiConfig) handleCartClear(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
+	http.Redirect(w, r, "/inventory?cart_cleared=1#cart", http.StatusSeeOther)
 }
 
 func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request) {

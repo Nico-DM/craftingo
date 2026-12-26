@@ -15,9 +15,9 @@
 {{if .Result.CanCraft}}<span class="badge have-ok">you have everything</span>{{else}}<span class="badge have-bad">{{.Result.MissingAll}} unit(s) missing</span>{{end}}
 <a class="badge" href="/inventory#cart">Cart</a>
 </div>
-{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 {{else}}
-<div class="panel">Sign in to check your campaign inventory and add this craft to your cart.</div>
+<div class="panel">{{if .User}}You are not in a campaign yet. Ask your dungeon master to add you before checking inventory or adding this craft to a cart.{{else}}Sign in to check your campaign inventory and add this craft to your cart.{{end}}</div>
 {{end}}
 
 {{if .Combo.Description}}<h2>Description</h2><div class="panel md">{{markdown .Combo.Description}}</div>{{end}}
