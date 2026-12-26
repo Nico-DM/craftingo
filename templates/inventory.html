@@ -11,18 +11,19 @@
 {{if .Deleted}}<div class="flash" role="status">Stack deleted from the campaign inventory.</div>{{end}}
 
 {{if .IsDM}}
-<h2>Add a unit</h2>
+{{$add := .AddForm}}
+<h2 id="add-unit">Add a unit</h2>
 <div class="grid">
 <form method="post" action="/inventory/units" class="panel">
   <h3>Raw material</h3>
   <input type="hidden" name="kind" value="material">
   <div class="row">
-    <div><label for="form_name">Form</label><select id="form_name" name="form_name">{{range .Forms}}<option>{{.}}</option>{{end}}</select></div>
-    <div><label for="m_rarity">Rarity</label><select id="m_rarity" name="rarity">{{range .Rarities}}<option>{{.}}</option>{{end}}</select></div>
-    <div><label for="m_trait">Trait</label><select id="m_trait" name="trait"><option value="">(none / Basic)</option>{{range .Traits}}<option>{{.}}</option>{{end}}</select></div>
-    <div><label for="m_tags">Tags</label><input id="m_tags" name="tags" placeholder="comma,separated"></div>
-    <div><label for="m_quantity">Quantity</label><input id="m_quantity" name="quantity" type="number" min="1" value="1" style="width:90px"></div>
-    <div><label for="m_note">Note</label><input id="m_note" name="note"></div>
+    <div><label for="form_name">Form</label><select id="form_name" name="form_name">{{range .Forms}}<option {{if and (eq $add.Kind "material") (eq . $add.FormName)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="m_rarity">Rarity</label><select id="m_rarity" name="rarity">{{range .Rarities}}<option {{if and (eq $add.Kind "material") (eq . $add.Rarity)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="m_trait">Trait</label><select id="m_trait" name="trait"><option value="" {{if and (eq $add.Kind "material") (eq "" $add.Trait)}}selected{{end}}>(none / Basic)</option>{{range .Traits}}<option {{if and (eq $add.Kind "material") (eq . $add.Trait)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="m_tags">Tags</label><input id="m_tags" name="tags" placeholder="comma,separated" value="{{if eq $add.Kind "material"}}{{$add.Tags}}{{end}}"></div>
+    <div><label for="m_quantity">Quantity</label><input id="m_quantity" name="quantity" type="number" min="1" value="{{if eq $add.Kind "material"}}{{$add.Quantity}}{{else}}1{{end}}" style="width:90px"></div>
+    <div><label for="m_note">Note</label><input id="m_note" name="note" value="{{if eq $add.Kind "material"}}{{$add.Note}}{{end}}"></div>
     <div><button>Add material</button></div>
   </div>
 </form>
@@ -31,13 +32,13 @@
   <h3>Crafted item</h3>
   <input type="hidden" name="kind" value="crafted">
   <div class="row">
-    <div style="min-width:240px"><label for="name">Catalog item or custom name</label><input id="name" name="name" list="itemnames" placeholder="e.g. Staff"><datalist id="itemnames">{{range .Items}}<option value="{{.Name}}">{{end}}</datalist></div>
-    <div><label for="c_rarity">Rarity</label><select id="c_rarity" name="rarity"><option value="">(item default)</option>{{range .Rarities}}<option>{{.}}</option>{{end}}</select></div>
-    <div><label for="c_trait">Trait</label><select id="c_trait" name="trait"><option value="">(none / Basic)</option>{{range .Traits}}<option>{{.}}</option>{{end}}</select></div>
-    <div><label for="c_trait_qty">Trait qty</label><input id="c_trait_qty" name="trait_qty" type="number" min="0" value="0" style="width:90px"></div>
-    <div><label for="c_tags">Tags</label><input id="c_tags" name="tags" placeholder="comma,separated"></div>
-    <div><label for="c_quantity">Quantity</label><input id="c_quantity" name="quantity" type="number" min="1" value="1" style="width:90px"></div>
-    <div><label for="c_note">Note</label><input id="c_note" name="note"></div>
+    <div style="min-width:240px"><label for="name">Catalog item or custom name</label><input id="name" name="name" list="itemnames" placeholder="e.g. Staff" value="{{if eq $add.Kind "crafted"}}{{$add.Name}}{{end}}"><datalist id="itemnames">{{range .Items}}<option value="{{.Name}}">{{end}}</datalist></div>
+    <div><label for="c_rarity">Rarity</label><select id="c_rarity" name="rarity"><option value="" {{if and (eq $add.Kind "crafted") (eq "" $add.Rarity)}}selected{{end}}>(item default)</option>{{range .Rarities}}<option {{if and (eq $add.Kind "crafted") (eq . $add.Rarity)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="c_trait">Trait</label><select id="c_trait" name="trait"><option value="" {{if and (eq $add.Kind "crafted") (eq "" $add.Trait)}}selected{{end}}>(none / Basic)</option>{{range .Traits}}<option {{if and (eq $add.Kind "crafted") (eq . $add.Trait)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="c_trait_qty">Trait qty</label><input id="c_trait_qty" name="trait_qty" type="number" min="0" value="{{if eq $add.Kind "crafted"}}{{$add.TraitQty}}{{else}}0{{end}}" style="width:90px"></div>
+    <div><label for="c_tags">Tags</label><input id="c_tags" name="tags" placeholder="comma,separated" value="{{if eq $add.Kind "crafted"}}{{$add.Tags}}{{end}}"></div>
+    <div><label for="c_quantity">Quantity</label><input id="c_quantity" name="quantity" type="number" min="1" value="{{if eq $add.Kind "crafted"}}{{$add.Quantity}}{{else}}1{{end}}" style="width:90px"></div>
+    <div><label for="c_note">Note</label><input id="c_note" name="note" value="{{if eq $add.Kind "crafted"}}{{$add.Note}}{{end}}"></div>
     <div><button>Add item</button></div>
   </div>
 </form>

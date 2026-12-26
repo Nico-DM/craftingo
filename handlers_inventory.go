@@ -27,6 +27,64 @@ var traits = []string{
 
 var rarities = []string{"Common", "Uncommon", "Rare", "Very Rare", "Legendary"}
 
+// inventoryAddForm keeps the "Add a unit" form values after a validation or
+// database error so the DM can correct the field without retyping the rest.
+type inventoryAddForm struct {
+	Kind     string
+	FormName string
+	Name     string
+	Rarity   string
+	Trait    string
+	TraitQty string
+	Tags     string
+	Quantity string
+	Note     string
+}
+
+func inventoryAddFormFromQuery(q url.Values) inventoryAddForm {
+	form := inventoryAddForm{
+		Kind:     q.Get("add_kind"),
+		FormName: q.Get("add_form_name"),
+		Name:     q.Get("add_name"),
+		Rarity:   q.Get("add_rarity"),
+		Trait:    q.Get("add_trait"),
+		TraitQty: q.Get("add_trait_qty"),
+		Tags:     q.Get("add_tags"),
+		Quantity: q.Get("add_quantity"),
+		Note:     q.Get("add_note"),
+	}
+	if form.Quantity == "" {
+		form.Quantity = "1"
+	}
+	if form.TraitQty == "" {
+		form.TraitQty = "0"
+	}
+	return form
+}
+
+// redirectInventoryAddError redirects back to the inventory with an error while
+// preserving the add-unit form fields.
+func redirectInventoryAddError(w http.ResponseWriter, r *http.Request, msg string) {
+	values := url.Values{}
+	values.Set("error", msg)
+	values.Set("add_kind", r.FormValue("kind"))
+	for key, param := range map[string]string{
+		"form_name": "add_form_name",
+		"name":      "add_name",
+		"rarity":    "add_rarity",
+		"trait":     "add_trait",
+		"trait_qty": "add_trait_qty",
+		"tags":      "add_tags",
+		"quantity":  "add_quantity",
+		"note":      "add_note",
+	} {
+		if v := r.FormValue(key); v != "" {
+			values.Set(param, v)
+		}
+	}
+	redirectErr(w, r, "/inventory?"+values.Encode())
+}
+
 func (cfg *apiConfig) loadCampaignUnits(ctx context.Context, q *database.Queries, campaignID string) ([]crafting.Unit, error) {
 	rows, err := q.ListInventory(ctx, campaignID)
 	if err != nil {
@@ -152,6 +210,7 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 		"CartValid":     cartValid,
 		"CartCount":     len(cart),
 		"Filter":        map[string]string{"MForm": mform, "MTrait": mtrait, "MRarity": mrarity, "MSort": msort, "MDir": mdir, "CSort": csort, "CDir": cdir},
+		"AddForm":       inventoryAddFormFromQuery(q),
 		"Error":         r.URL.Query().Get("error"),
 		"CraftedOK":     r.URL.Query().Get("crafted") != "",
 		"Added":         q.Get("added") != "",
@@ -181,10 +240,23 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 	rarity := r.FormValue("rarity")
 	trait := strings.TrimSpace(r.FormValue("trait"))
 	tags := splitTags(r.FormValue("tags"))
-	traitQty, _ := strconv.Atoi(r.FormValue("trait_qty"))
-	quantity, _ := strconv.Atoi(r.FormValue("quantity"))
-	if quantity < 1 {
-		quantity = 1
+	quantityRaw := strings.TrimSpace(r.FormValue("quantity"))
+	if quantityRaw == "" {
+		quantityRaw = "1"
+	}
+	traitQtyRaw := strings.TrimSpace(r.FormValue("trait_qty"))
+	if traitQtyRaw == "" {
+		traitQtyRaw = "0"
+	}
+	quantity, err := strconv.Atoi(quantityRaw)
+	if err != nil || quantity < 1 {
+		redirectInventoryAddError(w, r, "Quantity must be a whole number, 1 or more.")
+		return
+	}
+	traitQty, err := strconv.Atoi(traitQtyRaw)
+	if err != nil || traitQty < 0 {
+		redirectInventoryAddError(w, r, "Trait quantity must be a whole number, 0 or more.")
+		return
 	}
 	formKind := "raw"
 	if kind == "material" {
@@ -193,17 +265,17 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		kind = "crafted"
 		formKind = "item"
 		if name == "" {
-			redirectErr(w, r, "/inventory?error=Give+the+crafted+item+a+name")
+			redirectInventoryAddError(w, r, "Give the crafted item a name.")
 			return
 		}
 		formName = name
 	}
 	if name == "" {
-		redirectErr(w, r, "/inventory?error=Pick+a+form")
+		redirectInventoryAddError(w, r, "Pick a form.")
 		return
 	}
 	if !containsString(rawForms, formName) && kind == "material" {
-		redirectErr(w, r, "/inventory?error=Unknown+raw+form")
+		redirectInventoryAddError(w, r, "Unknown raw form.")
 		return
 	}
 	var itemID *string
@@ -249,7 +321,7 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 					Quantity: row.Quantity + int64(quantity), UpdatedAt: now(),
 					ID: row.ID, CampaignID: campaignID,
 				}); err != nil {
-					redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+					redirectInventoryAddError(w, r, err.Error())
 					return
 				}
 				if note != "" {
@@ -266,7 +338,7 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 							Note: nullString(strPtrOrNil(merged)), UpdatedAt: now(),
 							ID: row.ID, CampaignID: campaignID,
 						}); err != nil {
-							redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+							redirectInventoryAddError(w, r, err.Error())
 							return
 						}
 					}
@@ -276,7 +348,7 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 			}
 		}
 	}
-	_, err := cfg.Q.CreateInventoryUnit(r.Context(), database.CreateInventoryUnitParams{
+	_, err = cfg.Q.CreateInventoryUnit(r.Context(), database.CreateInventoryUnitParams{
 		ID:         uuid.NewString(),
 		CampaignID: campaignID,
 		CreatedBy:  nullString(&u.ID),
@@ -296,7 +368,7 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		UpdatedAt:  now(),
 	})
 	if err != nil {
-		redirectErr(w, r, "/inventory?error="+urlMsg(err.Error()))
+		redirectInventoryAddError(w, r, err.Error())
 		return
 	}
 	anchor := inventoryAnchor(kind)
