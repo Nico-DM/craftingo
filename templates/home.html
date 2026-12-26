@@ -1,6 +1,14 @@
 {{template "head" .}}
 <h1>Catalog</h1>
-{{if .CatalogNotice}}<div class="flash">{{.CatalogNotice}}</div>{{end}}
+{{if .CatalogHidden}}
+<div class="panel">
+  <h2 style="margin-top:0">{{if .User}}Join a campaign to browse the catalog{{else}}Sign in to browse the catalog{{end}}</h2>
+  <p>{{.CatalogNotice}}</p>
+  <p class="small muted">The catalog belongs to each campaign, so its items only appear after you join a campaign. Anonymous visitors and unassigned players cannot see campaign items.</p>
+  {{if not .User}}<a class="badge" href="/login">Sign in</a>{{end}}
+</div>
+{{template "craftingHelp" .}}
+{{else}}
 <p class="muted">{{.Filter.Total}} items · {{if .User}}<a href="/inventory">your inventory</a>{{else}}<a href="/login">sign in</a> to see what you can craft{{end}}</p>
 
 <form class="panel row" method="get" action="/" data-live id="catalog-form">
@@ -31,7 +39,7 @@
     <button type="button" class="small" data-close-filters>Close</button>
   </header>
   <div class="dialog-body">
-    <p class="small muted">Click an option to include it, click again to exclude it, and once more to turn it off. Right-click cycles backwards.</p>
+    <p class="small muted">Tap or click an option to include it, again to exclude it, and once more to turn it off. Shift+click (or right-click) cycles backwards.</p>
     {{range $g := .FilterGroups}}
     <section class="filter-group">
       <div class="filter-group-head">
@@ -40,7 +48,7 @@
       </div>
       <div class="filter-options">
         {{range $g.Options}}
-        <button type="button" class="filter-opt" data-filter-option data-filter-group="{{$g.Key}}" data-filter-value="{{.Value}}" data-state="{{.State}}" data-initial-state="{{.State}}" title="{{.Title}}">{{.Label}}</button>
+        <button type="button" class="filter-opt" data-filter-option data-filter-group="{{$g.Key}}" data-filter-value="{{.Value}}" data-state="{{.State}}" data-initial-state="{{.State}}" aria-pressed="{{if ne .State "off"}}true{{else}}false{{end}}" title="{{.Title}}">{{.Label}}</button>
         {{end}}
       </div>
     </section>
@@ -87,9 +95,11 @@
 
 {{if or .HasPrev .HasNext}}
 <div class="row" style="margin-top:18px">
-{{if .HasPrev}}<a href="{{.PrevURL}}">← previous</a>{{end}}
+{{if .HasPrev}}<a href="{{.PrevURL}}" data-live-nav>← previous</a>{{end}}
 <span class="muted small">page {{.Filter.Page}}</span>
-{{if .HasNext}}<a href="{{.NextURL}}">next →</a>{{end}}
+{{if .HasNext}}<a href="{{.NextURL}}" data-live-nav>next →</a>{{end}}
 </div>
+{{end}}
+{{template "craftingHelp" .}}
 {{end}}
 {{template "foot" .}}

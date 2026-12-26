@@ -29,7 +29,7 @@
 <tr><th>Quantity</th><td>{{.Unit.Quantity}}</td></tr>
 <tr><th>Tags</th><td>{{range .Unit.Tags}}<span class="badge">{{.}}</span>{{else}}<span class="muted">none</span>{{end}}</td></tr>
 {{if .Note}}<tr><th>Note</th><td>{{.Note}}</td></tr>{{end}}
-<tr><th>Acquired</th><td class="small muted">{{.Created}}</td></tr>
+<tr><th>Acquired</th><td class="small muted">{{formatTime .Created}}</td></tr>
 </table>
 
 <h2>Shared note</h2>
@@ -43,7 +43,7 @@
 <h2>How it was crafted</h2>
 {{range .CraftLog}}
 <div class="panel">
-  <div class="small muted">{{.CreatedAt}}{{if .OwnerName}} · by {{.OwnerName}}{{end}}</div>
+  <div class="small muted">{{formatTime .CreatedAt}}{{if .OwnerName}} · by {{.OwnerName}}{{end}}</div>
   <div class="small">Made {{.Quantity}}× <strong>{{.Name}}</strong> · <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}} ({{.TraitQty}}){{else}} · Basic{{end}}</div>
   {{if .Ingredients}}
   <h3>Consumed</h3>

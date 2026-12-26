@@ -1,9 +1,9 @@
 # Craftingo
 
 A D&D 5e crafting catalog and calculator. It normalizes a homebrew crafting
-dataset into one canonical recipe per item, serves a public catalog, and adds
-accounts, inventory, a can-craft calculator, a DM editor, and a generator for
-modifier items.
+dataset into one canonical recipe per item, serves a campaign-scoped catalog,
+and adds accounts, inventory, a can-craft calculator, a DM editor, and a
+generator for modifier items.
 
 Stack: Go, chi, sqlc, SQLite (local) or Turso (libsql).
 
@@ -27,8 +27,8 @@ DATABASE_URL=file:craftingo.db go run ./cmd/createuser \
 PORT=8080 DATABASE_URL=file:craftingo.db go run .
 ```
 
-Open <http://localhost:8080>. The catalog is public; inventory and the
-calculator require a login; `/admin` requires the `dm` role.
+Open <http://localhost:8080>. Sign in to browse the catalog; anonymous visitors
+and players without a campaign see no items. `/admin` requires the `dm` role.
 
 ### Environment
 
@@ -88,10 +88,11 @@ of truth for items, recipes and stats; do not hand-edit `data/build`.
 
 ## Features
 
-- **Public catalog**: search/filter by name, category, rarity, source and magic;
-  grouped item pages with recipe groups, variants, stats and reverse
-  "used to craft" links. Players only see items marked **visible**; DMs see the
-  full catalog.
+- **Campaign catalog**: search/filter by name, category, rarity, source and
+  magic; grouped item pages with recipe groups, variants, stats and reverse
+  "used to craft" links. Players only see items marked **visible** in their
+  campaign; DMs see the full catalog. Anonymous visitors and unassigned players
+  see a sign-in prompt instead of an empty filtered catalog.
 - **Visibility**: DMs check or uncheck **Visible** directly in the edit-items
   list, or from an item's metadata form. Hidden items disappear from player
   catalog, generator, craft and inventory pickers.

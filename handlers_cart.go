@@ -127,12 +127,15 @@ func (cfg *apiConfig) planCartLines(units []crafting.Unit, inputs []cartLineInpu
 		line.Plan = calc.PlanWithSelection(it, working, in.Selection, in.PreferredTrait)
 		line.Candidates = materialChoices(it, working, in.Selection, autoPlan)
 		line.Picker = materialPickerView{
-			DOMID:         "cart-" + line.ID,
-			Action:        "/cart/" + url.PathEscape(line.ID) + "/selection",
-			SubmitLabel:   "Save selection",
-			AutoAction:    "/cart/" + url.PathEscape(line.ID) + "/selection",
-			AutoAvailable: autoPlan.Valid && len(autoPlan.Consumed) > 0,
-			Candidates:    line.Candidates,
+			DOMID:               "cart-" + line.ID,
+			Action:              "/cart/" + url.PathEscape(line.ID) + "/selection",
+			ProposalSubmitLabel: "Use proposed selection",
+			ManualSubmitLabel:   "Save manual selection",
+			Proposal:            autoPlan,
+			ManualPlan:          line.Plan,
+			HasSelection:        len(in.Selection) > 0,
+			HasProposalValues:   hasProposalValues(line.Candidates),
+			Candidates:          line.Candidates,
 		}
 		line.TiedTraits = tiedTraits(line.Plan.TraitTotals)
 		if line.Plan.Valid {
@@ -308,14 +311,6 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 		redirectErr(w, r, "/inventory?error=That+item+is+hidden")
 		return
 	}
-	sel, hasSel, selErr := selectionFromForm(r)
-	if selErr != nil {
-		redirectErr(w, r, "/inventory?error="+urlMsg(selErr.Error()))
-		return
-	}
-	if r.FormValue("reset") != "" {
-		sel, hasSel = nil, false
-	}
 	units, reserved, lines, err := cfg.cartState(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -329,13 +324,42 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	// new line against what is left.
 	calc := vis.calculator(cfg.Store)
 	working := applyCartLines(unitsWithReservations(units, reserved), lines)
-	plan := calc.PlanWithSelection(it, working, sel, "")
-	if !plan.Valid {
-		redirectErr(w, r, "/inventory?error="+urlMsg("Cannot add "+it.Name+": "+plan.Error))
-		return
-	}
-	storedSelection := ""
-	if hasSel {
+	useProposal := r.FormValue("use") == "proposal" || r.FormValue("auto") != "" || r.FormValue("reset") != ""
+	target := normalizeTargetRarity(it, r.FormValue("target_rarity"))
+	var plan crafting.Plan
+	var storedSelection string
+	if useProposal {
+		autoPlan := calc.PlanWithTargetRarity(it, working, target, "")
+		if !autoPlan.Valid || len(autoPlan.Consumed) == 0 {
+			msg := autoPlan.Error
+			if msg == "" {
+				msg = "No materials available."
+			}
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use proposed selection for "+it.Name+": "+msg))
+			return
+		}
+		sel := selectionFromConsumed(autoPlan.Consumed)
+		plan = calc.PlanWithSelection(it, working, sel, "")
+		if !plan.Valid {
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot add "+it.Name+": "+plan.Error))
+			return
+		}
+		storedSelection = encodeSelection(sel)
+	} else {
+		sel, hasSel, selErr := selectionFromForm(r)
+		if selErr != nil {
+			redirectErr(w, r, "/inventory?error="+urlMsg(selErr.Error()))
+			return
+		}
+		if !hasSel || len(sel) == 0 {
+			redirectErr(w, r, "/inventory?error="+urlMsg("Choose at least one material manually, or accept the proposed selection for "+it.Name))
+			return
+		}
+		plan = calc.PlanWithSelection(it, working, sel, "")
+		if !plan.Valid {
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot add "+it.Name+": "+plan.Error))
+			return
+		}
 		storedSelection = encodeSelection(sel)
 	}
 
@@ -354,6 +378,68 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 		Selection:      storedSelection,
 		CreatedAt:      now(),
 	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
+}
+
+// handleCartMove reorders a cart line one step up or down. Order matters:
+// earlier outputs can feed later lines, so moving a line re-plans the cart.
+func (cfg *apiConfig) handleCartMove(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", http.StatusBadRequest)
+		return
+	}
+	u, _ := currentUser(r)
+	id := chi.URLParam(r, "id")
+	rows, err := cfg.Q.ListCartLines(r.Context(), u.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	idx := -1
+	for i := range rows {
+		if rows[i].ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		http.NotFound(w, r)
+		return
+	}
+	swap := idx
+	switch r.FormValue("direction") {
+	case "up":
+		swap = idx - 1
+	case "down":
+		swap = idx + 1
+	default:
+		redirectErr(w, r, "/inventory?error=Unknown+move+direction")
+		return
+	}
+	if swap < 0 || swap >= len(rows) {
+		http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
+		return
+	}
+	rows[idx], rows[swap] = rows[swap], rows[idx]
+	tx, err := cfg.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+	q := database.For(tx)
+	for i, row := range rows {
+		if err := q.SetCartLinePosition(r.Context(), database.SetCartLinePositionParams{
+			Position: int64(i + 1), ID: row.ID, OwnerID: u.ID,
+		}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -441,21 +527,26 @@ func (cfg *apiConfig) handleCartSelection(w http.ResponseWriter, r *http.Request
 	}
 	calc := cfg.visibilityForRequest(r).calculator(cfg.Store)
 	reset := r.FormValue("action") == "auto" || r.FormValue("reset") != ""
-	useAuto := r.FormValue("auto") != ""
+	useProposal := r.FormValue("use") == "proposal" || r.FormValue("auto") != ""
 	stored := ""
 	var plan crafting.Plan
 	if reset {
 		plan = calc.PlanWithTrait(line.Item, units, line.PreferredTrait)
-	} else if useAuto {
-		autoPlan := calc.PlanWithTrait(line.Item, units, line.PreferredTrait)
-		if !autoPlan.Valid {
-			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use automatic selection: "+autoPlan.Error))
+	} else if useProposal {
+		target := normalizeTargetRarity(line.Item, r.FormValue("target_rarity"))
+		autoPlan := calc.PlanWithTargetRarity(line.Item, units, target, line.PreferredTrait)
+		if !autoPlan.Valid || len(autoPlan.Consumed) == 0 {
+			msg := autoPlan.Error
+			if msg == "" {
+				msg = "No materials available."
+			}
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use proposed selection: "+msg))
 			return
 		}
 		sel := selectionFromConsumed(autoPlan.Consumed)
 		plan = calc.PlanWithSelection(line.Item, units, sel, line.PreferredTrait)
 		if !plan.Valid {
-			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use automatic selection: "+plan.Error))
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use proposed selection: "+plan.Error))
 			return
 		}
 		stored = encodeSelection(sel)
@@ -466,7 +557,7 @@ func (cfg *apiConfig) handleCartSelection(w http.ResponseWriter, r *http.Request
 			return
 		}
 		if !present || len(sel) == 0 {
-			redirectErr(w, r, "/inventory?error="+urlMsg("Choose at least one material for this craft"))
+			redirectErr(w, r, "/inventory?error="+urlMsg("Choose at least one material manually, or use the proposed selection"))
 			return
 		}
 		plan = calc.PlanWithSelection(line.Item, units, sel, line.PreferredTrait)

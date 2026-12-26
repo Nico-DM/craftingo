@@ -37,19 +37,33 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	calc := vis.calculator(cfg.Store)
-	autoPlan := calc.Plan(it, units)
+	targetRaw := r.URL.Query().Get("rarity")
+	if r.Method == http.MethodPost {
+		if v := r.FormValue("target_rarity"); v != "" {
+			targetRaw = v
+		}
+	}
+	target := normalizeTargetRarity(it, targetRaw)
+	autoPlan := calc.PlanWithTargetRarity(it, units, target, "")
+
 	var selection crafting.Selection
 	var selectionErr string
-	if r.Method == http.MethodPost && r.FormValue("auto") != "" {
-		if autoPlan.Valid {
-			selection = selectionFromConsumed(autoPlan.Consumed)
-		}
-	} else {
+	manualChecked := false
+	if r.Method == http.MethodPost {
 		selection, selectionErr = selectionFromRequest(r)
+		manualChecked = selection != nil || selectionErr != ""
 	}
 	res := calc.Evaluate(it, units, 3)
-	plan := calc.PlanWithSelection(it, units, selection, "")
+	plan := autoPlan
+	if selection != nil {
+		plan = calc.PlanWithSelection(it, units, selection, "")
+	}
 	candidates := materialChoices(it, units, selection, autoPlan)
+	targetRarities := targetRarityChoices(it)
+	targetAction := ""
+	if len(targetRarities) > 0 {
+		targetAction = "/craft/" + url.PathEscape(it.ID)
+	}
 	cfg.render(w, r, "craft.html", map[string]any{
 		"Title":      "Craft " + it.DisplayName(),
 		"Item":       it,
@@ -59,15 +73,22 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 		"Selection":  selection,
 		"Candidates": candidates,
 		"Picker": materialPickerView{
-			DOMID:         "craft-" + it.ID,
-			Action:        "/cart",
-			HiddenItemID:  it.ID,
-			SubmitLabel:   "Add to cart",
-			CheckAction:   "/craft/" + url.PathEscape(it.ID),
-			CheckLabel:    "Check selection",
-			AutoAction:    "/craft/" + url.PathEscape(it.ID),
-			AutoAvailable: autoPlan.Valid && len(autoPlan.Consumed) > 0,
-			Candidates:    candidates,
+			DOMID:               "craft-" + it.ID,
+			Action:              "/cart",
+			HiddenItemID:        it.ID,
+			CheckAction:         "/craft/" + url.PathEscape(it.ID),
+			CheckLabel:          "Preview manual selection",
+			ProposalSubmitLabel: "Add proposed selection to cart",
+			ManualSubmitLabel:   "Add manual selection to cart",
+			TargetAction:        targetAction,
+			TargetRarity:        target,
+			TargetRarities:      targetRarities,
+			Proposal:            autoPlan,
+			ManualPlan:          plan,
+			ManualChecked:       manualChecked,
+			HasSelection:        selection != nil,
+			HasProposalValues:   hasProposalValues(candidates),
+			Candidates:          candidates,
 		},
 		"Checked": r.Method == http.MethodPost || r.URL.Query().Get("check") != "",
 		"Error":   selectionErr,
@@ -80,12 +101,14 @@ func (cfg *apiConfig) handleGenerateIndex(w http.ResponseWriter, r *http.Request
 	vis := cfg.visibilityForRequest(r)
 	modifiers := vis.filter(cfg.Store.Modifiers())
 	sortItems(modifiers, sortKey, dir)
+	notice := catalogNotice(r)
 	cfg.render(w, r, "generate.html", map[string]any{
 		"Title":         "Generator",
 		"Modifiers":     modifiers,
 		"Sort":          sortKey,
 		"Dir":           dir,
-		"CatalogNotice": catalogNotice(r),
+		"CatalogNotice": notice,
+		"CatalogHidden": notice != "",
 	})
 }
 
@@ -129,29 +152,41 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 	var selection crafting.Selection
 	var candidates []materialChoice
 	var selectionErr string
-	autoAvailable := false
+	manualChecked := false
 	checked := false
+	previewURL := "/generate/" + url.PathEscape(arch.ID) + "/" + url.PathEscape(base.ID)
+	targetRaw := r.URL.Query().Get("rarity")
+	if r.Method == http.MethodPost {
+		if v := r.FormValue("target_rarity"); v != "" {
+			targetRaw = v
+		}
+	}
+	target := normalizeTargetRarity(combo, targetRaw)
+	autoPlan := crafting.Plan{Error: "Sign in to see an automatic proposal."}
+	targetRarities := targetRarityChoices(combo)
 	if _, ok := currentUser(r); ok {
 		if units, err := cfg.cartWorkingUnits(r); err == nil {
 			checked = true
 			if combo.Recipe != nil && combo.Recipe.Kind == "groups" {
 				calc := vis.calculator(cfg.Store)
-				autoPlan := calc.Plan(combo, units)
-				if r.Method == http.MethodPost && r.FormValue("auto") != "" {
-					if autoPlan.Valid {
-						selection = selectionFromConsumed(autoPlan.Consumed)
-					}
-				} else {
+				autoPlan = calc.PlanWithTargetRarity(combo, units, target, "")
+				if r.Method == http.MethodPost {
 					selection, selectionErr = selectionFromRequest(r)
+					manualChecked = selection != nil || selectionErr != ""
 				}
 				res = calc.Evaluate(combo, units, 3)
-				plan = calc.PlanWithSelection(combo, units, selection, "")
+				plan = autoPlan
+				if selection != nil {
+					plan = calc.PlanWithSelection(combo, units, selection, "")
+				}
 				candidates = materialChoices(combo, units, selection, autoPlan)
-				autoAvailable = autoPlan.Valid && len(autoPlan.Consumed) > 0
 			}
 		}
 	}
-	previewURL := "/generate/" + url.PathEscape(arch.ID) + "/" + url.PathEscape(base.ID)
+	targetAction := ""
+	if len(targetRarities) > 0 {
+		targetAction = previewURL
+	}
 	cfg.render(w, r, "generate_combo.html", map[string]any{
 		"Title":      combo.Name,
 		"Arch":       arch,
@@ -163,15 +198,22 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 		"Candidates": candidates,
 		"CartItemID": arch.ID + ":" + base.ID,
 		"Picker": materialPickerView{
-			DOMID:         "gen-" + arch.ID + "-" + base.ID,
-			Action:        "/cart",
-			HiddenItemID:  arch.ID + ":" + base.ID,
-			SubmitLabel:   "Add to cart",
-			CheckAction:   previewURL,
-			CheckLabel:    "Check selection",
-			AutoAction:    previewURL,
-			AutoAvailable: autoAvailable,
-			Candidates:    candidates,
+			DOMID:               "gen-" + arch.ID + "-" + base.ID,
+			Action:              "/cart",
+			HiddenItemID:        arch.ID + ":" + base.ID,
+			CheckAction:         previewURL,
+			CheckLabel:          "Preview manual selection",
+			ProposalSubmitLabel: "Add proposed selection to cart",
+			ManualSubmitLabel:   "Add manual selection to cart",
+			TargetAction:        targetAction,
+			TargetRarity:        target,
+			TargetRarities:      targetRarities,
+			Proposal:            autoPlan,
+			ManualPlan:          plan,
+			ManualChecked:       manualChecked,
+			HasSelection:        selection != nil,
+			HasProposalValues:   hasProposalValues(candidates),
+			Candidates:          candidates,
 		},
 		"Checked": checked,
 		"Error":   selectionErr,

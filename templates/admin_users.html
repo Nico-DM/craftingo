@@ -23,10 +23,10 @@
 {{range .Players}}
 <tr>
 <td>{{.Username}}</td>
-<td class="small muted">{{.CreatedAt}}</td>
+<td class="small muted">{{formatTime .CreatedAt}}</td>
 <td class="row">
-<form method="post" action="/admin/users/{{.ID}}/remove"><button class="small">Remove from campaign</button></form>
-<form method="post" action="/admin/users/{{.ID}}/delete"><button class="small">Delete</button></form>
+<form method="post" action="/admin/users/{{.ID}}/remove" data-confirm="Remove {{.Username}} from this campaign? Their pending requests will be cancelled."><button class="small">Remove from campaign</button></form>
+<form method="post" action="/admin/users/{{.ID}}/delete" data-confirm="Delete {{.Username}} permanently? This cannot be undone."><button class="small">Delete</button></form>
 </td>
 </tr>
 {{else}}
@@ -41,10 +41,10 @@
 {{range .Unassigned}}
 <tr>
 <td>{{.Username}}</td>
-<td class="small muted">{{.CreatedAt}}</td>
+<td class="small muted">{{formatTime .CreatedAt}}</td>
 <td class="row">
 <form method="post" action="/admin/users/{{.ID}}/assign"><button class="small">Add to my campaign</button></form>
-<form method="post" action="/admin/users/{{.ID}}/delete"><button class="small">Delete</button></form>
+<form method="post" action="/admin/users/{{.ID}}/delete" data-confirm="Delete {{.Username}} permanently? This cannot be undone."><button class="small">Delete</button></form>
 </td>
 </tr>
 {{else}}

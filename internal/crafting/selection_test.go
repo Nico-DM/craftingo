@@ -394,3 +394,47 @@ func TestUsableUnitsListsOnlyMatchingStacks(t *testing.T) {
 		t.Fatal("UsableUnits(nil) should be nil")
 	}
 }
+
+func TestPlanWithTargetRarityUsesHigherRarityMaterials(t *testing.T) {
+	item := metalItem(metalGroup(2))
+	units := []Unit{
+		{ID: "common", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Common Metal", Rarity: "Common", Quantity: 5},
+		{ID: "rare", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Rare Metal", Rarity: "Rare", Quantity: 2},
+	}
+	plan := (&Calculator{}).PlanWithTargetRarity(item, units, "Rare", "")
+	if !plan.Valid {
+		t.Fatalf("expected rare target plan: %s", plan.Error)
+	}
+	if len(plan.Consumed) != 1 || plan.Consumed[0].UnitID != "rare" || plan.Consumed[0].Quantity != 2 {
+		t.Fatalf("consumed = %+v, want 2 rare metal", plan.Consumed)
+	}
+	if plan.Output.Rarity != "Rare" {
+		t.Fatalf("output rarity = %q, want Rare", plan.Output.Rarity)
+	}
+}
+
+func TestPlanWithTargetRarityPrefersClosestRarity(t *testing.T) {
+	item := metalItem(metalGroup(2))
+	units := []Unit{
+		{ID: "rare", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Rare Metal", Rarity: "Rare", Quantity: 2},
+		{ID: "legendary", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Legendary Metal", Rarity: "Legendary", Quantity: 5},
+	}
+	plan := (&Calculator{}).PlanWithTargetRarity(item, units, "Rare", "")
+	if !plan.Valid {
+		t.Fatalf("expected valid plan: %s", plan.Error)
+	}
+	if len(plan.Consumed) != 1 || plan.Consumed[0].UnitID != "rare" {
+		t.Fatalf("consumed = %+v, want rare metal before legendary", plan.Consumed)
+	}
+}
+
+func TestPlanWithTargetRarityRejectsWhenNoEligibleMaterials(t *testing.T) {
+	item := metalItem(metalGroup(2))
+	units := []Unit{
+		{ID: "common", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Common Metal", Rarity: "Common", Quantity: 5},
+	}
+	plan := (&Calculator{}).PlanWithTargetRarity(item, units, "Legendary", "")
+	if plan.Valid {
+		t.Fatalf("expected invalid plan with no legendary stock: %+v", plan)
+	}
+}

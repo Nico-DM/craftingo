@@ -12,7 +12,7 @@
   <div class="row" style="justify-content:space-between">
     <div>
       <strong>{{.RequesterName}}</strong>
-      <span class="small muted">· {{.CreatedAt}}</span>
+      <span class="small muted">· {{formatTime .CreatedAt}}</span>
     </div>
   </div>
   <ul>
@@ -42,7 +42,7 @@
   <form method="post" action="/admin/requests/{{.ID}}/decide" class="row" style="margin-top:10px">
     <div style="flex:1;min-width:220px"><label for="note-{{.ID}}">Decision note (optional)</label><input id="note-{{.ID}}" name="decision_note"></div>
     <div><button name="decision" value="approve" {{if not .Approvable}}disabled{{end}}>Approve</button></div>
-    <div><button class="small" name="decision" value="reject">Reject</button></div>
+    <div><button class="small" name="decision" value="reject" data-confirm="Reject this craft request? Nothing will be consumed.">Reject</button></div>
   </form>
 </div>
 {{else}}
@@ -55,7 +55,7 @@
 <tr><th>When</th><th>Player</th><th>Status</th><th>Items</th><th>Notes</th></tr>
 {{range .Recent}}
 <tr>
-<td class="small muted">{{.CreatedAt}}</td>
+<td class="small muted">{{formatTime .CreatedAt}}</td>
 <td>{{.RequesterName}}</td>
 <td><span class="badge">{{.Status}}</span></td>
 <td>{{range .Lines}}{{if .Item}}{{template "itemname" .Item}}{{else}}unknown{{end}}{{end}}</td>

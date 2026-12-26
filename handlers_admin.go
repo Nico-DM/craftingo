@@ -40,15 +40,21 @@ func (cfg *apiConfig) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		"Loaded":    len(items),
 		"Crafts":    craftsCount,
 		"Pending":   pending,
+		"Error":     r.URL.Query().Get("error"),
+		"Reloaded":  r.URL.Query().Get("reloaded") == "1",
 	})
 }
 
 func (cfg *apiConfig) handleAdminItems(w http.ResponseWriter, r *http.Request) {
-	campaignID, _ := cfg.campaignDM(r)
-	overrides, _ := cfg.campaignVisibility(r.Context(), campaignID)
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	sortKey := r.URL.Query().Get("sort")
 	dir := r.URL.Query().Get("dir")
+	cfg.renderAdminItems(w, r, q, sortKey, dir, r.URL.Query().Get("error"), r.URL.Query().Get("deleted") == "1", nil)
+}
+
+func (cfg *apiConfig) renderAdminItems(w http.ResponseWriter, r *http.Request, q, sortKey, dir, errMsg string, deleted bool, form map[string]string) {
+	campaignID, _ := cfg.campaignDM(r)
+	overrides, _ := cfg.campaignVisibility(r.Context(), campaignID)
 	items := cfg.Store.Items()
 	for i := range items {
 		items[i].Visible = effectiveItemVisible(&items[i], overrides)
@@ -67,8 +73,9 @@ func (cfg *apiConfig) handleAdminItems(w http.ResponseWriter, r *http.Request) {
 		"Dir":      dir,
 		"Rarities": rarities,
 		"Items":    out,
-		"Error":    r.URL.Query().Get("error"),
-		"Deleted":  r.URL.Query().Get("deleted") == "1",
+		"Error":    errMsg,
+		"Deleted":  deleted,
+		"Form":     form,
 	})
 }
 
@@ -84,15 +91,27 @@ func (cfg *apiConfig) handleAdminItemCreate(w http.ResponseWriter, r *http.Reque
 	}
 	name := strings.TrimSpace(r.FormValue("name"))
 	category := strings.TrimSpace(r.FormValue("category"))
+	form := map[string]string{
+		"name":     name,
+		"category": category,
+		"subtype":  strings.TrimSpace(r.FormValue("subtype")),
+		"rarity":   r.FormValue("rarity"),
+		"source":   strings.TrimSpace(r.FormValue("source")),
+		"magic":    boolFormValue(r.FormValue("magic") != ""),
+		"visible":  boolFormValue(r.FormValue("visible") != ""),
+	}
+	fail := func(msg string) {
+		cfg.renderAdminItems(w, r, "", "", "", msg, false, form)
+	}
 	if name == "" || category == "" {
-		redirectErr(w, r, "/admin/items?error=Name+and+category+are+required")
+		fail("Name and category are required.")
 		return
 	}
 	if _, ok := cfg.Store.ItemByName(name); ok {
-		redirectErr(w, r, "/admin/items?error="+urlMsg("An item named "+name+" already exists"))
+		fail("An item named " + name + " already exists.")
 		return
 	}
-	subtype := strings.TrimSpace(r.FormValue("subtype"))
+	subtype := form["subtype"]
 	rarity := r.FormValue("rarity")
 	if rarity == "" {
 		rarity = "Common"
@@ -131,7 +150,7 @@ func (cfg *apiConfig) handleAdminItemCreate(w http.ResponseWriter, r *http.Reque
 		UpdatedAt:        now(),
 	})
 	if err != nil {
-		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	if err := cfg.Q.SetItemVisibility(r.Context(), database.SetItemVisibilityParams{
@@ -139,14 +158,21 @@ func (cfg *apiConfig) handleAdminItemCreate(w http.ResponseWriter, r *http.Reque
 		Visible:   boolInt(r.FormValue("visible") != ""),
 		UpdatedAt: now(),
 	}); err != nil {
-		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	if err := cfg.Store.Load(r.Context()); err != nil {
-		redirectErr(w, r, "/admin/items?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	http.Redirect(w, r, "/admin/items/"+url.PathEscape(id)+"?saved=1", http.StatusSeeOther) // #nosec G710 -- catalog id
+}
+
+func boolFormValue(b bool) string {
+	if b {
+		return "1"
+	}
+	return ""
 }
 
 func (cfg *apiConfig) handleAdminItemDelete(w http.ResponseWriter, r *http.Request) {
@@ -187,6 +213,13 @@ func (cfg *apiConfig) handleAdminItem(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	view, recipeJSON, tags := cfg.adminItemView(r, it)
+	cfg.renderAdminItem(w, r, view, recipeJSON, tags, r.URL.Query().Get("error"), r.URL.Query().Get("saved") == "1")
+}
+
+// adminItemView builds the editable copy of an item using the viewer's campaign
+// visibility, without mutating the store's item.
+func (cfg *apiConfig) adminItemView(r *http.Request, it *catalog.Item) (catalog.Item, string, string) {
 	campaignID, _ := cfg.campaignDM(r)
 	overrides, _ := cfg.campaignVisibility(r.Context(), campaignID)
 	view := *it
@@ -196,16 +229,19 @@ func (cfg *apiConfig) handleAdminItem(w http.ResponseWriter, r *http.Request) {
 		raw, _ := json.MarshalIndent(it.Recipe, "", "  ")
 		recipeJSON = string(raw)
 	}
-	tags, _ := json.Marshal(it.IntrinsicTags)
+	return view, recipeJSON, strings.Join(it.IntrinsicTags, ", ")
+}
+
+func (cfg *apiConfig) renderAdminItem(w http.ResponseWriter, r *http.Request, view catalog.Item, recipeJSON, tags, errMsg string, saved bool) {
 	cfg.render(w, r, "admin_item.html", map[string]any{
-		"Title":      "Edit " + it.Name,
+		"Title":      "Edit " + view.Name,
 		"Item":       &view,
 		"RecipeJSON": recipeJSON,
-		"Tags":       string(tags),
+		"Tags":       tags,
 		"Rarities":   rarities,
-		"Error":      r.URL.Query().Get("error"),
-		"Saved":      r.URL.Query().Get("saved") == "1",
-		"UsedBy":     cfg.Store.UsedBy(it.ID),
+		"Error":      errMsg,
+		"Saved":      saved,
+		"UsedBy":     cfg.Store.UsedBy(view.ID),
 	})
 }
 
@@ -226,42 +262,73 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		return
 	}
 	tags := splitTags(r.FormValue("intrinsic_tags"))
+	tagsText := strings.Join(tags, ", ")
 	tagJSON, _ := json.Marshal(tags)
+	submitted := *it
+	submitted.Name = strings.TrimSpace(r.FormValue("name"))
+	submitted.Category = strings.TrimSpace(r.FormValue("category"))
+	submitted.Subtype = strPtrOrNil(strings.TrimSpace(r.FormValue("subtype")))
+	submitted.TypeRaw = r.FormValue("type_raw")
+	submitted.Rarity = r.FormValue("rarity")
+	submitted.Magic = r.FormValue("magic") != ""
+	submitted.Visible = r.FormValue("visible") != ""
+	submitted.Source = r.FormValue("source")
+	submitted.ShortDescription = strPtrOrNil(strings.TrimSpace(r.FormValue("short_description")))
+	submitted.VariantOf = strPtrOrNil(strings.TrimSpace(r.FormValue("variant_of")))
+	submitted.VariantLabel = strPtrOrNil(strings.TrimSpace(r.FormValue("variant_label")))
+	submitted.Attunement = strPtrOrNil(strings.TrimSpace(r.FormValue("attunement")))
+	submitted.Damage = strPtrOrNil(strings.TrimSpace(r.FormValue("damage")))
+	submitted.Groups = strPtrOrNil(strings.TrimSpace(r.FormValue("groups")))
+	submitted.Weight = strPtrOrNil(strings.TrimSpace(r.FormValue("weight")))
+	submitted.Value = strPtrOrNil(strings.TrimSpace(r.FormValue("value")))
+	submitted.Description = strPtrOrNil(strings.TrimSpace(r.FormValue("description")))
+	submitted.IntrinsicTags = tags
 	params := database.UpdateItemMetaParams{
-		Name:             strings.TrimSpace(r.FormValue("name")),
-		Category:         strings.TrimSpace(r.FormValue("category")),
-		Subtype:          nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("subtype")))),
-		TypeRaw:          r.FormValue("type_raw"),
-		Rarity:           r.FormValue("rarity"),
-		Magic:            boolInt(r.FormValue("magic") != ""),
+		Name:             submitted.Name,
+		Category:         submitted.Category,
+		Subtype:          nullString(submitted.Subtype),
+		TypeRaw:          submitted.TypeRaw,
+		Rarity:           submitted.Rarity,
+		Magic:            boolInt(submitted.Magic),
 		Visible:          boolInt(it.Visible),
-		Source:           r.FormValue("source"),
-		ShortDescription: nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("short_description")))),
-		VariantOf:        nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("variant_of")))),
-		VariantLabel:     nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("variant_label")))),
-		Attunement:       nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("attunement")))),
-		Damage:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("damage")))),
-		Groups:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("groups")))),
-		Weight:           nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("weight")))),
-		Value:            nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("value")))),
-		Description:      nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("description")))),
+		Source:           submitted.Source,
+		ShortDescription: nullString(submitted.ShortDescription),
+		VariantOf:        nullString(submitted.VariantOf),
+		VariantLabel:     nullString(submitted.VariantLabel),
+		Attunement:       nullString(submitted.Attunement),
+		Damage:           nullString(submitted.Damage),
+		Groups:           nullString(submitted.Groups),
+		Weight:           nullString(submitted.Weight),
+		Value:            nullString(submitted.Value),
+		Description:      nullString(submitted.Description),
 		IntrinsicTags:    string(tagJSON),
 		UpdatedAt:        now(),
 		ID:               id,
 	}
 	archKind := strings.TrimSpace(r.FormValue("archetype_kind"))
 	if archKind != "" {
+		submitted.Archetype = &catalog.Archetype{
+			Kind:        archKind,
+			Base:        catalog.BaseSelector{Kind: strings.TrimSpace(r.FormValue("archetype_base_kind")), Name: strings.TrimSpace(r.FormValue("archetype_base_name"))},
+			NamePattern: strings.TrimSpace(r.FormValue("archetype_name_pattern")),
+		}
 		params.ArchetypeKind = sql.NullString{String: archKind, Valid: true}
 		params.ArchetypeBaseKind = nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("archetype_base_kind"))))
 		params.ArchetypeBaseName = nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("archetype_base_name"))))
 		params.ArchetypeNamePattern = nullString(strPtrOrNil(strings.TrimSpace(r.FormValue("archetype_name_pattern"))))
+	} else {
+		submitted.Archetype = nil
+	}
+	_, recipeJSON, _ := cfg.adminItemView(r, it)
+	fail := func(msg string) {
+		cfg.renderAdminItem(w, r, submitted, recipeJSON, tagsText, msg, false)
 	}
 	if params.Name == "" {
-		redirectErr(w, r, "/admin/items/"+id+"?error=Name+is+required")
+		fail("Name is required.")
 		return
 	}
 	if err := cfg.Q.UpdateItemMeta(r.Context(), params); err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	if err := cfg.Q.SetItemVisibility(r.Context(), database.SetItemVisibilityParams{
@@ -269,11 +336,11 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		Visible:   boolInt(r.FormValue("visible") != ""),
 		UpdatedAt: now(),
 	}); err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	if err := cfg.Store.Load(r.Context()); err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	http.Redirect(w, r, "/admin/items/"+url.PathEscape(id)+"?saved=1", http.StatusSeeOther) // #nosec G710 -- catalog id
@@ -331,12 +398,19 @@ func (cfg *apiConfig) handleAdminRecipeSave(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	raw := strings.TrimSpace(r.FormValue("recipe"))
+	view, _, tagsText := cfg.adminItemView(r, it)
+	fail := func(msg string) {
+		cfg.renderAdminItem(w, r, view, raw, tagsText, msg, false)
+	}
 	if raw == "" || raw == "null" {
 		if err := cfg.Q.DeleteRecipeForItem(r.Context(), id); err != nil {
-			redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+			fail(err.Error())
 			return
 		}
-		_ = cfg.Store.Load(r.Context())
+		if err := cfg.Store.Load(r.Context()); err != nil {
+			fail(err.Error())
+			return
+		}
 		http.Redirect(w, r, "/admin/items/"+url.PathEscape(id)+"?saved=1", http.StatusSeeOther) // #nosec G710 -- catalog id
 		return
 	}
@@ -344,30 +418,30 @@ func (cfg *apiConfig) handleAdminRecipeSave(w http.ResponseWriter, r *http.Reque
 	dec := json.NewDecoder(strings.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&recipe); err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg("JSON: "+err.Error()))
+		fail("JSON: " + err.Error())
 		return
 	}
 	if err := normalizeRecipe(&recipe); err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	tx, err := cfg.DB.BeginTx(r.Context(), nil)
 	if err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	defer tx.Rollback()
 	q := database.For(tx)
 	if err := catalog.SaveRecipe(r.Context(), q, id, &recipe, it.Rarity); err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	if err := cfg.Store.Load(r.Context()); err != nil {
-		redirectErr(w, r, "/admin/items/"+id+"?error="+urlMsg(err.Error()))
+		fail(err.Error())
 		return
 	}
 	http.Redirect(w, r, "/admin/items/"+url.PathEscape(id)+"?saved=1", http.StatusSeeOther) // #nosec G710 -- catalog id
@@ -620,7 +694,7 @@ func (cfg *apiConfig) handleAdminReload(w http.ResponseWriter, r *http.Request) 
 		redirectErr(w, r, "/admin?error="+urlMsg(err.Error()))
 		return
 	}
-	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin?reloaded=1", http.StatusSeeOther)
 }
 
 func boolInt(b bool) int64 {

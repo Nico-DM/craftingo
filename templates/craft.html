@@ -11,7 +11,6 @@
 {{if .Result.CanCraft}}<span class="badge have-ok">you have everything</span>{{else}}<span class="badge have-bad">{{.Result.MissingAll}} unit(s) missing</span>{{end}}
 </div>
 {{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
-{{if and (not .Plan.Valid) .Plan.Error}}<div class="flash err">{{.Plan.Error}}</div>{{end}}
 
 <div class="panel">
 {{range .Result.Groups}}
@@ -31,20 +30,7 @@ have {{.Have}} / {{.Required}}{{if .Missing}} · missing {{.Missing}}{{end}}
 </div>
 
 <h2>Choose materials</h2>
-{{template "selectionPicker" .Picker}}
-{{if .Plan.Valid}}
-{{template "planExcess" .Plan}}
-<h2>This craft would reserve</h2>
-<div class="panel">
-{{range .Plan.Groups}}
-<div class="opt">
-<div><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div>
-<div class="small muted">{{range $i, $a := .Consumed}}{{if $i}} · {{end}}{{$a.Name}} ×{{$a.Quantity}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>
-</div>
-{{end}}
-<p class="small muted">Output: {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}{{range .Plan.Output.Tags}} · <span class="badge">{{.}}</span>{{end}}</p>
-</div>
-{{end}}
+{{template "materialPicker" .Picker}}
 
 {{if .Result.Subcrafts}}
 <h2>Craft these first</h2>

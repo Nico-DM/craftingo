@@ -26,6 +26,21 @@ func now() string {
 	return time.Now().UTC().Format(time.RFC3339)
 }
 
+// formatTime turns stored RFC3339 timestamps into a compact, readable UTC
+// string. Unparseable values are returned unchanged so old/imported rows still
+// display something useful.
+func formatTime(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	t, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return raw
+	}
+	return t.UTC().Format("Jan 2, 2006 15:04 UTC")
+}
+
 func expiresAt() string {
 	return time.Now().UTC().Add(30 * 24 * time.Hour).Format(time.RFC3339)
 }

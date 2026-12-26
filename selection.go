@@ -22,19 +22,26 @@ type materialChoice struct {
 	Auto     int
 }
 
-// materialPickerView is the form rendered for choosing specific stacks and
-// quantities. Action is the primary submit target; CheckAction (when set)
-// previews the inputs, and AutoAction fills them with the automatic choice.
+// materialPickerView renders an explicit automatic proposal next to a blank
+// manual selection form. The proposal is never committed unless the user
+// accepts it; manual inputs are independent and start at zero.
 type materialPickerView struct {
-	DOMID         string
-	Action        string
-	HiddenItemID  string
-	SubmitLabel   string
-	CheckAction   string
-	CheckLabel    string
-	AutoAction    string
-	AutoAvailable bool
-	Candidates    []materialChoice
+	DOMID               string
+	Action              string
+	HiddenItemID        string
+	CheckAction         string
+	CheckLabel          string
+	ProposalSubmitLabel string
+	ManualSubmitLabel   string
+	TargetAction        string
+	TargetRarity        string
+	TargetRarities      []string
+	Proposal            crafting.Plan
+	ManualPlan          crafting.Plan
+	ManualChecked       bool
+	HasSelection        bool
+	HasProposalValues   bool
+	Candidates          []materialChoice
 }
 
 // selectionFromForm reads sel_<unit id>=<quantity> inputs. The bool reports
@@ -141,9 +148,9 @@ func selectionFromConsumed(consumed []crafting.Allocation) crafting.Selection {
 	return sel
 }
 
-// materialChoices lists the usable stacks. Quantities start at zero unless an
-// explicit selection is stored; Auto records what the automatic plan would use
-// so the picker's button can fill those values in.
+// materialChoices lists the usable stacks. Selected is the explicit manual
+// selection (zero when none is stored); Auto records what the automatic
+// proposal would use so the UI can show both without overwriting either.
 func materialChoices(item *catalog.Item, units []crafting.Unit, selection crafting.Selection, autoPlan crafting.Plan) []materialChoice {
 	usable := crafting.UsableUnits(item, units)
 	selected := map[string]int{}
@@ -163,4 +170,55 @@ func materialChoices(item *catalog.Item, units []crafting.Unit, selection crafti
 		out = append(out, materialChoice{Unit: u, Selected: selected[u.ID], Auto: auto[u.ID]})
 	}
 	return out
+}
+
+// recipeRarityRank is the minimum rarity an output can have before materials
+// are considered.
+func recipeRarityRank(item *catalog.Item) int {
+	if item == nil || item.Recipe == nil {
+		return 0
+	}
+	rarity := item.Recipe.Rarity
+	if rarity == "" {
+		rarity = item.Rarity
+	}
+	return catalog.RarityRank(rarity)
+}
+
+// targetRarityChoices lists rarities above the recipe's base rarity that can be
+// requested for an automatic proposal. Unknown/varies rarity offers all tiers.
+func targetRarityChoices(item *catalog.Item) []string {
+	base := recipeRarityRank(item)
+	out := make([]string, 0, len(rarities))
+	for _, r := range rarities {
+		if base <= 0 || catalog.RarityRank(r) > base {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// normalizeTargetRarity returns the canonical rarity choice for raw, or "" when
+// the request asks for no target (or a target that cannot raise the output).
+func normalizeTargetRarity(item *catalog.Item, raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	for _, choice := range targetRarityChoices(item) {
+		if strings.EqualFold(choice, raw) {
+			return choice
+		}
+	}
+	return ""
+}
+
+// hasProposalValues reports whether any candidate stack has a proposed amount.
+func hasProposalValues(choices []materialChoice) bool {
+	for _, c := range choices {
+		if c.Auto > 0 {
+			return true
+		}
+	}
+	return false
 }

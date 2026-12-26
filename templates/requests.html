@@ -13,10 +13,10 @@
   <div class="row" style="justify-content:space-between">
     <div>
       <strong>Request</strong>
-      <span class="small muted">· {{.CreatedAt}}</span>
+      <span class="small muted">· {{formatTime .CreatedAt}}</span>
       <span class="badge">{{.Status}}</span>
     </div>
-    {{if .CanCancel}}<form method="post" action="/requests/{{.ID}}/cancel"><button class="small">Cancel request</button></form>{{end}}
+    {{if .CanCancel}}<form method="post" action="/requests/{{.ID}}/cancel" data-confirm="Cancel this craft request? Its reserved materials will be released."><button class="small">Cancel request</button></form>{{end}}
   </div>
   <ul>
   {{range .Lines}}
@@ -26,6 +26,7 @@
         {{if .Plan.Valid}}
           <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
           {{template "planExcess" .Plan}}
+          <div class="small"><strong>Consumes:</strong> {{range $j, $a := .Plan.Consumed}}{{if $j}} · {{end}}{{$a.Quantity}}× {{$a.Name}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>
         {{else}}
           <span class="small have-bad">{{.Plan.Error}}</span>
         {{end}}

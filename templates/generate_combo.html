@@ -12,10 +12,12 @@
 
 {{if .Checked}}
 <div class="row" style="margin:12px 0">
-{{if .Plan.Valid}}<span class="badge have-ok">you have everything</span>{{else}}<span class="small have-bad">{{.Plan.Error}}</span>{{end}}
+{{if .Result.CanCraft}}<span class="badge have-ok">you have everything</span>{{else}}<span class="badge have-bad">{{.Result.MissingAll}} unit(s) missing</span>{{end}}
 <a class="badge" href="/inventory#cart">Cart</a>
 </div>
 {{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{else}}
+<div class="panel">Sign in to check your campaign inventory and add this craft to your cart.</div>
 {{end}}
 
 {{if .Combo.Description}}<h2>Description</h2><div class="panel md">{{markdown .Combo.Description}}</div>{{end}}
@@ -53,15 +55,7 @@
 {{else}}<p class="muted">This generated recipe has no material groups to check.</p>{{end}}
 </div>
 <h2>Choose materials</h2>
-{{template "selectionPicker" .Picker}}
-{{if .Plan.Valid}}
-{{template "planExcess" .Plan}}
-<h2>This craft would reserve</h2>
-<div class="panel">
-{{range .Plan.Groups}}<div class="opt"><div><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div><div class="small muted">{{range $i, $a := .Consumed}}{{if $i}} · {{end}}{{$a.Name}} ×{{$a.Quantity}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div></div>{{end}}
-<p class="small muted">Output: {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</p>
-</div>
-{{end}}
+{{template "materialPicker" .Picker}}
 {{end}}
 
 <h2>Base item</h2>

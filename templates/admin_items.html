@@ -3,14 +3,16 @@
 <h1>Edit items</h1>
 {{if .Deleted}}<div class="flash">Item deleted.</div>{{end}}
 {{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{$form := .Form}}
+{{$rarity := "Common"}}{{if and $form $form.rarity}}{{$rarity = $form.rarity}}{{end}}
 <form method="post" action="/admin/items" class="panel row">
-<div style="min-width:240px"><label for="new-name">New item name</label><input id="new-name" name="name" required></div>
-<div><label for="new-category">Category</label><input id="new-category" name="category" required placeholder="Wondrous Item"></div>
-<div><label for="new-subtype">Subtype</label><input id="new-subtype" name="subtype"></div>
-<div><label for="new-rarity">Rarity</label><select id="new-rarity" name="rarity">{{range .Rarities}}<option {{if eq . "Common"}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-<div><label for="new-source">Source</label><input id="new-source" name="source" placeholder="Homebrew"></div>
-<div><label>Magic</label><input type="checkbox" name="magic" value="1"></div>
-<div><label>Visible in this campaign</label><input type="checkbox" name="visible" value="1" checked></div>
+<div style="min-width:240px"><label for="new-name">New item name</label><input id="new-name" name="name" value="{{if $form}}{{$form.name}}{{end}}" required></div>
+<div><label for="new-category">Category</label><input id="new-category" name="category" value="{{if $form}}{{$form.category}}{{end}}" required placeholder="Wondrous Item"></div>
+<div><label for="new-subtype">Subtype</label><input id="new-subtype" name="subtype" value="{{if $form}}{{$form.subtype}}{{end}}"></div>
+<div><label for="new-rarity">Rarity</label><select id="new-rarity" name="rarity">{{range .Rarities}}<option {{if eq . $rarity}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+<div><label for="new-source">Source</label><input id="new-source" name="source" value="{{if $form}}{{$form.source}}{{end}}" placeholder="Homebrew"></div>
+<div><label>Magic</label><input type="checkbox" name="magic" value="1" {{if and $form (eq $form.magic "1")}}checked{{end}}></div>
+<div><label>Visible in this campaign</label><input type="checkbox" name="visible" value="1" {{if not $form}}checked{{else if eq $form.visible "1"}}checked{{end}}></div>
 <div><button>Create item</button></div>
 </form>
 <form method="get" action="/admin/items" class="panel row" data-live><input type="hidden" name="dir" value="{{.Dir}}"><div><label for="q">Search</label><input id="q" name="q" type="search" value="{{.Q}}"></div>
@@ -26,7 +28,7 @@
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
 <td class="small">{{if .Recipe}}{{.Recipe.Kind}}{{if eq .Recipe.Kind "groups"}} · {{len .Recipe.Groups}} groups{{end}}{{else}}<span class="muted">none</span>{{end}}</td>
 <td class="small">{{.MatchStatus}}</td>
-<td><form method="post" action="/admin/items/{{.ID}}/delete" onsubmit="return confirm('Delete this item? This cannot be undone.')"><button class="small">Delete</button></form></td>
+<td><form method="post" action="/admin/items/{{.ID}}/delete" data-confirm="Delete this item? This cannot be undone."><button class="small">Delete</button></form></td>
 </tr>
 {{end}}
 </table>

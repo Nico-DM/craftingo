@@ -48,7 +48,7 @@
 <p class="small muted">{{if .IsDM}}Crafts reserve their materials here. Reserved units are not counted for other cart lines, and a line's output can feed later lines. Nothing leaves the inventory until you finalize the cart; removing a line returns its materials.{{else}}Crafts reserve their materials here. Reserved units are not counted for other cart lines, and a line's output can feed later lines. Submit the cart to your DM: nothing leaves the inventory until the request is approved, and removing a line returns its materials.{{end}}</p>
 {{if .Cart}}
 <div class="panel">
-{{range .Cart}}
+{{range $i, $line := .Cart}}
 <div class="opt">
   <div class="row" style="justify-content:space-between">
     <div>
@@ -57,10 +57,17 @@
         <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
       {{end}}
     </div>
-    <form method="post" action="/cart/{{.ID}}/delete"><button class="small">Remove</button></form>
+    <div class="row">
+      <form method="post" action="/cart/{{.ID}}/move"><input type="hidden" name="direction" value="up"><button class="small"{{if eq $i 0}} disabled{{end}} aria-label="Move {{if .Item}}{{.Item.Name}}{{else}}line{{end}} earlier">↑</button></form>
+      <form method="post" action="/cart/{{.ID}}/move"><input type="hidden" name="direction" value="down"><button class="small"{{if eq (add $i 1) (len $.Cart)}} disabled{{end}} aria-label="Move {{if .Item}}{{.Item.Name}}{{else}}line{{end}} later">↓</button></form>
+      <form method="post" action="/cart/{{.ID}}/delete" data-confirm="Remove this craft from the cart? Its reserved materials will be released."><button class="small">Remove</button></form>
+    </div>
   </div>
   {{if not .Plan.Valid}}
     <div class="small have-bad">{{.Plan.Error}}</div>
+  {{end}}
+  {{if .Plan.Valid}}
+  <div class="small" style="margin-top:4px"><strong>Consumes:</strong> {{range $j, $a := .Plan.Consumed}}{{if $j}} · {{end}}{{$a.Quantity}}× {{$a.Name}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>
   {{end}}
   {{if .Item}}
   <details {{if or .Selection (not .Plan.Valid)}}open{{end}}>
@@ -71,7 +78,7 @@
   {{if .Plan.Valid}}
   {{template "planExcess" .Plan}}
   <details>
-    <summary class="small muted">reserved materials</summary>
+    <summary class="small muted">requirement breakdown</summary>
     {{range .Plan.Groups}}
       <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div>
       <ul class="small muted">
@@ -92,11 +99,11 @@
 </div>
 {{end}}
 <div class="row" style="margin-top:12px">
-  <form method="post" action="/cart/finalize">
+  <form method="post" action="/cart/finalize" data-confirm="{{if .IsDM}}Finalize the cart and consume these materials now?{{else}}Submit this craft request to your DM? Materials stay reserved until it is approved.{{end}}">
     {{if not .IsDM}}<div><label for="request_note">Note to the DM</label><input id="request_note" name="note" placeholder="optional"></div>{{end}}
     <button {{if not .CartValid}}disabled{{end}}>{{if .IsDM}}Finalize cart{{else}}Request craft{{end}}</button>
   </form>
-  <form method="post" action="/cart/clear"><button class="small">Clear cart</button></form>
+  <form method="post" action="/cart/clear" data-confirm="Clear the whole cart? All reserved materials will be released."><button class="small">Clear cart</button></form>
   {{if not .CartValid}}<span class="small have-bad">Fix the invalid line(s) before {{if .IsDM}}finalizing{{else}}submitting{{end}}.</span>{{end}}
 </div>
 </div>
@@ -123,8 +130,8 @@
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
 <td>{{if .Trait}}{{.Trait}}{{else}}<span class="muted">Basic</span>{{end}}</td>
 <td>{{range .Tags}}<span class="badge">{{.}}</span>{{end}}</td>
-<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/quantity" class="row"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form>{{else}}{{.Quantity}}{{if .Reserved}} <span class="small muted">({{.Reserved}} reserved)</span>{{end}}{{end}}</td>
-<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/delete"><button class="small">Delete</button></form>{{else}}<a class="small" href="/inventory/units/{{.ID}}">details</a>{{end}}</td>
+<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/quantity" class="row" data-confirm-zero="Setting quantity to 0 deletes this stack. Continue?"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form>{{else}}{{.Quantity}}{{if .Reserved}} <span class="small muted">({{.Reserved}} reserved)</span>{{end}}{{end}}</td>
+<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/delete" data-confirm="Delete this stack? This cannot be undone."><button class="small">Delete</button></form>{{else}}<a class="small" href="/inventory/units/{{.ID}}">details</a>{{end}}</td>
 </tr>
 {{else}}<tr><td colspan="6" class="muted">Nothing yet. {{if .IsDM}}Add the raw materials the campaign owns.{{else}}Your DM has not added any materials yet.{{end}}</td></tr>{{end}}
 </table>
@@ -140,8 +147,8 @@
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
 <td>{{if .Trait}}{{.Trait}} ({{.TraitQty}}){{else}}<span class="muted">Basic</span>{{end}}</td>
 <td>{{range .Tags}}<span class="badge">{{.}}</span>{{end}}</td>
-<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/quantity" class="row"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form>{{else}}{{.Quantity}}{{if .Reserved}} <span class="small muted">({{.Reserved}} reserved)</span>{{end}}{{end}}</td>
-<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/delete"><button class="small">Delete</button></form>{{else}}<a class="small" href="/inventory/units/{{.ID}}">details</a>{{end}}</td>
+<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/quantity" class="row" data-confirm-zero="Setting quantity to 0 deletes this stack. Continue?"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px"><button class="small">Set</button></form>{{else}}{{.Quantity}}{{if .Reserved}} <span class="small muted">({{.Reserved}} reserved)</span>{{end}}{{end}}</td>
+<td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/delete" data-confirm="Delete this stack? This cannot be undone."><button class="small">Delete</button></form>{{else}}<a class="small" href="/inventory/units/{{.ID}}">details</a>{{end}}</td>
 </tr>
 {{else}}<tr><td colspan="7" class="muted">No crafted items.</td></tr>{{end}}
 </table>
@@ -152,7 +159,7 @@
 <div class="card">
   <a href="/items/{{.Item.ID}}">{{template "itemname" .Item}}</a>
   <div class="small muted"><span class="{{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span> · <a href="/craft/{{.Item.ID}}">steps</a></div>
-  <form method="post" action="/cart" style="margin-top:8px"><input type="hidden" name="item_id" value="{{.Item.ID}}"><button class="small">Add to cart</button></form>
+  <div style="margin-top:8px"><a class="badge" href="/craft/{{.Item.ID}}">Review materials</a></div>
 </div>
 {{else}}
 <div class="panel muted">Nothing yet — {{if .IsDM}}add some materials, or add crafts one at a time from an item page.{{else}}gather some materials, or add crafts one at a time from an item page.{{end}}</div>

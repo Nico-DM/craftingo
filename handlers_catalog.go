@@ -106,11 +106,13 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 	if end > len(filtered) {
 		end = len(filtered)
 	}
+	notice := catalogNotice(r)
 	cfg.render(w, r, "home.html", map[string]any{
 		"Title":         "Catalog",
 		"Filter":        f,
 		"Items":         filtered[start:end],
-		"CatalogNotice": catalogNotice(r),
+		"CatalogNotice": notice,
+		"CatalogHidden": notice != "",
 		"FilterGroups":  filterGroups,
 		"FilterPills":   filterPills,
 		"PrevPage":      f.Page - 1,

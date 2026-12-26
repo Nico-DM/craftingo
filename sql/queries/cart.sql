@@ -32,3 +32,8 @@ DELETE FROM craft_cart_lines
 WHERE item_id = sqlc.arg(item_id)
    OR item_id LIKE sqlc.arg(item_id) || ':%'
    OR item_id LIKE '%:' || sqlc.arg(item_id);
+
+-- name: SetCartLinePosition :exec
+UPDATE craft_cart_lines
+SET position = sqlc.arg(position)
+WHERE id = sqlc.arg(id) AND owner_id = sqlc.arg(owner_id);

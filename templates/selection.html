@@ -1,12 +1,64 @@
-{{define "selectionPicker"}}
+{{define "planSummary"}}
+{{if .Valid}}
+{{template "planExcess" .}}
+<div class="small"><strong>Materials consumed</strong></div>
+{{if .Consumed}}
+<ul class="small" style="margin:4px 0 8px">
+{{range .Consumed}}<li>{{.Quantity}}× {{.Name}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{end}}
+</ul>
+{{else}}
+<div class="small muted">No materials.</div>
+{{end}}
+<div class="small muted">Output: {{.Output.Quantity}}× {{.Output.Name}} · <span class="{{rarityClass .Output.Rarity}}">{{.Output.Rarity}}</span>{{if .Output.Trait}} · {{.Output.Trait}} ({{.Output.TraitQty}}){{else}} · Basic{{end}}{{range .Output.Tags}} · <span class="badge">{{.}}</span>{{end}}</div>
+{{else}}
+<div class="flash err">{{.Error}}</div>
+{{end}}
+{{end}}
+
+{{define "materialPicker"}}
+<div class="panel">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div>
+      <strong>Proposed automatic selection</strong>
+      <div class="small muted">Review the exact materials below. Nothing is added until you accept this proposal or save a manual selection.</div>
+    </div>
+    {{if .TargetAction}}
+    <form method="get" action="{{.TargetAction}}" class="row" data-live>
+      <div>
+        <label for="{{.DOMID}}-target">Target rarity</label>
+        <select id="{{.DOMID}}-target" name="rarity">
+          <option value="">Automatic</option>
+          {{range .TargetRarities}}<option value="{{.}}" {{if eq . $.TargetRarity}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </div>
+      <div><button class="small">Update proposal</button></div>
+    </form>
+    {{end}}
+  </div>
+  {{if .TargetAction}}<p class="small muted" style="margin:6px 0 0">Target rarity uses only materials at or above that rarity, preferring the closest rarity available. The finished item can be that rarity or higher.</p>{{end}}
+  <div style="margin-top:10px">{{template "planSummary" .Proposal}}</div>
+  {{if and .Proposal.Valid .HasProposalValues}}
+  <form method="post" action="{{.Action}}" style="margin-top:10px">
+    {{if .HiddenItemID}}<input type="hidden" name="item_id" value="{{.HiddenItemID}}">{{end}}
+    <input type="hidden" name="use" value="proposal">
+    {{if .TargetRarity}}<input type="hidden" name="target_rarity" value="{{.TargetRarity}}">{{end}}
+    <button class="primary">{{.ProposalSubmitLabel}}</button>
+  </form>
+  {{else if and (not .Proposal.Valid) .TargetAction}}
+  <p class="small muted">Try a lower target rarity, or build a manual selection below.</p>
+  {{end}}
+</div>
+
 <form method="post" action="{{.Action}}" class="panel" style="margin:10px 0">
   {{if .HiddenItemID}}<input type="hidden" name="item_id" value="{{.HiddenItemID}}">{{end}}
-  <div class="small muted" style="margin-bottom:8px">Choose which stacks to consume and how many units from each. A stack counts toward every requirement it matches, and selected quantities may exceed the recipe (extra units are still consumed and reported). Quantities start at 0; use the button below to fill in the automatic choice.</div>
+  {{if .TargetRarity}}<input type="hidden" name="target_rarity" value="{{.TargetRarity}}">{{end}}
+  <strong>Manual selection</strong>
+  <div class="small muted" style="margin-bottom:8px">Enter only the quantities you want to consume. These start at 0 and are separate from the proposal above. A stack counts toward every requirement it matches; extra units are still consumed and reported.</div>
   {{range $i, $c := .Candidates}}
   <div class="row" style="align-items:center;border-bottom:1px dashed var(--line);padding:6px 0">
     <div style="width:110px">
-      <label for="{{$.DOMID}}-sel-{{$i}}">Use</label>
-      <input id="{{$.DOMID}}-sel-{{$i}}" name="sel_{{$c.Unit.ID}}" type="number" min="0" max="{{$c.Unit.Quantity}}" value="{{$c.Selected}}" data-auto="{{$c.Auto}}" style="width:90px">
+      <label for="{{$.DOMID}}-sel-{{$i}}">Manual qty</label>
+      <input id="{{$.DOMID}}-sel-{{$i}}" name="sel_{{$c.Unit.ID}}" type="number" min="0" max="{{$c.Unit.Quantity}}" value="{{$c.Selected}}" data-proposal="{{$c.Auto}}" aria-label="Manual quantity for {{if $c.Unit.Name}}{{$c.Unit.Name}}{{else}}{{$c.Unit.FormName}}{{end}}" style="width:90px">
     </div>
     <div class="small" style="flex:1;min-width:220px">
       <strong>{{if $c.Unit.Name}}{{$c.Unit.Name}}{{else}}{{$c.Unit.FormName}}{{end}}</strong>
@@ -15,18 +67,28 @@
       {{if $c.Unit.Trait}}· {{$c.Unit.Trait}}{{if gt $c.Unit.TraitQty 1}} ({{$c.Unit.TraitQty}}){{end}}{{else}}· <span class="muted">Basic</span>{{end}}
       <span class="muted">· available {{$c.Unit.Quantity}}{{if $c.Unit.Reserved}} ({{$c.Unit.Reserved}} reserved){{end}}</span>
       {{range $c.Unit.Tags}}<span class="badge">{{.}}</span>{{end}}
+      {{if gt $c.Auto 0}}<span class="muted">· proposal uses {{$c.Auto}}</span>{{end}}
     </div>
   </div>
   {{else}}
   <div class="small muted">No usable stacks are available for this recipe right now.</div>
   {{end}}
   <div class="row" style="margin-top:10px">
-    <button>{{.SubmitLabel}}</button>
-    {{if .CheckAction}}<button formaction="{{.CheckAction}}">{{.CheckLabel}}</button>{{end}}
-    {{if .AutoAction}}<button type="submit" formaction="{{.AutoAction}}" name="auto" value="1" class="small" data-fill-auto{{if not .AutoAvailable}} disabled{{end}}>Use automatic selection</button>{{end}}
+    {{if .CheckAction}}<button type="submit" formaction="{{.CheckAction}}" class="small">{{.CheckLabel}}</button>{{end}}
+    <button type="submit" class="primary">{{.ManualSubmitLabel}}</button>
+    {{if .HasProposalValues}}<button type="button" class="small" data-fill-proposal>Copy proposal into manual form</button>{{end}}
   </div>
 </form>
+
+{{if .ManualChecked}}
+<div class="panel">
+  <strong>Manual selection preview</strong>
+  <div style="margin-top:8px">{{template "planSummary" .ManualPlan}}</div>
+</div>
 {{end}}
+{{end}}
+
+{{define "selectionPicker"}}{{template "materialPicker" .}}{{end}}
 
 {{define "planExcess"}}
 {{if .Excess}}<div class="flash">This selection consumes more than the recipe requires. Extra selected units are still consumed.</div>{{end}}

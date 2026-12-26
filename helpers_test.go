@@ -37,3 +37,15 @@ func TestMarkdownTextEmpty(t *testing.T) {
 		t.Fatalf("expected empty output, got %q", got)
 	}
 }
+
+func TestFormatTime(t *testing.T) {
+	if got := formatTime("2026-01-01T00:00:00Z"); got != "Jan 1, 2026 00:00 UTC" {
+		t.Fatalf("formatTime() = %q", got)
+	}
+	if got := formatTime("not a time"); got != "not a time" {
+		t.Fatalf("formatTime(unparseable) = %q, want unchanged", got)
+	}
+	if got := formatTime(""); got != "" {
+		t.Fatalf("formatTime(empty) = %q, want empty", got)
+	}
+}

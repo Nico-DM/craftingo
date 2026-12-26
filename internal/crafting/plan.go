@@ -65,17 +65,51 @@ func (c *Calculator) PlanWithTrait(item *catalog.Item, units []Unit, preferredTr
 	return c.PlanWithSelection(item, units, nil, preferredTrait)
 }
 
-// PlanWithSelection plans a craft from an explicit shared pool of inventory
-// units. A nil selection uses the automatic planner; a non-nil selection must
-// cover every requirement group, though it may consume extra units (reported
-// by Excess and Extra) and must be fully available in units.
-func (c *Calculator) PlanWithSelection(item *catalog.Item, units []Unit, selection Selection, preferredTrait string) Plan {
+// PlanWithTargetRarity plans an automatic proposal using only units at or above
+// targetRarity, preferring the lowest eligible rarity so selecting Rare does not
+// spend Legendary stock unnecessarily. An empty or unknown target falls back to
+// the ordinary automatic planner.
+func (c *Calculator) PlanWithTargetRarity(item *catalog.Item, units []Unit, targetRarity, preferredTrait string) Plan {
+	targetRank := catalog.RarityRank(targetRarity)
+	if targetRank <= 0 {
+		return c.PlanWithSelection(item, units, nil, preferredTrait)
+	}
+	eligible := make([]Unit, 0, len(units))
+	for _, u := range units {
+		if catalog.RarityRank(u.Rarity) >= targetRank {
+			eligible = append(eligible, u)
+		}
+	}
 	p := Plan{Item: item}
 	if item == nil || item.Recipe == nil || item.Recipe.Kind != "groups" {
 		p.Error = "This item has no material recipe."
 		return p
 	}
+	work := cloneUnits(eligible)
+	c.derive(work)
+	return c.planAutomatic(item, work, preferredTrait, targetRank)
+}
+
+// PlanWithSelection plans a craft from an explicit shared pool of inventory
+// units. A nil selection uses the automatic planner; a non-nil selection must
+// cover every requirement group, though it may consume extra units (reported
+// by Excess and Extra) and must be fully available in units.
+func (c *Calculator) PlanWithSelection(item *catalog.Item, units []Unit, selection Selection, preferredTrait string) Plan {
 	work := cloneUnits(units)
+	if selection == nil {
+		p := Plan{Item: item}
+		if item == nil || item.Recipe == nil || item.Recipe.Kind != "groups" {
+			p.Error = "This item has no material recipe."
+			return p
+		}
+		c.derive(work)
+		return c.planAutomatic(item, work, preferredTrait, 0)
+	}
+	p := Plan{Item: item}
+	if item == nil || item.Recipe == nil || item.Recipe.Kind != "groups" {
+		p.Error = "This item has no material recipe."
+		return p
+	}
 	c.derive(work)
 
 	byID := make(map[string]Unit, len(work))
@@ -83,47 +117,59 @@ func (c *Calculator) PlanWithSelection(item *catalog.Item, units []Unit, selecti
 		byID[u.ID] = u
 	}
 
-	var groups []GroupPlan
-	var consumed []Allocation
-	if selection != nil {
-		p.Manual = true
-		selected, err := selectionAllocations(selection, byID)
-		if err != nil {
-			p.Error = err.Error()
-			return p
-		}
-		if len(selected) == 0 {
-			p.Error = "Select at least one material."
-			return p
-		}
-		for _, a := range selected {
-			u := byID[a.UnitID]
-			if !unitUsableByGroups(u, item.Recipe.Groups) {
-				p.Error = "Selected material " + unitLabel(u) + " cannot satisfy any requirement of this recipe."
-				return p
-			}
-		}
-		groups, err = allocateSelected(item.Recipe.Groups, selected, byID)
-		if err != nil {
-			p.Error = err.Error()
-			return p
-		}
-		consumed = selected
-		p.Extra = extraAllocations(consumed, groups)
-		p.Excess = selectionHasExcess(item.Recipe.Groups, selected, byID)
-	} else {
-		attempts := 0
-		var ok bool
-		groups, ok = allocate(item.Recipe.Groups, 0, work, nil, &attempts)
-		if !ok {
-			p.Error = "Not enough materials to assign every requirement."
-			return p
-		}
-		consumed = mergeConsumed(groups)
+	p.Manual = true
+	selected, err := selectionAllocations(selection, byID)
+	if err != nil {
+		p.Error = err.Error()
+		return p
 	}
+	if len(selected) == 0 {
+		p.Error = "Select at least one material, or use the proposed automatic selection."
+		return p
+	}
+	for _, a := range selected {
+		u := byID[a.UnitID]
+		if !unitUsableByGroups(u, item.Recipe.Groups) {
+			p.Error = "Selected material " + unitLabel(u) + " cannot satisfy any requirement of this recipe."
+			return p
+		}
+	}
+	groups, err := allocateSelected(item.Recipe.Groups, selected, byID)
+	if err != nil {
+		p.Error = err.Error()
+		return p
+	}
+	consumed := selected
+	p.Extra = extraAllocations(consumed, groups)
+	p.Excess = selectionHasExcess(item.Recipe.Groups, selected, byID)
 	p.Groups = groups
 	p.Consumed = consumed
+	return c.finishPlan(p, byID, preferredTrait)
+}
 
+// planAutomatic runs the automatic planner. minRarityRank > 0 means units were
+// already filtered to the target rarity and the planner should spend the
+// closest eligible rarity before more valuable stock.
+func (c *Calculator) planAutomatic(item *catalog.Item, work []Unit, preferredTrait string, minRarityRank int) Plan {
+	p := Plan{Item: item}
+	byID := make(map[string]Unit, len(work))
+	for _, u := range work {
+		byID[u.ID] = u
+	}
+	attempts := 0
+	groups, ok := allocate(item.Recipe.Groups, 0, work, nil, &attempts, minRarityRank)
+	if !ok {
+		p.Error = "Not enough materials to assign every requirement."
+		return p
+	}
+	p.Groups = groups
+	p.Consumed = mergeConsumed(groups)
+	return c.finishPlan(p, byID, preferredTrait)
+}
+
+// finishPlan computes the output, trait totals and validity from groups/consumed.
+func (c *Calculator) finishPlan(p Plan, byID map[string]Unit, preferredTrait string) Plan {
+	item := p.Item
 	recipeRarity := item.Recipe.Rarity
 	if recipeRarity == "" {
 		recipeRarity = item.Rarity
@@ -181,6 +227,7 @@ func (c *Calculator) PlanWithSelection(item *catalog.Item, units []Unit, selecti
 	p.TraitTotals = traitTotals
 	p.Output = out
 	p.Valid = true
+	p.Error = ""
 	return p
 }
 
@@ -450,7 +497,7 @@ func ApplyPlan(units []Unit, p Plan) []Unit {
 // allocate chooses an option for every group. A unit counts toward every group
 // it qualifies for: quantities already committed by earlier groups are credited
 // to later groups before any additional stock is consumed.
-func allocate(groups []catalog.Group, gi int, units []Unit, prior []GroupPlan, attempts *int) ([]GroupPlan, bool) {
+func allocate(groups []catalog.Group, gi int, units []Unit, prior []GroupPlan, attempts *int, minRarityRank int) ([]GroupPlan, bool) {
 	if gi >= len(groups) {
 		return prior, true
 	}
@@ -483,7 +530,7 @@ func allocate(groups []catalog.Group, gi int, units []Unit, prior []GroupPlan, a
 
 	for _, oi := range order {
 		opt := options[oi]
-		allocs, ok := consumeOption(units, g, opt, bound, traitBased, groups, prior)
+		allocs, ok := consumeOption(units, g, opt, bound, traitBased, groups, prior, minRarityRank)
 		if !ok {
 			continue
 		}
@@ -492,7 +539,7 @@ func allocate(groups []catalog.Group, gi int, units []Unit, prior []GroupPlan, a
 			Required: g.Quantity, Trait: bound, Consumed: allocs,
 		}
 		nextPrior := append(append([]GroupPlan{}, prior...), gp)
-		if final, ok := allocate(groups, gi+1, units, nextPrior, attempts); ok {
+		if final, ok := allocate(groups, gi+1, units, nextPrior, attempts, minRarityRank); ok {
 			return final, true
 		}
 	}
@@ -541,7 +588,7 @@ func committedQuantities(prior []GroupPlan) map[string]int {
 	return committed
 }
 
-func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool, groups []catalog.Group, prior []GroupPlan) ([]Allocation, bool) {
+func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool, groups []catalog.Group, prior []GroupPlan, minRarityRank int) ([]Allocation, bool) {
 	need := g.Quantity
 	if need <= 0 {
 		return nil, true
@@ -589,9 +636,17 @@ func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound stri
 		})
 	}
 	// Prefer the least flexible stacks first, and among equals the smallest
-	// contribution, so large stacks and versatile units stay available.
+	// contribution, so large stacks and versatile units stay available. When a
+	// target rarity was requested, spend the rarity closest to the target before
+	// more valuable stock.
 	sort.SliceStable(candidates, func(a, b int) bool {
 		ca, cb := candidates[a], candidates[b]
+		if minRarityRank > 0 {
+			ra, rb := catalog.RarityRank(ca.unit.Rarity), catalog.RarityRank(cb.unit.Rarity)
+			if ra != rb {
+				return ra < rb
+			}
+		}
 		if ca.flexibility != cb.flexibility {
 			return ca.flexibility < cb.flexibility
 		}

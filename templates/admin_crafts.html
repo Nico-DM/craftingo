@@ -8,7 +8,7 @@
 <tr><th>When</th><th>Crafter</th><th>Item</th><th>Qty</th><th>Rarity</th><th>Trait</th><th>How</th></tr>
 {{range .Crafts}}
 <tr>
-<td class="small muted">{{.CreatedAt}}</td>
+<td class="small muted">{{formatTime .CreatedAt}}</td>
 <td>{{.OwnerName}}</td>
 <td>{{if .ItemID}}<a href="/items/{{.ItemID}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</td>
 <td>{{.Quantity}}</td>

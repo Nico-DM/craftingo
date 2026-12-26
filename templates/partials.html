@@ -180,6 +180,7 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     current.innerHTML = next.innerHTML;
     document.title = doc.title;
+    bindDialogCancel();
     restoreFocus(focus);
     window.scrollTo(0, scrollY);
     return finalUrl.href;
@@ -308,7 +309,9 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
     if (result === false) {
       nativeSubmit(form);
     } else if (typeof result === 'string') {
-      history.pushState({ live: true }, '', relative(result));
+      // Live search/sort updates refine the current view; replacing the history
+      // entry avoids one back-button step per keystroke.
+      history.replaceState({ live: true }, '', relative(result));
     }
   }
 
@@ -363,13 +366,20 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
       return;
     }
 
-    const fillAuto = event.target.closest('[data-fill-auto]');
+    const confirmButton = event.target.closest('button[data-confirm]');
+    if (confirmButton && !window.confirm(confirmButton.dataset.confirm)) {
+      event.preventDefault();
+      return;
+    }
+
+    const fillAuto = event.target.closest('[data-fill-auto], [data-fill-proposal]');
     if (fillAuto) {
       event.preventDefault();
       const form = fillAuto.form;
       if (form) {
-        form.querySelectorAll('input[data-auto]').forEach((input) => {
-          input.value = input.getAttribute('data-auto') || '0';
+        const attr = fillAuto.hasAttribute('data-fill-proposal') ? 'data-proposal' : 'data-auto';
+        form.querySelectorAll('input[' + attr + ']').forEach((input) => {
+          input.value = input.getAttribute(attr) || '0';
         });
       }
       return;
@@ -377,7 +387,7 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 
     const option = event.target.closest('[data-filter-option]');
     if (option) {
-      cycleOption(option, cycleForward);
+      cycleOption(option, event.shiftKey ? cycleBackward : cycleForward);
       return;
     }
 
@@ -453,17 +463,26 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
     cycleOption(option, cycleBackward);
   });
 
-  function trapDialogCancel(id, handler) {
-    const dialog = document.getElementById(id);
-    if (!dialog) return;
-    dialog.addEventListener('cancel', (event) => {
-      event.preventDefault();
-      handler();
-    });
+  function bindDialogCancel() {
+    const modal = document.getElementById('filter-modal');
+    if (modal && !modal.dataset.cancelBound) {
+      modal.dataset.cancelBound = '1';
+      modal.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        requestCloseFilterModal();
+      });
+    }
+    const confirm = document.getElementById('filter-confirm');
+    if (confirm && !confirm.dataset.cancelBound) {
+      confirm.dataset.cancelBound = '1';
+      confirm.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeFilterConfirm();
+      });
+    }
   }
 
-  trapDialogCancel('filter-modal', requestCloseFilterModal);
-  trapDialogCancel('filter-confirm', closeFilterConfirm);
+  bindDialogCancel();
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
@@ -480,6 +499,17 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 
   document.addEventListener('submit', (event) => {
     const form = event.target;
+    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+      event.preventDefault();
+      return;
+    }
+    if (form.dataset.confirmZero) {
+      const qty = form.querySelector('input[name="quantity"]');
+      if (qty && Number(qty.value) <= 0 && !window.confirm(form.dataset.confirmZero)) {
+        event.preventDefault();
+        return;
+      }
+    }
     if (!form.hasAttribute('data-live') && !form.hasAttribute('data-checkbox-submit')) return;
     event.preventDefault();
     clearTimeout(debounceTimer);
@@ -501,6 +531,18 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 })();
 </script>
 </body></html>
+{{end}}
+
+{{define "craftingHelp"}}
+<details class="panel small">
+<summary>How crafting works</summary>
+<ul style="margin:8px 0 0;padding-left:22px">
+<li><strong>Requirement groups</strong> list what one craft needs. A stack counts toward every group it qualifies for; the planner does not allocate a unit to only one group.</li>
+<li><strong>Rarity</strong> of the finished item is the recipe's rarity, or the lowest rarity among the consumed materials if that is higher. A target rarity proposal uses only materials at or above that rarity.</li>
+<li><strong>Traits</strong> come from materials (Basic materials contribute none). If several traits tie for the highest total, the crafter chooses which one the item keeps.</li>
+<li><strong>Cart order matters</strong>: each line's output can feed later lines, and materials are consumed only when the DM finalizes the cart or approves a player request.</li>
+</ul>
+</details>
 {{end}}
 
 {{define "nav"}}

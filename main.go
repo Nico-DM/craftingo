@@ -57,6 +57,7 @@ func main() {
 		"hasPrefix":   hasPrefix,
 		"markdown":    markdownText,
 		"add":         func(a, b int) int { return a + b },
+		"formatTime":  formatTime,
 		// Recipe lines show the unit name, so a batch item reads
 		// "2× Paper, sheet" instead of its batch size "Paper, sheet (10)".
 		"unitName": func(id, name string) string {
@@ -95,6 +96,7 @@ func main() {
 		r.Post("/cart", cfg.handleCartAdd)
 		r.Post("/cart/{id}/selection", cfg.handleCartSelection)
 		r.Post("/cart/{id}/trait", cfg.handleCartTrait)
+		r.Post("/cart/{id}/move", cfg.handleCartMove)
 		r.Post("/cart/{id}/delete", cfg.handleCartDelete)
 		r.Post("/cart/clear", cfg.handleCartClear)
 		r.Post("/cart/finalize", cfg.handleCartFinalize)

@@ -134,3 +134,48 @@ func TestMaterialChoicesStartAtZeroWithAutoAvailable(t *testing.T) {
 		t.Fatalf("explicit choices = %+v, want metal selected=4 auto=2", choices)
 	}
 }
+
+func TestSelectionFromRequestAllZeroIsExplicitEmptySelection(t *testing.T) {
+	form := url.Values{"sel_unit-a": {"0"}, "sel_unit-b": {""}}
+	r := httptest.NewRequest(http.MethodPost, "/craft/sword", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	sel, errMsg := selectionFromRequest(r)
+	if errMsg != "" {
+		t.Fatalf("errMsg = %q, want none", errMsg)
+	}
+	if sel == nil || len(sel) != 0 {
+		t.Fatalf("selection = %+v, want explicit empty (non-nil) map", sel)
+	}
+}
+
+func TestTargetRarityChoicesAndNormalization(t *testing.T) {
+	item := &catalog.Item{
+		ID: "test", Name: "Test", Rarity: "Common",
+		Recipe: &catalog.Recipe{Kind: "groups", Rarity: "Common"},
+	}
+	choices := targetRarityChoices(item)
+	if len(choices) != 4 || choices[0] != "Uncommon" || choices[len(choices)-1] != "Legendary" {
+		t.Fatalf("choices = %v, want Uncommon through Legendary", choices)
+	}
+	if got := normalizeTargetRarity(item, " rare "); got != "Rare" {
+		t.Fatalf("normalize rare = %q, want Rare", got)
+	}
+	if got := normalizeTargetRarity(item, "Common"); got != "" {
+		t.Fatalf("normalize same-as-base = %q, want empty", got)
+	}
+	if got := normalizeTargetRarity(item, "Mythic"); got != "" {
+		t.Fatalf("normalize unknown = %q, want empty", got)
+	}
+}
+
+func TestHasProposalValues(t *testing.T) {
+	if hasProposalValues(nil) {
+		t.Fatal("no candidates should have no proposal values")
+	}
+	if hasProposalValues([]materialChoice{{Selected: 2}}) {
+		t.Fatal("only Auto quantities count as proposal values")
+	}
+	if !hasProposalValues([]materialChoice{{Auto: 1}}) {
+		t.Fatal("a positive Auto quantity is a proposal value")
+	}
+}
