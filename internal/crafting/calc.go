@@ -165,6 +165,70 @@ func containsFold(list []string, value string) bool {
 	return false
 }
 
+func isRawMaterial(u Unit) bool {
+	return u.Kind == "material" && u.FormKind == "raw"
+}
+
+// optionHasOnlyTraits reports whether an option constrains nothing except the
+// unit's trait. Form, group and tag requirements all name concrete ingredients.
+func optionHasOnlyTraits(opt catalog.Option) bool {
+	return !opt.AnyRaw && len(opt.Forms) == 0 && len(opt.GroupsAll) == 0 &&
+		len(opt.TagsAll) == 0 && len(opt.TagsAny) == 0
+}
+
+// groupRequiresTraitAmount reports whether a group asks for a number of trait
+// units without naming a concrete form, item, group or tag. Examples are
+// "8x Fiery" and "7x same trait as material".
+func groupRequiresTraitAmount(g catalog.Group) bool {
+	if !groupUsesTraits(g) {
+		return false
+	}
+	if g.TraitMode == "variable" {
+		for _, opt := range g.Options {
+			if !optionHasOnlyTraits(opt) {
+				return false
+			}
+		}
+		return true
+	}
+	for _, opt := range g.Options {
+		if len(opt.Traits) == 0 || !optionHasOnlyTraits(opt) {
+			return false
+		}
+	}
+	return len(g.Options) > 0
+}
+
+// unitMatchesRecipeIngredient reports whether the unit could satisfy a concrete
+// (non-trait-amount) requirement group in the recipe.
+func unitMatchesRecipeIngredient(u Unit, groups []catalog.Group) bool {
+	for _, g := range groups {
+		if groupRequiresTraitAmount(g) {
+			continue
+		}
+		if g.MinRarity != "" && catalog.RarityRank(u.Rarity) < catalog.RarityRank(g.MinRarity) {
+			continue
+		}
+		if len(g.Options) == 0 {
+			return true
+		}
+		for _, opt := range g.Options {
+			if MatchOption(u, opt) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// canMeetTraitAmount reports whether a unit is eligible to contribute toward a
+// trait-amount requirement. Raw materials always count; a crafted unit only
+// counts when the recipe also includes it as a concrete ingredient. An unrelated
+// Fiery Staff therefore cannot supply the 8x Fiery of Flame Tongue.
+func canMeetTraitAmount(u Unit, groups []catalog.Group) bool {
+	return isRawMaterial(u) || unitMatchesRecipeIngredient(u, groups)
+}
+
 // groupUsesTraits reports whether a group is counted in trait units. A crafted
 // item carrying Fiery (5) contributes five units to an "8x Fiery" requirement,
 // but still counts as one unit for form-only requirements.
@@ -229,6 +293,7 @@ func (c *Calculator) evaluate(item *catalog.Item, units []Unit, depth int, seen 
 			gp.Required = g.Quantity
 		}
 		traitBased := groupUsesTraits(g)
+		traitAmount := groupRequiresTraitAmount(g)
 		gp.OptionHave = make([]int, len(g.Options))
 		for ui := range units {
 			u := units[ui]
@@ -236,6 +301,9 @@ func (c *Calculator) evaluate(item *catalog.Item, units []Unit, depth int, seen 
 				continue
 			}
 			if g.MinRarity != "" && catalog.RarityRank(u.Rarity) < catalog.RarityRank(g.MinRarity) {
+				continue
+			}
+			if traitAmount && !canMeetTraitAmount(u, groups) {
 				continue
 			}
 			amount := u.Quantity
@@ -280,6 +348,9 @@ func (c *Calculator) evaluate(item *catalog.Item, units []Unit, depth int, seen 
 				count := 0
 				for _, u := range units {
 					if strings.EqualFold(u.Trait, candidate) && u.Quantity > 0 {
+						if traitAmount && !canMeetTraitAmount(u, groups) {
+							continue
+						}
 						if len(g.Options) == 0 || matchesAny(u, g.Options) {
 							count += unitTraitAmount(u)
 						}

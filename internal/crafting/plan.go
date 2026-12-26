@@ -248,6 +248,9 @@ func unitUsableByGroups(u Unit, groups []catalog.Group) bool {
 		if !unitMeetsMinRarity(u, g) {
 			continue
 		}
+		if groupRequiresTraitAmount(g) && !canMeetTraitAmount(u, groups) {
+			continue
+		}
 		if g.TraitMode == "variable" {
 			if u.Trait != "" {
 				return true
@@ -278,11 +281,14 @@ func selectedTraitAmount(u Unit, qty int) int {
 	return qty
 }
 
-func selectedOptionAmount(selected []Allocation, byID map[string]Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool) int {
+func selectedOptionAmount(selected []Allocation, byID map[string]Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool, groups []catalog.Group) int {
 	total := 0
 	for _, a := range selected {
 		u := byID[a.UnitID]
 		if !unitMeetsMinRarity(u, g) {
+			continue
+		}
+		if groupRequiresTraitAmount(g) && !canMeetTraitAmount(u, groups) {
 			continue
 		}
 		if bound != "" && !strings.EqualFold(u.Trait, bound) {
@@ -320,7 +326,7 @@ func allocateSelected(groups []catalog.Group, selected []Allocation, byID map[st
 		}
 		bestIdx, bestHave := 0, -1
 		for oi, opt := range options {
-			have := selectedOptionAmount(selected, byID, g, opt, bound, traitBased)
+			have := selectedOptionAmount(selected, byID, g, opt, bound, traitBased, groups)
 			if have > bestHave {
 				bestIdx, bestHave = oi, have
 			}
@@ -334,6 +340,9 @@ func allocateSelected(groups []catalog.Group, selected []Allocation, byID map[st
 			for _, a := range selected {
 				u := byID[a.UnitID]
 				if !unitMeetsMinRarity(u, g) {
+					continue
+				}
+				if groupRequiresTraitAmount(g) && !canMeetTraitAmount(u, groups) {
 					continue
 				}
 				if g.TraitMode == "variable" && !strings.EqualFold(u.Trait, bound) {
@@ -468,8 +477,8 @@ func allocate(groups []catalog.Group, gi int, units []Unit, prior []GroupPlan, a
 		order[i] = i
 	}
 	sort.SliceStable(order, func(a, b int) bool {
-		return optionAvailable(units, g, options[order[a]], bound, traitBased) >
-			optionAvailable(units, g, options[order[b]], bound, traitBased)
+		return optionAvailable(units, g, options[order[a]], bound, traitBased, groups) >
+			optionAvailable(units, g, options[order[b]], bound, traitBased, groups)
 	})
 
 	for _, oi := range order {
@@ -490,13 +499,16 @@ func allocate(groups []catalog.Group, gi int, units []Unit, prior []GroupPlan, a
 	return nil, false
 }
 
-func optionAvailable(units []Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool) int {
+func optionAvailable(units []Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool, groups []catalog.Group) int {
 	total := 0
 	for _, u := range units {
 		if u.Quantity <= 0 {
 			continue
 		}
 		if g.MinRarity != "" && catalog.RarityRank(u.Rarity) < catalog.RarityRank(g.MinRarity) {
+			continue
+		}
+		if groupRequiresTraitAmount(g) && !canMeetTraitAmount(u, groups) {
 			continue
 		}
 		if bound != "" && !strings.EqualFold(u.Trait, bound) {
@@ -550,6 +562,9 @@ func consumeOption(units []Unit, g catalog.Group, opt catalog.Option, bound stri
 			continue
 		}
 		if g.MinRarity != "" && catalog.RarityRank(u.Rarity) < catalog.RarityRank(g.MinRarity) {
+			continue
+		}
+		if groupRequiresTraitAmount(g) && !canMeetTraitAmount(u, groups) {
 			continue
 		}
 		if bound != "" && !strings.EqualFold(u.Trait, bound) {
@@ -648,6 +663,9 @@ func unitFlexibility(u Unit, groups []catalog.Group) int {
 	n := 0
 	for _, g := range groups {
 		if g.TraitMode == "variable" {
+			continue
+		}
+		if groupRequiresTraitAmount(g) && !canMeetTraitAmount(u, groups) {
 			continue
 		}
 		for _, o := range g.Options {

@@ -171,11 +171,138 @@ func TestPlanWithSelectionVariableTrait(t *testing.T) {
 	}
 }
 
-func TestPlanWithSelectionCraftedTraitStack(t *testing.T) {
-	item := metalItem(catalog.Group{
-		Quantity: 8, TraitMode: "fixed",
-		Options: []catalog.Option{{Traits: []string{"Fiery"}}},
+func TestTraitAmountOnlyUsesRawOrRecipeUnits(t *testing.T) {
+	item := &catalog.Item{
+		ID: "flame-tongue", Name: "Flame Tongue", Rarity: "Rare",
+		Recipe: &catalog.Recipe{Kind: "groups", Rarity: "Rare", Groups: []catalog.Group{
+			{
+				Quantity: 1, TraitMode: "fixed",
+				Options: []catalog.Option{{
+					Forms: []catalog.Form{{Kind: "item", Name: "Greatsword", ID: "greatsword", Mundane: true}},
+				}},
+			},
+			{
+				Quantity: 8, TraitMode: "fixed",
+				Options: []catalog.Option{{Traits: []string{"Fiery"}}},
+			},
+		}},
+	}
+	greatsword := Unit{
+		ID: "greatsword", Kind: "crafted", FormKind: "item", ItemID: "greatsword",
+		Name: "Greatsword", Category: "Weapon", Rarity: "Common", Quantity: 1,
+	}
+	fieryGreatsword := greatsword
+	fieryGreatsword.ID = "fiery-greatsword"
+	fieryGreatsword.Trait = "Fiery"
+	fieryGreatsword.TraitQty = 8
+	fieryStaff := Unit{
+		ID: "fiery-staff", Kind: "crafted", FormKind: "item", ItemID: "staff",
+		Name: "Staff", Category: "Weapon", Rarity: "Rare",
+		Trait: "Fiery", TraitQty: 8, Quantity: 1,
+	}
+	fieryMetal := Unit{
+		ID: "fiery-metal", Kind: "material", FormKind: "raw", FormName: "Metal",
+		Name: "Metal", Rarity: "Common", Trait: "Fiery", Quantity: 8,
+	}
+	fieryBone := Unit{
+		ID: "fiery-bone", Kind: "material", FormKind: "raw", FormName: "Bone",
+		Name: "Bone", Rarity: "Common", Trait: "Fiery", Quantity: 8,
+	}
+
+	t.Run("fiery greatsword is included in the recipe", func(t *testing.T) {
+		res := (&Calculator{}).Evaluate(item, []Unit{fieryGreatsword}, 0)
+		if !res.CanCraft {
+			t.Fatalf("expected fiery greatsword to satisfy both groups: %+v", res.Groups)
+		}
 	})
+	t.Run("raw fiery metal and bone satisfy the trait amount", func(t *testing.T) {
+		for _, raw := range []Unit{fieryMetal, fieryBone} {
+			res := (&Calculator{}).Evaluate(item, []Unit{greatsword, raw}, 0)
+			if !res.CanCraft {
+				t.Fatalf("expected %s to satisfy 8x Fiery: %+v", raw.FormName, res.Groups)
+			}
+		}
+	})
+	t.Run("fiery staff is not included in the recipe", func(t *testing.T) {
+		units := []Unit{greatsword, fieryStaff}
+		res := (&Calculator{}).Evaluate(item, units, 0)
+		if res.CanCraft {
+			t.Fatalf("fiery staff must not satisfy 8x Fiery: %+v", res.Groups)
+		}
+		if res.Groups[1].Have != 0 || res.Groups[1].Missing != 8 {
+			t.Fatalf("trait group = %+v, want 0 of 8", res.Groups[1])
+		}
+		if plan := (&Calculator{}).Plan(item, units); plan.Valid {
+			t.Fatalf("plan should not use fiery staff: %+v", plan)
+		}
+		usable := UsableUnits(item, units)
+		if len(usable) != 1 || usable[0].ID != "greatsword" {
+			t.Fatalf("UsableUnits() = %+v, want only greatsword", usable)
+		}
+	})
+	t.Run("crafted item named by the recipe counts", func(t *testing.T) {
+		staffRecipe := &catalog.Item{
+			ID: "fiery-staff", Name: "Fiery Staff",
+			Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{
+				{
+					Quantity: 1, TraitMode: "fixed",
+					Options: []catalog.Option{{
+						Forms: []catalog.Form{{Kind: "item", Name: "Staff", ID: "staff"}},
+					}},
+				},
+				{
+					Quantity: 8, TraitMode: "fixed",
+					Options: []catalog.Option{{Traits: []string{"Fiery"}}},
+				},
+			}},
+		}
+		res := (&Calculator{}).Evaluate(staffRecipe, []Unit{fieryStaff}, 0)
+		if !res.CanCraft {
+			t.Fatalf("staff named by the recipe should count toward its trait amount: %+v", res.Groups)
+		}
+	})
+}
+
+func TestVariableTraitAmountOnlyUsesRawOrRecipeUnits(t *testing.T) {
+	item := &catalog.Item{
+		ID: "dragon-test", Name: "Dragon Test",
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{
+			{
+				Quantity: 1, TraitMode: "fixed",
+				Options: []catalog.Option{{AnyRaw: true, TagsAll: []string{"Dragon"}}},
+			},
+			{
+				Quantity: 3, TraitMode: "variable", TraitVar: intPtr(1),
+				Options: []catalog.Option{{}},
+			},
+		}},
+	}
+	units := []Unit{
+		{ID: "dragon-bone", Kind: "material", FormKind: "raw", FormName: "Bone", Trait: "Fiery", Tags: []string{"Dragon"}, Quantity: 1},
+		{ID: "fiery-staff", Kind: "crafted", FormKind: "item", ItemID: "staff", Name: "Staff", Trait: "Fiery", TraitQty: 5, Quantity: 1},
+	}
+	res := (&Calculator{}).Evaluate(item, units, 0)
+	if res.CanCraft {
+		t.Fatalf("unrelated crafted unit must not cover the variable trait amount: %+v", res.Groups)
+	}
+	if res.Groups[1].Have != 1 || res.Groups[1].Missing != 2 {
+		t.Fatalf("variable group = %+v, want 1 of 3", res.Groups[1])
+	}
+}
+
+func TestPlanWithSelectionCraftedTraitStack(t *testing.T) {
+	item := metalItem(
+		catalog.Group{
+			Quantity: 1, TraitMode: "fixed",
+			Options: []catalog.Option{{
+				Forms: []catalog.Form{{Kind: "item", Name: "Shortsword", ID: "shortsword"}},
+			}},
+		},
+		catalog.Group{
+			Quantity: 8, TraitMode: "fixed",
+			Options: []catalog.Option{{Traits: []string{"Fiery"}}},
+		},
+	)
 	units := []Unit{{
 		ID: "swords", Kind: "crafted", FormKind: "item", ItemID: "shortsword", Name: "Shortsword",
 		Rarity: "Rare", Trait: "Fiery", TraitQty: 5, Quantity: 4,
@@ -197,6 +324,34 @@ func TestPlanWithSelectionCraftedTraitStack(t *testing.T) {
 	}
 	if plan.Output.TraitQty != 15 {
 		t.Fatalf("output trait qty = %d, want 15 (excess still contributes)", plan.Output.TraitQty)
+	}
+}
+
+func TestPlanWithSelectionRejectsTraitOnlyCraftedUnit(t *testing.T) {
+	item := metalItem(
+		catalog.Group{
+			Quantity: 1, TraitMode: "fixed",
+			Options: []catalog.Option{{
+				Forms: []catalog.Form{{Kind: "item", Name: "Greatsword", ID: "greatsword", Mundane: true}},
+			}},
+		},
+		catalog.Group{
+			Quantity: 8, TraitMode: "fixed",
+			Options: []catalog.Option{{Traits: []string{"Fiery"}}},
+		},
+	)
+	units := []Unit{
+		{ID: "greatsword", Kind: "crafted", FormKind: "item", ItemID: "greatsword", Name: "Greatsword", Rarity: "Common", Quantity: 1},
+		{ID: "staff", Kind: "crafted", FormKind: "item", ItemID: "staff", Name: "Fiery Staff", Rarity: "Rare", Trait: "Fiery", TraitQty: 8, Quantity: 1},
+		{ID: "metal", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Fiery Metal", Rarity: "Common", Trait: "Fiery", Quantity: 8},
+	}
+	plan := (&Calculator{}).PlanWithSelection(item, units, Selection{"greatsword": 1, "staff": 1}, "")
+	if plan.Valid {
+		t.Fatalf("selection with unrelated fiery staff should be rejected: %+v", plan)
+	}
+	plan = (&Calculator{}).PlanWithSelection(item, units, Selection{"greatsword": 1, "metal": 8}, "")
+	if !plan.Valid {
+		t.Fatalf("greatsword plus raw fiery metal should be valid: %s", plan.Error)
 	}
 }
 

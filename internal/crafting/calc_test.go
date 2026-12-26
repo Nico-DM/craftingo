@@ -248,10 +248,18 @@ func TestPlanCreditsCommittedUnitToLaterTraitGroup(t *testing.T) {
 func TestCraftedTraitStackConsumesOnlyNeededItems(t *testing.T) {
 	item := &catalog.Item{
 		ID: "test", Name: "Test",
-		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{{
-			Quantity: 8, TraitMode: "fixed",
-			Options: []catalog.Option{{Traits: []string{"Fiery"}}},
-		}}},
+		Recipe: &catalog.Recipe{Kind: "groups", Groups: []catalog.Group{
+			{
+				Quantity: 1, TraitMode: "fixed",
+				Options: []catalog.Option{{
+					Forms: []catalog.Form{{Kind: "item", Name: "Shortsword", ID: "shortsword"}},
+				}},
+			},
+			{
+				Quantity: 8, TraitMode: "fixed",
+				Options: []catalog.Option{{Traits: []string{"Fiery"}}},
+			},
+		}},
 	}
 	units := []Unit{{
 		ID: "swords", Kind: "crafted", ItemID: "shortsword", Name: "Shortsword",

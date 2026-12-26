@@ -160,6 +160,11 @@ Extras are displayed but do not participate in material counting.
   counts as 1. The crafted item carries the most prominent non-Basic trait (sum
   of `trait_qty`); ties are the crafter's choice.
 - Overflow units still contribute their full `trait_qty`.
+- A trait-only amount (`8x Fiery`, `7x same trait as material`) is met only by
+  raw materials or units that satisfy another concrete requirement in the same
+  recipe. For example, Flame Tongue (`1x Greatsword, 8x Fiery`) accepts a Fiery
+  Greatsword, Fiery Metal or Fiery Bone, but an unrelated Fiery Staff cannot
+  contribute to the trait requirement.
 - Material choice is normally automatic, but a crafter can select specific
   inventory stacks and quantities as one shared pool for the whole craft. The
   picker starts all quantities at 0 and offers a button that fills in the

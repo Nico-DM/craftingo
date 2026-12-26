@@ -130,6 +130,11 @@ material sets such as `(Metal/Bone/Wood) Staff` collapse to `Staff`.
 ## Traits
 
 - A fixed trait group such as `3x Vital` requires units carrying `Vital`.
+- A trait-only amount (`8x Fiery` or `7x same trait as material`) can only be
+  met by raw materials or by units that satisfy another concrete requirement in
+  the same recipe. An unrelated crafted item carrying the trait does not count:
+  Flame Tongue's `8x Fiery` accepts a Fiery Greatsword, Fiery Metal or Fiery
+  Bone, but not a Fiery Staff.
 - `Nx same trait as material` is a variable group bound to the group that
   contains a `(Dragon)` material. All N units must carry the same trait as the
   chosen dragon material. The older `Nx [Trait] (of the same trait)` spelling is
