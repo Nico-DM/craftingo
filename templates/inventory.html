@@ -61,7 +61,15 @@
   </div>
   {{if not .Plan.Valid}}
     <div class="small have-bad">{{.Plan.Error}}</div>
-  {{else}}
+  {{end}}
+  {{if .Item}}
+  <details {{if or .Selection (not .Plan.Valid)}}open{{end}}>
+    <summary class="small muted">choose materials{{if .Selection}} · custom selection{{end}}</summary>
+    {{template "selectionPicker" .Picker}}
+  </details>
+  {{end}}
+  {{if .Plan.Valid}}
+  {{template "planExcess" .Plan}}
   <details>
     <summary class="small muted">reserved materials</summary>
     {{range .Plan.Groups}}

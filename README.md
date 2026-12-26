@@ -107,7 +107,12 @@ of truth for items, recipes and stats; do not hand-edit `data/build`.
   ranged, martial melee, martial ranged, firearm; armor orders as light, medium,
   heavy. Other subtypes are alphabetical. Every sort option has a **Reverse**
   toggle that flips the whole resulting list.
-- **Crafting cart**: add craftable items as cart lines. Reserved materials are
+- **Crafting cart**: add craftable items as cart lines. Material quantities
+  start at 0; a button fills the automatic planner's choice, and the crafter
+  can pick specific stacks and quantities (including generated combos and cart
+  outputs); excess selections are allowed with a warning, invalid selections
+  cannot be committed, and a stale selection fails instead of silently
+  changing. Reserved materials are
   excluded from later lines, a line's output can feed later lines, removing a
   line returns its materials, and only **Finalize** consumes the inventory.
   When several traits tie for the output, the crafter picks the one it keeps.

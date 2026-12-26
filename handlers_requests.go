@@ -41,7 +41,10 @@ func (cfg *apiConfig) requestLineViews(plan bool, units []crafting.Unit, inputs 
 		lines := cfg.planCartLines(units, inputs)
 		out := make([]requestLineView, 0, len(lines))
 		for _, line := range lines {
-			out = append(out, requestLineView(line))
+			out = append(out, requestLineView{
+				ID: line.ID, ItemKey: line.ItemKey, Item: line.Item,
+				Plan: line.Plan, PreferredTrait: line.PreferredTrait, TiedTraits: line.TiedTraits,
+			})
 		}
 		return out
 	}

@@ -21,6 +21,7 @@
       {{if .Item}}<strong>{{template "itemname" .Item}}</strong>{{else}}Unknown item{{end}}
       {{if .Plan.Valid}}
         <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
+        {{template "planExcess" .Plan}}
         <details>
           <summary class="small muted">reserved materials</summary>
           {{range .Plan.Groups}}

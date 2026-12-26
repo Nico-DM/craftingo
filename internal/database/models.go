@@ -30,6 +30,7 @@ type CraftCartLine struct {
 	Position       int64
 	CreatedAt      string
 	PreferredTrait string
+	Selection      string
 }
 
 type CraftLog struct {
@@ -71,6 +72,7 @@ type CraftRequestLine struct {
 	Position       int64
 	PreferredTrait string
 	CreatedAt      string
+	Selection      string
 }
 
 type InventoryUnit struct {

@@ -1,6 +1,7 @@
 package crafting
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 
@@ -30,6 +31,11 @@ type GroupPlan struct {
 	Consumed    []Allocation
 }
 
+// Selection maps inventory unit ids to the quantity the crafter chose to
+// consume from that stack. It is one shared pool: every selected unit counts
+// toward every requirement group it qualifies for.
+type Selection map[string]int
+
 // Plan is a concrete allocation of inventory units to one craft. A unit can
 // satisfy several groups in the same recipe (the game counts it toward every
 // group it qualifies for), but it is only removed from the inventory once.
@@ -37,9 +43,12 @@ type Plan struct {
 	Item        *catalog.Item
 	Groups      []GroupPlan
 	Consumed    []Allocation
+	Extra       []Allocation
 	TraitTotals map[string]int
 	Output      Unit
 	Valid       bool
+	Manual      bool
+	Excess      bool
 	Error       string
 }
 
@@ -48,11 +57,19 @@ const maxPlanAttempts = 20000
 // Plan allocates units to an item's recipe, choosing the most prominent trait
 // for the output.
 func (c *Calculator) Plan(item *catalog.Item, units []Unit) Plan {
-	return c.PlanWithTrait(item, units, "")
+	return c.PlanWithSelection(item, units, nil, "")
 }
 
 // PlanWithTrait is Plan with an explicit output trait for tie-breaking.
 func (c *Calculator) PlanWithTrait(item *catalog.Item, units []Unit, preferredTrait string) Plan {
+	return c.PlanWithSelection(item, units, nil, preferredTrait)
+}
+
+// PlanWithSelection plans a craft from an explicit shared pool of inventory
+// units. A nil selection uses the automatic planner; a non-nil selection must
+// cover every requirement group, though it may consume extra units (reported
+// by Excess and Extra) and must be fully available in units.
+func (c *Calculator) PlanWithSelection(item *catalog.Item, units []Unit, selection Selection, preferredTrait string) Plan {
 	p := Plan{Item: item}
 	if item == nil || item.Recipe == nil || item.Recipe.Kind != "groups" {
 		p.Error = "This item has no material recipe."
@@ -66,14 +83,46 @@ func (c *Calculator) PlanWithTrait(item *catalog.Item, units []Unit, preferredTr
 		byID[u.ID] = u
 	}
 
-	attempts := 0
-	groups, ok := allocate(item.Recipe.Groups, 0, work, nil, &attempts)
-	if !ok {
-		p.Error = "Not enough materials to assign every requirement."
-		return p
+	var groups []GroupPlan
+	var consumed []Allocation
+	if selection != nil {
+		p.Manual = true
+		selected, err := selectionAllocations(selection, byID)
+		if err != nil {
+			p.Error = err.Error()
+			return p
+		}
+		if len(selected) == 0 {
+			p.Error = "Select at least one material."
+			return p
+		}
+		for _, a := range selected {
+			u := byID[a.UnitID]
+			if !unitUsableByGroups(u, item.Recipe.Groups) {
+				p.Error = "Selected material " + unitLabel(u) + " cannot satisfy any requirement of this recipe."
+				return p
+			}
+		}
+		groups, err = allocateSelected(item.Recipe.Groups, selected, byID)
+		if err != nil {
+			p.Error = err.Error()
+			return p
+		}
+		consumed = selected
+		p.Extra = extraAllocations(consumed, groups)
+		p.Excess = selectionHasExcess(item.Recipe.Groups, selected, byID)
+	} else {
+		attempts := 0
+		var ok bool
+		groups, ok = allocate(item.Recipe.Groups, 0, work, nil, &attempts)
+		if !ok {
+			p.Error = "Not enough materials to assign every requirement."
+			return p
+		}
+		consumed = mergeConsumed(groups)
 	}
 	p.Groups = groups
-	p.Consumed = mergeConsumed(groups)
+	p.Consumed = consumed
 
 	recipeRarity := item.Recipe.Rarity
 	if recipeRarity == "" {
@@ -90,11 +139,7 @@ func (c *Calculator) PlanWithTrait(item *catalog.Item, units []Unit, preferredTr
 		if u.Trait == "" {
 			continue
 		}
-		amount := a.Quantity
-		if u.Kind == "crafted" {
-			amount = a.Quantity * craftedTraitPerItem(u)
-		}
-		traitTotals[u.Trait] += amount
+		traitTotals[u.Trait] += selectedTraitAmount(u, a.Quantity)
 	}
 	if lowest > outRank {
 		outRank = lowest
@@ -129,14 +174,245 @@ func (c *Calculator) PlanWithTrait(item *catalog.Item, units []Unit, preferredTr
 		TraitQty: traitTotals[chosenTrait],
 		Quantity: item.Recipe.OutputQty(),
 		Magic:    item.Magic,
-		Groups:   outputGroups(item, groups, byID),
-		Tags:     outputTags(item, groups, byID),
+		Groups:   outputGroups(item, p.Consumed, byID),
+		Tags:     outputTags(item, p.Groups, p.Consumed, byID),
 	}
 
 	p.TraitTotals = traitTotals
 	p.Output = out
 	p.Valid = true
 	return p
+}
+
+// UsableUnits returns the inventory stacks that could satisfy at least one
+// requirement group of the item, in their existing order. It is used to render
+// the manual selection picker.
+func UsableUnits(item *catalog.Item, units []Unit) []Unit {
+	if item == nil || item.Recipe == nil || item.Recipe.Kind != "groups" {
+		return nil
+	}
+	out := make([]Unit, 0, len(units))
+	for _, u := range units {
+		if u.Quantity > 0 && unitUsableByGroups(u, item.Recipe.Groups) {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+// selectionAllocations validates that every selected unit still exists and has
+// enough quantity, and builds the consumed allocations in a deterministic order.
+func selectionAllocations(selection Selection, byID map[string]Unit) ([]Allocation, error) {
+	out := make([]Allocation, 0, len(selection))
+	for id, qty := range selection {
+		if qty <= 0 {
+			return nil, fmt.Errorf("Selected material quantities must be positive.")
+		}
+		u, ok := byID[id]
+		if !ok || u.Quantity <= 0 {
+			return nil, fmt.Errorf("A selected material is no longer available in the inventory.")
+		}
+		if qty > u.Quantity {
+			return nil, fmt.Errorf("%s only has %d available (selected %d).", unitLabel(u), u.Quantity, qty)
+		}
+		out = append(out, Allocation{
+			UnitID: id, Name: u.Name, Kind: u.Kind, Rarity: u.Rarity,
+			Trait: u.Trait, TraitQty: u.TraitQty, Quantity: qty,
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].UnitID < out[j].UnitID
+	})
+	return out, nil
+}
+
+func unitLabel(u Unit) string {
+	if strings.TrimSpace(u.Name) != "" {
+		return u.Name
+	}
+	if strings.TrimSpace(u.FormName) != "" {
+		return u.FormName
+	}
+	return u.ID
+}
+
+func unitMeetsMinRarity(u Unit, g catalog.Group) bool {
+	return g.MinRarity == "" || catalog.RarityRank(u.Rarity) >= catalog.RarityRank(g.MinRarity)
+}
+
+func unitUsableByGroups(u Unit, groups []catalog.Group) bool {
+	for _, g := range groups {
+		if !unitMeetsMinRarity(u, g) {
+			continue
+		}
+		if g.TraitMode == "variable" {
+			if u.Trait != "" {
+				return true
+			}
+			continue
+		}
+		if len(g.Options) == 0 {
+			return true
+		}
+		for _, opt := range g.Options {
+			if MatchOption(u, opt) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// selectedTraitAmount is the trait contribution of qty items from one selected
+// stack. Crafted items keep their per-item trait magnitude; raw items count one.
+func selectedTraitAmount(u Unit, qty int) int {
+	if qty <= 0 {
+		return 0
+	}
+	if u.Kind == "crafted" {
+		return qty * craftedTraitPerItem(u)
+	}
+	return qty
+}
+
+func selectedOptionAmount(selected []Allocation, byID map[string]Unit, g catalog.Group, opt catalog.Option, bound string, traitBased bool) int {
+	total := 0
+	for _, a := range selected {
+		u := byID[a.UnitID]
+		if !unitMeetsMinRarity(u, g) {
+			continue
+		}
+		if bound != "" && !strings.EqualFold(u.Trait, bound) {
+			continue
+		}
+		if !MatchOption(u, opt) {
+			continue
+		}
+		if traitBased {
+			total += selectedTraitAmount(u, a.Quantity)
+		} else {
+			total += a.Quantity
+		}
+	}
+	return total
+}
+
+// allocateSelected turns one shared selected pool into per-group plans. Every
+// group independently picks the option with the largest selected contribution;
+// the same unit can be credited to every group it qualifies for.
+func allocateSelected(groups []catalog.Group, selected []Allocation, byID map[string]Unit) ([]GroupPlan, error) {
+	prior := make([]GroupPlan, 0, len(groups))
+	for _, g := range groups {
+		traitBased := groupUsesTraits(g)
+		bound := ""
+		if g.TraitMode == "variable" {
+			bound = boundTrait(g, prior)
+			if bound == "" {
+				return nil, fmt.Errorf("Selected materials do not set the trait for requirement %d× (%s).", g.Quantity, renderGroupRequirement(g))
+			}
+		}
+		options := g.Options
+		if len(options) == 0 {
+			options = []catalog.Option{{}}
+		}
+		bestIdx, bestHave := 0, -1
+		for oi, opt := range options {
+			have := selectedOptionAmount(selected, byID, g, opt, bound, traitBased)
+			if have > bestHave {
+				bestIdx, bestHave = oi, have
+			}
+		}
+		if g.Quantity > 0 && bestHave < g.Quantity {
+			return nil, fmt.Errorf("Selected materials cover %d of %d required for %s.", max(bestHave, 0), g.Quantity, renderGroupRequirement(g))
+		}
+		var allocs []Allocation
+		if g.Quantity > 0 {
+			opt := options[bestIdx]
+			for _, a := range selected {
+				u := byID[a.UnitID]
+				if !unitMeetsMinRarity(u, g) {
+					continue
+				}
+				if g.TraitMode == "variable" && !strings.EqualFold(u.Trait, bound) {
+					continue
+				}
+				if !MatchOption(u, opt) {
+					continue
+				}
+				allocs = append(allocs, a)
+			}
+		}
+		opt := options[bestIdx]
+		oi := bestIdx
+		if len(g.Options) == 0 {
+			oi = 0
+		}
+		gp := GroupPlan{
+			Position: g.Position, Option: opt, OptionIndex: oi,
+			Required: g.Quantity, Trait: bound, Consumed: allocs,
+		}
+		prior = append(prior, gp)
+	}
+	return prior, nil
+}
+
+func renderGroupRequirement(g catalog.Group) string {
+	if g.TraitMode == "variable" {
+		return "same trait as material"
+	}
+	parts := make([]string, 0, len(g.Options))
+	for _, opt := range g.Options {
+		parts = append(parts, RenderOption(opt))
+	}
+	if len(parts) == 0 {
+		return "any matching unit"
+	}
+	return strings.Join(parts, " or ")
+}
+
+func extraAllocations(selected []Allocation, groups []GroupPlan) []Allocation {
+	credited := map[string]bool{}
+	for _, gp := range groups {
+		for _, a := range gp.Consumed {
+			credited[a.UnitID] = true
+		}
+	}
+	var extra []Allocation
+	for _, a := range selected {
+		if !credited[a.UnitID] {
+			extra = append(extra, a)
+		}
+	}
+	return extra
+}
+
+// selectionHasExcess reports whether at least one selected item can be removed
+// while every requirement stays covered. Extra selected units are still
+// consumed, so the UI warns about them.
+func selectionHasExcess(groups []catalog.Group, selected []Allocation, byID map[string]Unit) bool {
+	for i, a := range selected {
+		reduced := make([]Allocation, 0, len(selected))
+		for j, b := range selected {
+			if i != j {
+				reduced = append(reduced, b)
+				continue
+			}
+			if a.Quantity > 1 {
+				b.Quantity--
+				reduced = append(reduced, b)
+			}
+		}
+		if len(reduced) == 0 {
+			continue
+		}
+		if _, err := allocateSelected(groups, reduced, byID); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // ApplyPlan returns units with a plan's allocation removed.
@@ -442,18 +718,16 @@ func mergeConsumed(groups []GroupPlan) []Allocation {
 	return out
 }
 
-func outputGroups(item *catalog.Item, groups []GroupPlan, byID map[string]Unit) []string {
+func outputGroups(item *catalog.Item, consumed []Allocation, byID map[string]Unit) []string {
 	var out []string
 	// A magic item keeps the groups of the base it was crafted from, so a
 	// Flame Tongue made from a Rapier is still an Agile Sword. Prefer the
 	// consumed base over the item's own groups: an item with several possible
 	// bases (Dragon Wing Bow) lists the union on its catalog row, but only the
 	// chosen base's groups belong on the crafted instance.
-	for _, gp := range groups {
-		for _, a := range gp.Consumed {
-			for _, g := range byID[a.UnitID].Groups {
-				out = appendUniqueFold(out, g)
-			}
+	for _, a := range consumed {
+		for _, g := range byID[a.UnitID].Groups {
+			out = appendUniqueFold(out, g)
 		}
 	}
 	if len(out) > 0 {
@@ -466,17 +740,15 @@ func outputGroups(item *catalog.Item, groups []GroupPlan, byID map[string]Unit) 
 	return out
 }
 
-func outputTags(item *catalog.Item, groups []GroupPlan, byID map[string]Unit) []string {
+func outputTags(item *catalog.Item, groups []GroupPlan, consumed []Allocation, byID map[string]Unit) []string {
 	var tags []string
 	for _, t := range item.IntrinsicTags {
 		tags = appendUniqueFold(tags, t)
 	}
 	consumedTags := map[string]bool{}
-	for _, gp := range groups {
-		for _, a := range gp.Consumed {
-			for _, t := range byID[a.UnitID].Tags {
-				consumedTags[strings.ToLower(t)] = true
-			}
+	for _, a := range consumed {
+		for _, t := range byID[a.UnitID].Tags {
+			consumedTags[strings.ToLower(t)] = true
 		}
 	}
 	for _, gp := range groups {

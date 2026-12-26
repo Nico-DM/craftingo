@@ -6,13 +6,12 @@
 {{else}}
   {{if gt .Item.Recipe.OutputQty 1}}<p class="small muted">One craft produces {{.Item.Recipe.OutputQty}}× {{.Item.UnitName}}.</p>{{end}}
 <div class="row" style="margin-bottom:12px">
-<form method="post" action="/craft/{{.Item.ID}}"><button>Check my inventory</button></form>
-{{if .Plan.Valid}}<form method="post" action="/cart"><input type="hidden" name="item_id" value="{{.Item.ID}}"><button>Add to cart</button></form>
-{{else}}<span class="small have-bad">{{.Plan.Error}}</span>{{end}}
 <a class="badge" href="/inventory">Edit inventory</a>
 <a class="badge" href="/inventory#cart">Cart</a>
 {{if .Result.CanCraft}}<span class="badge have-ok">you have everything</span>{{else}}<span class="badge have-bad">{{.Result.MissingAll}} unit(s) missing</span>{{end}}
 </div>
+{{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+{{if and (not .Plan.Valid) .Plan.Error}}<div class="flash err">{{.Plan.Error}}</div>{{end}}
 
 <div class="panel">
 {{range .Result.Groups}}
@@ -31,7 +30,10 @@ have {{.Have}} / {{.Required}}{{if .Missing}} · missing {{.Missing}}{{end}}
 {{template "extras" .Item.Recipe}}
 </div>
 
+<h2>Choose materials</h2>
+{{template "selectionPicker" .Picker}}
 {{if .Plan.Valid}}
+{{template "planExcess" .Plan}}
 <h2>This craft would reserve</h2>
 <div class="panel">
 {{range .Plan.Groups}}

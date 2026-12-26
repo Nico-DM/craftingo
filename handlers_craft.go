@@ -37,15 +37,40 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	calc := vis.calculator(cfg.Store)
+	autoPlan := calc.Plan(it, units)
+	var selection crafting.Selection
+	var selectionErr string
+	if r.Method == http.MethodPost && r.FormValue("auto") != "" {
+		if autoPlan.Valid {
+			selection = selectionFromConsumed(autoPlan.Consumed)
+		}
+	} else {
+		selection, selectionErr = selectionFromRequest(r)
+	}
 	res := calc.Evaluate(it, units, 3)
-	plan := calc.Plan(it, units)
+	plan := calc.PlanWithSelection(it, units, selection, "")
+	candidates := materialChoices(it, units, selection, autoPlan)
 	cfg.render(w, r, "craft.html", map[string]any{
-		"Title":   "Craft " + it.DisplayName(),
-		"Item":    it,
-		"Result":  res,
-		"Plan":    plan,
-		"Units":   units,
+		"Title":      "Craft " + it.DisplayName(),
+		"Item":       it,
+		"Result":     res,
+		"Plan":       plan,
+		"Units":      units,
+		"Selection":  selection,
+		"Candidates": candidates,
+		"Picker": materialPickerView{
+			DOMID:         "craft-" + it.ID,
+			Action:        "/cart",
+			HiddenItemID:  it.ID,
+			SubmitLabel:   "Add to cart",
+			CheckAction:   "/craft/" + url.PathEscape(it.ID),
+			CheckLabel:    "Check selection",
+			AutoAction:    "/craft/" + url.PathEscape(it.ID),
+			AutoAvailable: autoPlan.Valid && len(autoPlan.Consumed) > 0,
+			Candidates:    candidates,
+		},
 		"Checked": r.Method == http.MethodPost || r.URL.Query().Get("check") != "",
+		"Error":   selectionErr,
 	})
 }
 
@@ -101,17 +126,32 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 
 	var res crafting.Result
 	var plan crafting.Plan
+	var selection crafting.Selection
+	var candidates []materialChoice
+	var selectionErr string
+	autoAvailable := false
 	checked := false
 	if _, ok := currentUser(r); ok {
 		if units, err := cfg.cartWorkingUnits(r); err == nil {
 			checked = true
 			if combo.Recipe != nil && combo.Recipe.Kind == "groups" {
 				calc := vis.calculator(cfg.Store)
+				autoPlan := calc.Plan(combo, units)
+				if r.Method == http.MethodPost && r.FormValue("auto") != "" {
+					if autoPlan.Valid {
+						selection = selectionFromConsumed(autoPlan.Consumed)
+					}
+				} else {
+					selection, selectionErr = selectionFromRequest(r)
+				}
 				res = calc.Evaluate(combo, units, 3)
-				plan = calc.Plan(combo, units)
+				plan = calc.PlanWithSelection(combo, units, selection, "")
+				candidates = materialChoices(combo, units, selection, autoPlan)
+				autoAvailable = autoPlan.Valid && len(autoPlan.Consumed) > 0
 			}
 		}
 	}
+	previewURL := "/generate/" + url.PathEscape(arch.ID) + "/" + url.PathEscape(base.ID)
 	cfg.render(w, r, "generate_combo.html", map[string]any{
 		"Title":      combo.Name,
 		"Arch":       arch,
@@ -119,8 +159,22 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 		"Combo":      combo,
 		"Result":     res,
 		"Plan":       plan,
+		"Selection":  selection,
+		"Candidates": candidates,
 		"CartItemID": arch.ID + ":" + base.ID,
-		"Checked":    checked,
+		"Picker": materialPickerView{
+			DOMID:         "gen-" + arch.ID + "-" + base.ID,
+			Action:        "/cart",
+			HiddenItemID:  arch.ID + ":" + base.ID,
+			SubmitLabel:   "Add to cart",
+			CheckAction:   previewURL,
+			CheckLabel:    "Check selection",
+			AutoAction:    previewURL,
+			AutoAvailable: autoAvailable,
+			Candidates:    candidates,
+		},
+		"Checked": checked,
+		"Error":   selectionErr,
 	})
 }
 

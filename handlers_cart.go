@@ -24,14 +24,19 @@ type cartLineView struct {
 	Plan           crafting.Plan
 	PreferredTrait string
 	TiedTraits     []string
+	Selection      crafting.Selection
+	Candidates     []materialChoice
+	Picker         materialPickerView
 }
 
 // cartLineInput is the stored part of a cart or request line: which item (or
-// generated combo key) is being made and which tied trait the crafter kept.
+// generated combo key) is being made, which tied trait the crafter kept, and
+// which inventory stacks they chose to consume.
 type cartLineInput struct {
 	ID             string
 	ItemID         string
 	PreferredTrait string
+	Selection      crafting.Selection
 }
 
 // resolveCartItem accepts a catalog id, or "archetypeID:baseID" for a generated
@@ -66,8 +71,12 @@ func (cfg *apiConfig) cartLineInputs(ctx context.Context, q *database.Queries, o
 	}
 	inputs := make([]cartLineInput, 0, len(rows))
 	for _, row := range rows {
+		sel, err := decodeSelection(row.Selection)
+		if err != nil {
+			return nil, err
+		}
 		inputs = append(inputs, cartLineInput{
-			ID: row.ID, ItemID: row.ItemID, PreferredTrait: row.PreferredTrait,
+			ID: row.ID, ItemID: row.ItemID, PreferredTrait: row.PreferredTrait, Selection: sel,
 		})
 	}
 	return inputs, nil
@@ -80,8 +89,12 @@ func (cfg *apiConfig) requestLineInputs(ctx context.Context, q *database.Queries
 	}
 	inputs := make([]cartLineInput, 0, len(rows))
 	for _, row := range rows {
+		sel, err := decodeSelection(row.Selection)
+		if err != nil {
+			return nil, err
+		}
 		inputs = append(inputs, cartLineInput{
-			ID: row.ID, ItemID: row.ItemID, PreferredTrait: row.PreferredTrait,
+			ID: row.ID, ItemID: row.ItemID, PreferredTrait: row.PreferredTrait, Selection: sel,
 		})
 	}
 	return inputs, nil
@@ -95,7 +108,10 @@ func (cfg *apiConfig) planCartLines(units []crafting.Unit, inputs []cartLineInpu
 	working := units
 	lines := make([]cartLineView, 0, len(inputs))
 	for _, in := range inputs {
-		line := cartLineView{ID: in.ID, ItemKey: in.ItemID, PreferredTrait: in.PreferredTrait}
+		line := cartLineView{
+			ID: in.ID, ItemKey: in.ItemID, PreferredTrait: in.PreferredTrait,
+			Selection: in.Selection,
+		}
 		it, ok := cfg.resolveCartItem(in.ItemID)
 		if !ok {
 			if arch, found := cfg.Store.Item(in.ItemID); found && arch.Archetype != nil {
@@ -107,7 +123,17 @@ func (cfg *apiConfig) planCartLines(units []crafting.Unit, inputs []cartLineInpu
 			continue
 		}
 		line.Item = it
-		line.Plan = calc.PlanWithTrait(it, working, in.PreferredTrait)
+		autoPlan := calc.Plan(it, working)
+		line.Plan = calc.PlanWithSelection(it, working, in.Selection, in.PreferredTrait)
+		line.Candidates = materialChoices(it, working, in.Selection, autoPlan)
+		line.Picker = materialPickerView{
+			DOMID:         "cart-" + line.ID,
+			Action:        "/cart/" + url.PathEscape(line.ID) + "/selection",
+			SubmitLabel:   "Save selection",
+			AutoAction:    "/cart/" + url.PathEscape(line.ID) + "/selection",
+			AutoAvailable: autoPlan.Valid && len(autoPlan.Consumed) > 0,
+			Candidates:    line.Candidates,
+		}
 		line.TiedTraits = tiedTraits(line.Plan.TraitTotals)
 		if line.Plan.Valid {
 			working = crafting.ApplyPlan(working, line.Plan)
@@ -282,6 +308,14 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 		redirectErr(w, r, "/inventory?error=That+item+is+hidden")
 		return
 	}
+	sel, hasSel, selErr := selectionFromForm(r)
+	if selErr != nil {
+		redirectErr(w, r, "/inventory?error="+urlMsg(selErr.Error()))
+		return
+	}
+	if r.FormValue("reset") != "" {
+		sel, hasSel = nil, false
+	}
 	units, reserved, lines, err := cfg.cartState(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -293,10 +327,16 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	// Rebuild the working set with every existing line applied, then check the
 	// new line against what is left.
+	calc := vis.calculator(cfg.Store)
 	working := applyCartLines(unitsWithReservations(units, reserved), lines)
-	if plan := vis.calculator(cfg.Store).Plan(it, working); !plan.Valid {
-		redirectErr(w, r, "/inventory?error="+urlMsg("Not enough left for "+it.Name+": "+plan.Error))
+	plan := calc.PlanWithSelection(it, working, sel, "")
+	if !plan.Valid {
+		redirectErr(w, r, "/inventory?error="+urlMsg("Cannot add "+it.Name+": "+plan.Error))
 		return
+	}
+	storedSelection := ""
+	if hasSel {
+		storedSelection = encodeSelection(sel)
 	}
 
 	u, _ := currentUser(r)
@@ -311,6 +351,7 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 		ItemID:         itemID,
 		Position:       int64(len(rows) + 1),
 		PreferredTrait: "",
+		Selection:      storedSelection,
 		CreatedAt:      now(),
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -365,6 +406,93 @@ func (cfg *apiConfig) handleCartTrait(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
 }
 
+// handleCartSelection saves or clears a cart line's explicit material choice.
+// Saving an invalid selection is rejected; resetting removes the override.
+func (cfg *apiConfig) handleCartSelection(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", http.StatusBadRequest)
+		return
+	}
+	u, _ := currentUser(r)
+	id := chi.URLParam(r, "id")
+	_, _, lines, err := cfg.cartState(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	var line *cartLineView
+	for i := range lines {
+		if lines[i].ID == id {
+			line = &lines[i]
+			break
+		}
+	}
+	if line == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if line.Item == nil {
+		redirectErr(w, r, "/inventory?error="+urlMsg("That cart line's item no longer exists"))
+		return
+	}
+	units := make([]crafting.Unit, 0, len(line.Candidates))
+	for _, c := range line.Candidates {
+		units = append(units, c.Unit)
+	}
+	calc := cfg.visibilityForRequest(r).calculator(cfg.Store)
+	reset := r.FormValue("action") == "auto" || r.FormValue("reset") != ""
+	useAuto := r.FormValue("auto") != ""
+	stored := ""
+	var plan crafting.Plan
+	if reset {
+		plan = calc.PlanWithTrait(line.Item, units, line.PreferredTrait)
+	} else if useAuto {
+		autoPlan := calc.PlanWithTrait(line.Item, units, line.PreferredTrait)
+		if !autoPlan.Valid {
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use automatic selection: "+autoPlan.Error))
+			return
+		}
+		sel := selectionFromConsumed(autoPlan.Consumed)
+		plan = calc.PlanWithSelection(line.Item, units, sel, line.PreferredTrait)
+		if !plan.Valid {
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use automatic selection: "+plan.Error))
+			return
+		}
+		stored = encodeSelection(sel)
+	} else {
+		sel, present, selErr := selectionFromForm(r)
+		if selErr != nil {
+			redirectErr(w, r, "/inventory?error="+urlMsg(selErr.Error()))
+			return
+		}
+		if !present || len(sel) == 0 {
+			redirectErr(w, r, "/inventory?error="+urlMsg("Choose at least one material for this craft"))
+			return
+		}
+		plan = calc.PlanWithSelection(line.Item, units, sel, line.PreferredTrait)
+		if !plan.Valid {
+			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot save selection: "+plan.Error))
+			return
+		}
+		stored = encodeSelection(sel)
+	}
+	if line.PreferredTrait != "" && (!plan.Valid || !containsString(tiedTraits(plan.TraitTotals), line.PreferredTrait)) {
+		if err := cfg.Q.SetCartLineTrait(r.Context(), database.SetCartLineTraitParams{
+			PreferredTrait: "", ID: id, OwnerID: u.ID,
+		}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+	if err := cfg.Q.SetCartLineSelection(r.Context(), database.SetCartLineSelectionParams{
+		Selection: stored, ID: id, OwnerID: u.ID,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
+}
+
 func (cfg *apiConfig) handleCartClear(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r)
 	if err := cfg.Q.ClearCart(r.Context(), u.ID); err != nil {
@@ -407,7 +535,7 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 	inputs := make([]cartLineInput, 0, len(lines))
 	for _, line := range lines {
 		inputs = append(inputs, cartLineInput{
-			ID: line.ID, ItemID: line.ItemKey, PreferredTrait: line.PreferredTrait,
+			ID: line.ID, ItemID: line.ItemKey, PreferredTrait: line.PreferredTrait, Selection: line.Selection,
 		})
 	}
 
@@ -517,6 +645,7 @@ func (cfg *apiConfig) submitCraftRequest(w http.ResponseWriter, r *http.Request,
 			ItemID:         in.ItemID,
 			Position:       int64(i + 1),
 			PreferredTrait: in.PreferredTrait,
+			Selection:      encodeSelection(in.Selection),
 			CreatedAt:      now(),
 		}); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

@@ -160,6 +160,16 @@ Extras are displayed but do not participate in material counting.
   counts as 1. The crafted item carries the most prominent non-Basic trait (sum
   of `trait_qty`); ties are the crafter's choice.
 - Overflow units still contribute their full `trait_qty`.
+- Material choice is normally automatic, but a crafter can select specific
+  inventory stacks and quantities as one shared pool for the whole craft. The
+  picker starts all quantities at 0 and offers a button that fills in the
+  automatic planner's choice. The selected units must cover every requirement
+  group (a unit still counts toward
+  every group it qualifies for); selecting more than required is allowed but
+  those extra units are still consumed and reported as excess. A selection that
+  no longer matches available inventory fails instead of falling back to the
+  automatic plan. Selected units determine trait totals, the resulting output
+  trait, and output rarity.
 - A raw unit is matched by form + trait + tags + rarity. A crafted unit is
   matched by catalog item id (or generic category), groups, tags and
   trait. A crafted weapon or armor inherits the groups of the base it was

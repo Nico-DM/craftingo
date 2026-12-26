@@ -93,6 +93,7 @@ func main() {
 		r.Get("/craft/{id}", cfg.handleCraft)
 		r.Post("/craft/{id}", cfg.handleCraft)
 		r.Post("/cart", cfg.handleCartAdd)
+		r.Post("/cart/{id}/selection", cfg.handleCartSelection)
 		r.Post("/cart/{id}/trait", cfg.handleCartTrait)
 		r.Post("/cart/{id}/delete", cfg.handleCartDelete)
 		r.Post("/cart/clear", cfg.handleCartClear)
@@ -128,6 +129,7 @@ func main() {
 	r.Get("/generate", cfg.handleGenerateIndex)
 	r.Get("/generate/{id}", cfg.handleGenerateArchetype)
 	r.Get("/generate/{id}/{base}", cfg.handleGenerateCombo)
+	r.Post("/generate/{id}/{base}", cfg.handleGenerateCombo)
 
 	srv := &http.Server{
 		Addr:              ":" + port,

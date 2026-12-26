@@ -196,15 +196,22 @@ counting.
   in the campaign shares these stacks; `created_by` records the DM who added the
   stack.
 - `craft_cart_lines`: ordered cart lines per user, with an optional
-  `preferred_trait` tie-break. Carts stay private; plans are recomputed from the
-  campaign inventory on every request, and nothing is consumed until the cart
-  is finalized (DM) or approved (player request).
-- `craft_requests`, `craft_request_lines`: a whole cart submitted by a player.
-  Status is `pending`, `approved`, `rejected` or `cancelled`. Pending requests
-  hold their materials: reservations are not stored but replayed in submission
-  order against the campaign inventory, so approving or cancelling a request
-  releases its hold immediately. The DM approves or rejects after re-planning
-  the request against current materials.
+  `preferred_trait` tie-break and an optional `selection` JSON object mapping
+  inventory unit ids to the quantity consumed from that stack. An empty
+  selection keeps the automatic planner and displays zeroed picker inputs; a
+  stored selection is validated on save and replayed exactly, including on
+  generated combo keys. Carts stay
+  private; plans are recomputed from the campaign inventory on every request,
+  and nothing is consumed until the cart is finalized (DM) or approved (player
+  request). A stale stored selection fails clearly instead of falling back to
+  automatic planning.
+- `craft_requests`, `craft_request_lines`: a whole cart submitted by a player,
+  carrying each line's `preferred_trait` and `selection` so approval consumes
+  exactly the chosen stacks. Status is `pending`, `approved`, `rejected` or
+  `cancelled`. Pending requests hold their materials: reservations are not
+  stored but replayed in submission order against the campaign inventory, so
+  approving or cancelling a request releases its hold immediately. The DM
+  approves or rejects after re-planning the request against current materials.
 - `craft_log`: one row per crafted output produced by finalizing a cart or
   approving a request, with the crafter (the requesting player for an approved
   request), the campaign, the optional request id, a snapshot of the recipe and

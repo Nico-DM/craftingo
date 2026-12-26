@@ -5,9 +5,9 @@ VALUES (sqlc.arg(id), sqlc.arg(campaign_id), sqlc.arg(requester_id), 'pending',
 RETURNING *;
 
 -- name: CreateCraftRequestLine :one
-INSERT INTO craft_request_lines (id, request_id, item_id, position, preferred_trait, created_at)
+INSERT INTO craft_request_lines (id, request_id, item_id, position, preferred_trait, selection, created_at)
 VALUES (sqlc.arg(id), sqlc.arg(request_id), sqlc.arg(item_id), sqlc.arg(position),
-        sqlc.arg(preferred_trait), sqlc.arg(created_at))
+        sqlc.arg(preferred_trait), sqlc.arg(selection), sqlc.arg(created_at))
 RETURNING *;
 
 -- name: GetCraftRequest :one

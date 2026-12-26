@@ -363,6 +363,18 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
       return;
     }
 
+    const fillAuto = event.target.closest('[data-fill-auto]');
+    if (fillAuto) {
+      event.preventDefault();
+      const form = fillAuto.form;
+      if (form) {
+        form.querySelectorAll('input[data-auto]').forEach((input) => {
+          input.value = input.getAttribute('data-auto') || '0';
+        });
+      }
+      return;
+    }
+
     const option = event.target.closest('[data-filter-option]');
     if (option) {
       cycleOption(option, cycleForward);

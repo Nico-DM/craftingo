@@ -20,9 +20,9 @@ func (q *Queries) ClearCart(ctx context.Context, ownerID string) error {
 }
 
 const createCartLine = `-- name: CreateCartLine :one
-INSERT INTO craft_cart_lines (id, owner_id, item_id, position, preferred_trait, created_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-RETURNING id, owner_id, item_id, position, created_at, preferred_trait
+INSERT INTO craft_cart_lines (id, owner_id, item_id, position, preferred_trait, selection, created_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+RETURNING id, owner_id, item_id, position, created_at, preferred_trait, selection
 `
 
 type CreateCartLineParams struct {
@@ -31,6 +31,7 @@ type CreateCartLineParams struct {
 	ItemID         string
 	Position       int64
 	PreferredTrait string
+	Selection      string
 	CreatedAt      string
 }
 
@@ -41,6 +42,7 @@ func (q *Queries) CreateCartLine(ctx context.Context, arg CreateCartLineParams) 
 		arg.ItemID,
 		arg.Position,
 		arg.PreferredTrait,
+		arg.Selection,
 		arg.CreatedAt,
 	)
 	var i CraftCartLine
@@ -51,6 +53,7 @@ func (q *Queries) CreateCartLine(ctx context.Context, arg CreateCartLineParams) 
 		&i.Position,
 		&i.CreatedAt,
 		&i.PreferredTrait,
+		&i.Selection,
 	)
 	return i, err
 }
@@ -83,7 +86,7 @@ func (q *Queries) DeleteCartLinesForItem(ctx context.Context, itemID string) err
 }
 
 const listCartLines = `-- name: ListCartLines :many
-SELECT id, owner_id, item_id, position, created_at, preferred_trait
+SELECT id, owner_id, item_id, position, created_at, preferred_trait, selection
 FROM craft_cart_lines
 WHERE owner_id = ?1
 ORDER BY position, created_at
@@ -105,6 +108,7 @@ func (q *Queries) ListCartLines(ctx context.Context, ownerID string) ([]CraftCar
 			&i.Position,
 			&i.CreatedAt,
 			&i.PreferredTrait,
+			&i.Selection,
 		); err != nil {
 			return nil, err
 		}
@@ -133,5 +137,22 @@ type SetCartLineTraitParams struct {
 
 func (q *Queries) SetCartLineTrait(ctx context.Context, arg SetCartLineTraitParams) error {
 	_, err := q.db.ExecContext(ctx, setCartLineTrait, arg.PreferredTrait, arg.ID, arg.OwnerID)
+	return err
+}
+
+const setCartLineSelection = `-- name: SetCartLineSelection :exec
+UPDATE craft_cart_lines
+SET selection = ?1
+WHERE id = ?2 AND owner_id = ?3
+`
+
+type SetCartLineSelectionParams struct {
+	Selection string
+	ID        string
+	OwnerID   string
+}
+
+func (q *Queries) SetCartLineSelection(ctx context.Context, arg SetCartLineSelectionParams) error {
+	_, err := q.db.ExecContext(ctx, setCartLineSelection, arg.Selection, arg.ID, arg.OwnerID)
 	return err
 }

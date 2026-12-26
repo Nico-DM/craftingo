@@ -111,10 +111,10 @@ func (q *Queries) CreateCraftRequest(ctx context.Context, arg CreateCraftRequest
 }
 
 const createCraftRequestLine = `-- name: CreateCraftRequestLine :one
-INSERT INTO craft_request_lines (id, request_id, item_id, position, preferred_trait, created_at)
+INSERT INTO craft_request_lines (id, request_id, item_id, position, preferred_trait, selection, created_at)
 VALUES (?1, ?2, ?3, ?4,
-        ?5, ?6)
-RETURNING id, request_id, item_id, position, preferred_trait, created_at
+        ?5, ?6, ?7)
+RETURNING id, request_id, item_id, position, preferred_trait, created_at, selection
 `
 
 type CreateCraftRequestLineParams struct {
@@ -123,6 +123,7 @@ type CreateCraftRequestLineParams struct {
 	ItemID         string
 	Position       int64
 	PreferredTrait string
+	Selection      string
 	CreatedAt      string
 }
 
@@ -133,6 +134,7 @@ func (q *Queries) CreateCraftRequestLine(ctx context.Context, arg CreateCraftReq
 		arg.ItemID,
 		arg.Position,
 		arg.PreferredTrait,
+		arg.Selection,
 		arg.CreatedAt,
 	)
 	var i CraftRequestLine
@@ -143,6 +145,7 @@ func (q *Queries) CreateCraftRequestLine(ctx context.Context, arg CreateCraftReq
 		&i.Position,
 		&i.PreferredTrait,
 		&i.CreatedAt,
+		&i.Selection,
 	)
 	return i, err
 }
@@ -227,7 +230,7 @@ func (q *Queries) GetCraftRequestForCampaign(ctx context.Context, arg GetCraftRe
 }
 
 const listCraftRequestLines = `-- name: ListCraftRequestLines :many
-SELECT id, request_id, item_id, position, preferred_trait, created_at
+SELECT id, request_id, item_id, position, preferred_trait, created_at, selection
 FROM craft_request_lines
 WHERE request_id = ?1
 ORDER BY position, created_at, id
@@ -249,6 +252,7 @@ func (q *Queries) ListCraftRequestLines(ctx context.Context, requestID string) (
 			&i.Position,
 			&i.PreferredTrait,
 			&i.CreatedAt,
+			&i.Selection,
 		); err != nil {
 			return nil, err
 		}

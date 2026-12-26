@@ -1,0 +1,34 @@
+{{define "selectionPicker"}}
+<form method="post" action="{{.Action}}" class="panel" style="margin:10px 0">
+  {{if .HiddenItemID}}<input type="hidden" name="item_id" value="{{.HiddenItemID}}">{{end}}
+  <div class="small muted" style="margin-bottom:8px">Choose which stacks to consume and how many units from each. A stack counts toward every requirement it matches, and selected quantities may exceed the recipe (extra units are still consumed and reported). Quantities start at 0; use the button below to fill in the automatic choice.</div>
+  {{range $i, $c := .Candidates}}
+  <div class="row" style="align-items:center;border-bottom:1px dashed var(--line);padding:6px 0">
+    <div style="width:110px">
+      <label for="{{$.DOMID}}-sel-{{$i}}">Use</label>
+      <input id="{{$.DOMID}}-sel-{{$i}}" name="sel_{{$c.Unit.ID}}" type="number" min="0" max="{{$c.Unit.Quantity}}" value="{{$c.Selected}}" data-auto="{{$c.Auto}}" style="width:90px">
+    </div>
+    <div class="small" style="flex:1;min-width:220px">
+      <strong>{{if $c.Unit.Name}}{{$c.Unit.Name}}{{else}}{{$c.Unit.FormName}}{{end}}</strong>
+      {{if and $c.Unit.FormName (ne $c.Unit.FormName $c.Unit.Name)}}<span class="muted">· {{$c.Unit.FormName}}</span>{{end}}
+      · <span class="{{rarityClass $c.Unit.Rarity}}">{{$c.Unit.Rarity}}</span>
+      {{if $c.Unit.Trait}}· {{$c.Unit.Trait}}{{if gt $c.Unit.TraitQty 1}} ({{$c.Unit.TraitQty}}){{end}}{{else}}· <span class="muted">Basic</span>{{end}}
+      <span class="muted">· available {{$c.Unit.Quantity}}{{if $c.Unit.Reserved}} ({{$c.Unit.Reserved}} reserved){{end}}</span>
+      {{range $c.Unit.Tags}}<span class="badge">{{.}}</span>{{end}}
+    </div>
+  </div>
+  {{else}}
+  <div class="small muted">No usable stacks are available for this recipe right now.</div>
+  {{end}}
+  <div class="row" style="margin-top:10px">
+    <button>{{.SubmitLabel}}</button>
+    {{if .CheckAction}}<button formaction="{{.CheckAction}}">{{.CheckLabel}}</button>{{end}}
+    {{if .AutoAction}}<button type="submit" formaction="{{.AutoAction}}" name="auto" value="1" class="small" data-fill-auto{{if not .AutoAvailable}} disabled{{end}}>Use automatic selection</button>{{end}}
+  </div>
+</form>
+{{end}}
+
+{{define "planExcess"}}
+{{if .Excess}}<div class="flash">This selection consumes more than the recipe requires. Extra selected units are still consumed.</div>{{end}}
+{{if .Extra}}<div class="small muted">Also consumed (not needed by any requirement): {{range $i, $a := .Extra}}{{if $i}} · {{end}}{{$a.Name}} ×{{$a.Quantity}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>{{end}}
+{{end}}
