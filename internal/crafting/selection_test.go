@@ -395,6 +395,24 @@ func TestUsableUnitsListsOnlyMatchingStacks(t *testing.T) {
 	}
 }
 
+func TestPlanAutomaticPrefersLowerRarityMaterials(t *testing.T) {
+	item := metalItem(metalGroup(2))
+	units := []Unit{
+		{ID: "common", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Common Metal", Rarity: "Common", Quantity: 5},
+		{ID: "uncommon", Kind: "material", FormKind: "raw", FormName: "Metal", Name: "Uncommon Metal", Rarity: "Uncommon", Quantity: 2},
+	}
+	plan := (&Calculator{}).Plan(item, units)
+	if !plan.Valid {
+		t.Fatalf("expected valid plan: %s", plan.Error)
+	}
+	if len(plan.Consumed) != 1 || plan.Consumed[0].UnitID != "common" || plan.Consumed[0].Quantity != 2 {
+		t.Fatalf("consumed = %+v, want 2 common metal", plan.Consumed)
+	}
+	if plan.Output.Rarity != "Common" {
+		t.Fatalf("output rarity = %q, want Common", plan.Output.Rarity)
+	}
+}
+
 func TestPlanWithTargetRarityUsesHigherRarityMaterials(t *testing.T) {
 	item := metalItem(metalGroup(2))
 	units := []Unit{
