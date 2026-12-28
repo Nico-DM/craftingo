@@ -17,9 +17,11 @@
   <input type="hidden" name="rarity" value="{{.Filter.Rarity}}">
   <input type="hidden" name="source" value="{{.Filter.Source}}">
   <input type="hidden" name="magic" value="{{.Filter.Magic}}">
+  {{if eq .Filter.View "list"}}<input type="hidden" name="view" value="list">{{end}}
   <div><label for="q">Search</label><input id="q" name="q" type="search" value="{{.Filter.Q}}" placeholder="name, type, source, tag, description"></div>
   <div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Default</option><option value="name" {{if eq .Filter.Sort "name"}}selected{{end}}>Name</option><option value="category" {{if eq .Filter.Sort "category"}}selected{{end}}>Category</option><option value="rarity" {{if eq .Filter.Sort "rarity"}}selected{{end}}>Rarity</option><option value="source" {{if eq .Filter.Sort "source"}}selected{{end}}>Source</option><option value="magic" {{if eq .Filter.Sort "magic"}}selected{{end}}>Magic</option></select></div>
   <div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Filter.Dir "desc"}}asc{{else}}desc{{end}}" title="Click to switch to {{if eq .Filter.Dir "desc"}}ascending{{else}}descending{{end}} order">{{if eq .Filter.Dir "desc"}}Descending ↓{{else}}Ascending ↑{{end}}</button></div>
+  <div><label>View</label><span class="view-toggle" role="group" aria-label="Catalog layout"><a class="{{if ne .Filter.View "list"}}active{{end}}" href="{{.CardViewURL}}" data-live-nav{{if ne .Filter.View "list"}} aria-current="true"{{end}}>Cards</a><a class="{{if eq .Filter.View "list"}}active{{end}}" href="{{.ListViewURL}}" data-live-nav{{if eq .Filter.View "list"}} aria-current="true"{{end}}>List</a></span></div>
   <div><label>Filters</label><button type="button" id="open-filters">Filters{{if .FilterPills}} <span class="badge">{{len .FilterPills}}</span>{{end}}</button></div>
   <div><label>Reset</label><a class="small" href="/" data-live-nav>Reset all</a></div>
 </form>
@@ -32,6 +34,8 @@
   {{end}}
 </div>
 {{end}}
+
+{{template "catalogPager" .}}
 
 <dialog id="filter-modal" class="filter-dialog" aria-labelledby="filter-modal-title">
   <header>
@@ -80,6 +84,30 @@
   </footer>
 </dialog>
 
+{{if not .Items}}
+  <div class="panel">{{if or .Filter.Q .Filter.Category .Filter.Rarity .Filter.Source .Filter.Magic}}No items match those filters. <a href="/" data-live-nav>Clear search and filters</a>{{else}}No catalog items are visible in this campaign yet.{{if .IsDM}} <a href="/admin/items">Manage item visibility</a>{{end}}{{end}}</div>
+{{else if eq .Filter.View "list"}}
+<div class="list-wrap">
+<table class="catalog-list">
+  <thead>
+    <tr><th>Item</th><th>Category</th><th>Rarity</th><th>Status</th><th>Description</th><th><span class="sr-only">Actions</span></th></tr>
+  </thead>
+  <tbody>
+  {{range .Items}}
+    {{$st := index $.CraftStatus .ID}}
+    <tr>
+      <td><a href="/items/{{.ID}}">{{.DisplayName}}</a>{{if gt .BatchSize 1}} <span class="qty">×{{.BatchSize}}</span>{{end}}</td>
+      <td class="small muted category">{{template "categoryIcon" .Category}}{{join .Category .Subtype}}</td>
+      <td class="rarity"><span class="badge {{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Magic}}<span class="badge">magic</span>{{end}}</td>
+      <td class="status">{{if eq $st -1}}<span class="badge have-ok">craftable</span>{{else if gt $st 0}}<span class="badge have-bad">{{$st}} missing</span>{{end}}</td>
+      <td class="small item-desc">{{if .ShortDescription}}{{.ShortDescription}}{{else}}<span class="muted">—</span>{{end}}</td>
+      <td class="actions">{{if and $.User (eq $st -1)}}<form method="post" action="/cart"><input type="hidden" name="item_id" value="{{.ID}}"><input type="hidden" name="use" value="proposal"><button class="small">Add to cart</button></form>{{end}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}
 <div class="grid">
 {{range .Items}}
   <div class="card">
@@ -94,21 +122,24 @@
     {{if .ShortDescription}}<div class="small">{{.ShortDescription}}</div>{{end}}
     {{if and $.User (eq $st -1)}}<form method="post" action="/cart" style="margin-top:8px"><input type="hidden" name="item_id" value="{{.ID}}"><input type="hidden" name="use" value="proposal"><button class="small">Add to cart</button></form>{{end}}
   </div>
-{{else}}
-  <div class="panel">{{if or .Filter.Q .Filter.Category .Filter.Rarity .Filter.Source .Filter.Magic}}No items match those filters. <a href="/" data-live-nav>Clear search and filters</a>{{else}}No catalog items are visible in this campaign yet.{{if .IsDM}} <a href="/admin/items">Manage item visibility</a>{{end}}{{end}}</div>
 {{end}}
 </div>
+{{end}}
 
+{{template "catalogPager" .}}
+{{template "craftingHelp" .}}
+{{end}}
+{{template "foot" .}}
+
+{{define "catalogPager"}}
 {{if gt .Filter.Total 0}}
 <div class="small muted" style="margin-top:14px">Showing {{.Start}}–{{.End}} of {{.Filter.Total}} items</div>
 {{end}}
 {{if or .HasPrev .HasNext}}
 <div class="row" style="margin-top:10px">
-{{if .HasPrev}}<a class="small" href="{{.PrevURL}}" data-live-nav>← previous</a>{{end}}
+{{if .HasPrev}}<a class="small" href="{{.PrevURL}}" data-live-nav data-scroll-top>← previous</a>{{end}}
 <span class="muted small">page {{.Filter.Page}} of {{.TotalPages}}</span>
-{{if .HasNext}}<a class="small" href="{{.NextURL}}" data-live-nav>next →</a>{{end}}
+{{if .HasNext}}<a class="small" href="{{.NextURL}}" data-live-nav data-scroll-top>next →</a>{{end}}
 </div>
 {{end}}
-{{template "craftingHelp" .}}
 {{end}}
-{{template "foot" .}}

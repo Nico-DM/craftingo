@@ -88,11 +88,12 @@ of truth for items, recipes and stats; do not hand-edit `data/build`.
 
 ## Features
 
-- **Campaign catalog**: search/filter by name, category, rarity, source and
-  magic; grouped item pages with recipe groups, variants, stats and reverse
-  "used to craft" links. Players only see items marked **visible** in their
-  campaign; DMs see the full catalog. Anonymous visitors and unassigned players
-  see a sign-in prompt instead of an empty filtered catalog.
+- **Campaign catalog**: card or compact list view, search/filter by name,
+  category, rarity, source and magic; grouped item pages with recipe groups,
+  variants, stats and reverse "used to craft" links. Players only see items
+  marked **visible** in their campaign; DMs see the full catalog. Anonymous
+  visitors and unassigned players see a sign-in prompt instead of an empty
+  filtered catalog.
 - **Visibility**: DMs check or uncheck **Visible** directly in the edit-items
   list, or from an item's metadata form. Hidden items disappear from player
   catalog, generator, craft and inventory pickers.

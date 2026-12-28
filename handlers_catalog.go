@@ -19,9 +19,17 @@ type listFilter struct {
 	Magic    string
 	Sort     string
 	Dir      string
+	View     string
 	Page     int
 	PerPage  int
 	Total    int
+}
+
+func normalizeCatalogView(v string) string {
+	if strings.EqualFold(strings.TrimSpace(v), "list") {
+		return "list"
+	}
+	return "cards"
 }
 
 // queryExpr joins repeated query parameters into one filter expression so both
@@ -59,6 +67,9 @@ func catalogURL(f listFilter, page int) string {
 	if f.Dir != "" {
 		v.Set("dir", f.Dir)
 	}
+	if f.View == "list" {
+		v.Set("view", "list")
+	}
 	if page > 1 {
 		v.Set("page", strconv.Itoa(page))
 	}
@@ -78,6 +89,7 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 		Magic:    queryExpr(q["magic"]),
 		Sort:     q.Get("sort"),
 		Dir:      q.Get("dir"),
+		View:     normalizeCatalogView(q.Get("view")),
 		Page:     1,
 		PerPage:  60,
 	}
@@ -137,9 +149,15 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	notice := catalogNotice(r)
+	cardsFilter := f
+	cardsFilter.View = "cards"
+	listViewFilter := f
+	listViewFilter.View = "list"
 	cfg.render(w, r, "home.html", map[string]any{
 		"Title":         "Catalog",
 		"Filter":        f,
+		"CardViewURL":   catalogURL(cardsFilter, f.Page),
+		"ListViewURL":   catalogURL(listViewFilter, f.Page),
 		"Items":         pageItems,
 		"CraftStatus":   craftStatus,
 		"CatalogNotice": notice,
