@@ -195,6 +195,8 @@ type itemFilter struct {
 	category valueFilter
 	subtype  valueFilter
 	rarity   valueFilter
+	trait    valueFilter
+	material valueFilter
 	source   valueFilter
 	magic    valueFilter
 }
@@ -205,9 +207,69 @@ func compileListFilter(f listFilter) itemFilter {
 		category: parseValueFilter(f.Category, normFilterValue),
 		subtype:  parseValueFilter(f.Subtype, normFilterValue),
 		rarity:   parseValueFilter(f.Rarity, normFilterValue),
+		trait:    parseValueFilter(f.Trait, normFilterValue),
+		material: parseValueFilter(f.Material, normFilterValue),
 		source:   parseValueFilter(f.Source, normalizeSourceFilter),
 		magic:    parseValueFilter(f.Magic, normalizeMagicFilter),
 	}
+}
+
+// itemRecipeTraits lists the trait requirements mentioned by any option of the
+// item's recipe. A recipe with a Fiery alternative counts as requiring Fiery.
+func itemRecipeTraits(it catalog.Item) []string {
+	if it.Recipe == nil {
+		return nil
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, g := range it.Recipe.Groups {
+		for _, o := range g.Options {
+			for _, trait := range o.Traits {
+				trait = strings.TrimSpace(trait)
+				key := normFilterValue(trait)
+				if key == "" || seen[key] {
+					continue
+				}
+				seen[key] = true
+				out = append(out, trait)
+			}
+		}
+	}
+	return out
+}
+
+// itemRecipeRawForms lists the raw forms a recipe can accept. An option that
+// takes any raw material (Material) accepts every raw form.
+func itemRecipeRawForms(it catalog.Item) []string {
+	if it.Recipe == nil {
+		return nil
+	}
+	var out []string
+	seen := map[string]bool{}
+	add := func(name string) {
+		name = strings.TrimSpace(name)
+		key := normFilterValue(name)
+		if key == "" || seen[key] {
+			return
+		}
+		seen[key] = true
+		out = append(out, name)
+	}
+	for _, g := range it.Recipe.Groups {
+		for _, o := range g.Options {
+			if o.AnyRaw {
+				for _, form := range rawForms {
+					add(form)
+				}
+			}
+			for _, f := range o.Forms {
+				if f.Kind == "raw" {
+					add(f.Name)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // matchesQuery reports whether the item contains q in a searchable field:
@@ -280,6 +342,12 @@ func (f itemFilter) matches(it catalog.Item) bool {
 		return false
 	}
 	if !f.rarity.matches(it.Rarity) {
+		return false
+	}
+	if !f.trait.matchesAny(itemRecipeTraits(it)) {
+		return false
+	}
+	if !f.material.matchesAny(itemRecipeRawForms(it)) {
 		return false
 	}
 	if !f.source.matches(it.Source) {

@@ -161,3 +161,57 @@ func TestWeaponSubtypesSplitIntoTraits(t *testing.T) {
 		}
 	}
 }
+
+func TestTraitAndMaterialFilterViews(t *testing.T) {
+	items := recipeTestItems()
+	f := listFilter{Trait: "fiery, !cold", Material: "metal"}
+	groups, pills := buildFilterViews(items, f)
+	byKey := map[string]filterGroupView{}
+	for _, g := range groups {
+		byKey[g.Key] = g
+	}
+	option := func(group, value string) filterOptionView {
+		for _, opt := range byKey[group].Options {
+			if opt.Value == value {
+				return opt
+			}
+		}
+		t.Fatalf("option %q not found in %q", value, group)
+		return filterOptionView{}
+	}
+
+	fiery := option("trait", "Fiery")
+	if fiery.State != "pos" || fiery.Icon == "" || fiery.Count != 1 {
+		t.Errorf("Fiery option = %+v, want pos icon count 1", fiery)
+	}
+	cold := option("trait", "Cold")
+	if cold.State != "neg" || cold.Icon == "" {
+		t.Errorf("Cold option = %+v, want neg with icon", cold)
+	}
+	metal := option("material", "Metal")
+	if metal.State != "pos" || metal.Icon == "" || metal.Count != 1 {
+		t.Errorf("Metal option = %+v, want pos icon count 1", metal)
+	}
+	wood := option("material", "Wood")
+	if wood.State != "off" || wood.Icon == "" || wood.Count != 0 {
+		t.Errorf("Wood option = %+v, want off icon count 0", wood)
+	}
+
+	if len(pills) != 3 {
+		t.Fatalf("got %d pills, want 3: %+v", len(pills), pills)
+	}
+	var sawFiery, sawCold, sawMetal bool
+	for _, p := range pills {
+		switch p.Label {
+		case "Fiery":
+			sawFiery = p.Icon != "" && !p.Negative
+		case "Cold":
+			sawCold = p.Icon != "" && p.Negative
+		case "Metal":
+			sawMetal = p.Icon != "" && !p.Negative
+		}
+	}
+	if !sawFiery || !sawCold || !sawMetal {
+		t.Errorf("missing trait/material pills: %+v", pills)
+	}
+}

@@ -16,6 +16,8 @@ type listFilter struct {
 	Category string
 	Subtype  string
 	Rarity   string
+	Trait    string
+	Material string
 	Source   string
 	Magic    string
 	Sort     string
@@ -59,6 +61,12 @@ func catalogURL(f listFilter, page int) string {
 	if f.Rarity != "" {
 		v.Set("rarity", f.Rarity)
 	}
+	if f.Trait != "" {
+		v.Set("trait", f.Trait)
+	}
+	if f.Material != "" {
+		v.Set("material", f.Material)
+	}
 	if f.Source != "" {
 		v.Set("source", f.Source)
 	}
@@ -94,6 +102,8 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 		Category: queryExpr(q["category"]),
 		Subtype:  queryExpr(subtypeQuery),
 		Rarity:   queryExpr(q["rarity"]),
+		Trait:    queryExpr(q["trait"]),
+		Material: queryExpr(q["material"]),
 		Source:   queryExpr(q["source"]),
 		Magic:    queryExpr(q["magic"]),
 		Sort:     q.Get("sort"),

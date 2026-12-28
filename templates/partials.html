@@ -379,7 +379,7 @@ button.primary:hover,.btn.primary:hover{filter:brightness(1.08);border-color:#f0
       const term = state === 'neg' ? '!' + value : value;
       if (!groups[group].includes(term)) groups[group].push(term);
     });
-    for (const group of ['category', 'subtype', 'rarity', 'source', 'magic']) {
+    for (const group of ['category', 'subtype', 'rarity', 'trait', 'material', 'source', 'magic']) {
       if (groups[group] && groups[group].length) {
         params.set(group, groups[group].join(', '));
       }

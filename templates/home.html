@@ -16,6 +16,8 @@
   <input type="hidden" name="category" value="{{.Filter.Category}}">
   <input type="hidden" name="subtype" value="{{.Filter.Subtype}}">
   <input type="hidden" name="rarity" value="{{.Filter.Rarity}}">
+  <input type="hidden" name="trait" value="{{.Filter.Trait}}">
+  <input type="hidden" name="material" value="{{.Filter.Material}}">
   <input type="hidden" name="source" value="{{.Filter.Source}}">
   <input type="hidden" name="magic" value="{{.Filter.Magic}}">
   {{if eq .Filter.View "list"}}<input type="hidden" name="view" value="list">{{end}}
@@ -102,7 +104,7 @@
 </dialog>
 
 {{if not .Items}}
-  <div class="panel">{{if or .Filter.Q .Filter.Category .Filter.Subtype .Filter.Rarity .Filter.Source .Filter.Magic}}No items match those filters. <a href="/" data-live-nav>Clear search and filters</a>{{else}}No catalog items are visible in this campaign yet.{{if .IsDM}} <a href="/admin/items">Manage item visibility</a>{{end}}{{end}}</div>
+  <div class="panel">{{if or .Filter.Q .Filter.Category .Filter.Subtype .Filter.Rarity .Filter.Trait .Filter.Material .Filter.Source .Filter.Magic}}No items match those filters. <a href="/" data-live-nav>Clear search and filters</a>{{else}}No catalog items are visible in this campaign yet.{{if .IsDM}} <a href="/admin/items">Manage item visibility</a>{{end}}{{end}}</div>
 {{else if eq .Filter.View "list"}}
 <div class="list-wrap">
 <table class="catalog-list">

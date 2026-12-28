@@ -284,3 +284,130 @@ func TestSearchMatchesDescriptionSourceAndTags(t *testing.T) {
 		}
 	}
 }
+
+func recipeTestItems() []catalog.Item {
+	return []catalog.Item{
+		{
+			Name:   "Fiery Blade",
+			Recipe: &catalog.Recipe{Groups: []catalog.Group{{Quantity: 1, Options: []catalog.Option{{Forms: []catalog.Form{{Kind: "raw", Name: "Metal"}}, Traits: []string{"Fiery"}}}}}},
+		},
+		{
+			Name:   "Cold Staff",
+			Recipe: &catalog.Recipe{Groups: []catalog.Group{{Quantity: 1, Options: []catalog.Option{{Forms: []catalog.Form{{Kind: "raw", Name: "Wood"}}, Traits: []string{"Cold"}}}}}},
+		},
+		{
+			Name:   "Flexible",
+			Recipe: &catalog.Recipe{Groups: []catalog.Group{{Quantity: 1, Options: []catalog.Option{{AnyRaw: true}}}}},
+		},
+		{Name: "Plain"},
+	}
+}
+
+func TestTraitFilter(t *testing.T) {
+	items := recipeTestItems()
+	tests := []struct {
+		name   string
+		filter listFilter
+		want   []string
+	}{
+		{
+			name:   "fiery",
+			filter: listFilter{Trait: "Fiery"},
+			want:   []string{"Fiery Blade"},
+		},
+		{
+			name:   "case insensitive",
+			filter: listFilter{Trait: "fiery"},
+			want:   []string{"Fiery Blade"},
+		},
+		{
+			name:   "multiple traits are alternatives",
+			filter: listFilter{Trait: "fiery or cold"},
+			want:   []string{"Fiery Blade", "Cold Staff"},
+		},
+		{
+			name:   "exclude trait keeps recipes without it",
+			filter: listFilter{Trait: "!fiery"},
+			want:   []string{"Cold Staff", "Flexible", "Plain"},
+		},
+		{
+			name:   "include and exclude",
+			filter: listFilter{Trait: "fiery, cold, !cold"},
+			want:   []string{"Fiery Blade"},
+		},
+		{
+			name:   "trait combined with material",
+			filter: listFilter{Trait: "fiery", Material: "metal"},
+			want:   []string{"Fiery Blade"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterNames(items, tc.filter); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRawMaterialFilter(t *testing.T) {
+	items := recipeTestItems()
+	tests := []struct {
+		name   string
+		filter listFilter
+		want   []string
+	}{
+		{
+			name:   "metal",
+			filter: listFilter{Material: "Metal"},
+			want:   []string{"Fiery Blade", "Flexible"},
+		},
+		{
+			name:   "any raw accepts every form",
+			filter: listFilter{Material: "Wood"},
+			want:   []string{"Cold Staff", "Flexible"},
+		},
+		{
+			name:   "alternatives",
+			filter: listFilter{Material: "metal or wood"},
+			want:   []string{"Fiery Blade", "Cold Staff", "Flexible"},
+		},
+		{
+			name:   "exclude metal also rejects any raw",
+			filter: listFilter{Material: "!metal"},
+			want:   []string{"Cold Staff", "Plain"},
+		},
+		{
+			name:   "exclude wood",
+			filter: listFilter{Material: "wood, !wood"},
+			want:   nil,
+		},
+		{
+			name:   "case insensitive",
+			filter: listFilter{Material: "METAL"},
+			want:   []string{"Fiery Blade", "Flexible"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterNames(items, tc.filter); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCatalogURLCarriesTraitAndMaterial(t *testing.T) {
+	f := listFilter{Trait: "fiery, !cold", Material: "metal or wood"}
+	u, err := url.Parse(catalogURL(f, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	if got := q.Get("trait"); got != "fiery, !cold" {
+		t.Errorf("trait = %q", got)
+	}
+	if got := q.Get("material"); got != "metal or wood" {
+		t.Errorf("material = %q", got)
+	}
+}

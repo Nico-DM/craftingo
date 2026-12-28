@@ -47,11 +47,15 @@ func buildFilterViews(items []catalog.Item, f listFilter) ([]filterGroupView, []
 	categories := distinctItemValues(items, func(it catalog.Item) string { return it.Category })
 	subtypes := distinctItemSubtypes(items)
 	rarities := catalogRarities(items)
+	traitValues := distinctItemRecipeTraits(items)
+	materialValues := distinctItemRecipeRawForms(items)
 	sources := distinctItemValues(items, func(it catalog.Item) string { return it.Source })
 
 	catSpecs := filterOptionSpecs(categories, func(v string) string { return v }, normFilterValue)
 	subSpecs := filterOptionSpecs(subtypes, func(v string) string { return v }, normFilterValue)
 	rarSpecs := filterOptionSpecs(rarities, func(v string) string { return v }, normFilterValue)
+	traitSpecs := filterOptionSpecs(traitValues, func(v string) string { return v }, normFilterValue)
+	materialSpecs := filterOptionSpecs(materialValues, func(v string) string { return v }, normFilterValue)
 	srcSpecs := filterOptionSpecs(sources, sourceFilterLabel, normalizeSourceFilter)
 	magicSpecs := []filterOptionSpec{
 		{value: "magic", label: "Magic", title: "Magic items", key: normalizeMagicFilter("magic")},
@@ -65,6 +69,8 @@ func buildFilterViews(items []catalog.Item, f listFilter) ([]filterGroupView, []
 		buildFilterGroupView(items, f, baseFilter, "category", "Category", f.Category, normFilterValue, catSpecs),
 		subtypeGroup,
 		buildFilterGroupView(items, f, baseFilter, "rarity", "Rarity", f.Rarity, normFilterValue, rarSpecs),
+		buildFilterGroupView(items, f, baseFilter, "trait", "Trait", f.Trait, normFilterValue, traitSpecs),
+		buildFilterGroupView(items, f, baseFilter, "material", "Raw material", f.Material, normFilterValue, materialSpecs),
 		buildFilterGroupView(items, f, baseFilter, "source", "Source", f.Source, normalizeSourceFilter, srcSpecs),
 		buildFilterGroupView(items, f, baseFilter, "magic", "Magic", f.Magic, normalizeMagicFilter, magicSpecs),
 	}
@@ -73,9 +79,47 @@ func buildFilterViews(items []catalog.Item, f listFilter) ([]filterGroupView, []
 	pills = append(pills, buildFilterPills(f, "category", f.Category, normFilterValue, catSpecs)...)
 	pills = append(pills, buildFilterPills(f, "subtype", f.Subtype, normFilterValue, subSpecs)...)
 	pills = append(pills, buildFilterPills(f, "rarity", f.Rarity, normFilterValue, rarSpecs)...)
+	pills = append(pills, buildFilterPills(f, "trait", f.Trait, normFilterValue, traitSpecs)...)
+	pills = append(pills, buildFilterPills(f, "material", f.Material, normFilterValue, materialSpecs)...)
 	pills = append(pills, buildFilterPills(f, "source", f.Source, normalizeSourceFilter, srcSpecs)...)
 	pills = append(pills, buildFilterPills(f, "magic", f.Magic, normalizeMagicFilter, magicSpecs)...)
 	return groups, pills
+}
+
+// distinctItemRecipeTraits returns the recipe trait requirements present in the
+// catalog, sorted alphabetically.
+func distinctItemRecipeTraits(items []catalog.Item) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, it := range items {
+		for _, trait := range itemRecipeTraits(it) {
+			key := normFilterValue(trait)
+			if key != "" && !seen[key] {
+				seen[key] = true
+				out = append(out, trait)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// distinctItemRecipeRawForms returns the raw forms accepted by catalog recipes,
+// sorted alphabetically.
+func distinctItemRecipeRawForms(items []catalog.Item) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, it := range items {
+		for _, form := range itemRecipeRawForms(it) {
+			key := normFilterValue(form)
+			if key != "" && !seen[key] {
+				seen[key] = true
+				out = append(out, form)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // distinctItemSubtypes returns the split subtype facet values present in the
@@ -169,6 +213,10 @@ func buildFilterGroupView(items []catalog.Item, f listFilter, base itemFilter, k
 			icon = categoryGlyph(s.value)
 		case "subtype":
 			icon = subtypeGlyph(s.value)
+		case "trait":
+			icon = traitGlyph(s.value)
+		case "material":
+			icon = formGlyph(s.value)
 		}
 		opts = append(opts, filterOptionView{Value: s.value, Label: s.label, Title: s.title, Icon: icon, State: state, Count: count})
 	}
@@ -188,6 +236,10 @@ func countFilterOption(items []catalog.Item, base itemFilter, field, key string)
 		c.subtype = only
 	case "rarity":
 		c.rarity = only
+	case "trait":
+		c.trait = only
+	case "material":
+		c.material = only
 	case "source":
 		c.source = only
 	case "magic":
@@ -219,6 +271,10 @@ func buildFilterPills(base listFilter, field, raw string, normalize func(string)
 				icon = categoryGlyph(spec.value)
 			case "subtype":
 				icon = subtypeGlyph(spec.value)
+			case "trait":
+				icon = traitGlyph(spec.value)
+			case "material":
+				icon = formGlyph(spec.value)
 			}
 		} else {
 			switch field {
@@ -226,6 +282,10 @@ func buildFilterPills(base listFilter, field, raw string, normalize func(string)
 				icon = categoryGlyph(term.text)
 			case "subtype":
 				icon = subtypeGlyph(term.text)
+			case "trait":
+				icon = traitGlyph(term.text)
+			case "material":
+				icon = formGlyph(term.text)
 			}
 		}
 		remaining := make([]filterTerm, 0, len(terms)-1)
@@ -266,6 +326,10 @@ func setFilterField(f listFilter, field, value string) listFilter {
 		f.Subtype = value
 	case "rarity":
 		f.Rarity = value
+	case "trait":
+		f.Trait = value
+	case "material":
+		f.Material = value
 	case "source":
 		f.Source = value
 	case "magic":
