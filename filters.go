@@ -15,14 +15,26 @@ type valueFilter struct {
 }
 
 func (f valueFilter) matches(value string) bool {
-	key := normFilterValue(value)
-	if f.exclude[key] {
-		return false
+	return f.matchesAny([]string{value})
+}
+
+// matchesAny applies an include/exclude filter to a multi-valued field. An
+// excluded value vetoes the item; otherwise any included value matches.
+func (f valueFilter) matchesAny(values []string) bool {
+	for _, value := range values {
+		if f.exclude[normFilterValue(value)] {
+			return false
+		}
 	}
 	if len(f.include) == 0 {
 		return true
 	}
-	return f.include[key]
+	for _, value := range values {
+		if f.include[normFilterValue(value)] {
+			return true
+		}
+	}
+	return false
 }
 
 // normFilterValue lowercases, trims, collapses whitespace and drops apostrophes
@@ -181,6 +193,7 @@ func parseValueFilter(raw string, normalize func(string) string) valueFilter {
 type itemFilter struct {
 	q        string
 	category valueFilter
+	subtype  valueFilter
 	rarity   valueFilter
 	source   valueFilter
 	magic    valueFilter
@@ -190,6 +203,7 @@ func compileListFilter(f listFilter) itemFilter {
 	return itemFilter{
 		q:        strings.ToLower(strings.TrimSpace(f.Q)),
 		category: parseValueFilter(f.Category, normFilterValue),
+		subtype:  parseValueFilter(f.Subtype, normFilterValue),
 		rarity:   parseValueFilter(f.Rarity, normFilterValue),
 		source:   parseValueFilter(f.Source, normalizeSourceFilter),
 		magic:    parseValueFilter(f.Magic, normalizeMagicFilter),
@@ -262,6 +276,9 @@ func (f itemFilter) matches(it catalog.Item) bool {
 	if !f.category.matches(it.Category) {
 		return false
 	}
+	if !f.subtype.matchesAny(itemSubtypeFilterValues(it)) {
+		return false
+	}
 	if !f.rarity.matches(it.Rarity) {
 		return false
 	}
@@ -273,4 +290,41 @@ func (f itemFilter) matches(it catalog.Item) bool {
 		magic = "magic"
 	}
 	return f.magic.matches(magic)
+}
+
+// itemSubtypeFacets splits weapon subtypes into their independent traits so
+// "Simple Melee" belongs to both Simple and Melee filters. Other categories
+// keep their subtype as one value.
+func itemSubtypeFacets(it catalog.Item) []string {
+	raw := strings.TrimSpace(deref(it.Subtype))
+	if raw == "" {
+		return nil
+	}
+	if !strings.EqualFold(it.Category, "Weapon") {
+		return []string{raw}
+	}
+	switch strings.ToLower(raw) {
+	case "simple melee":
+		return []string{"Simple", "Melee"}
+	case "simple ranged":
+		return []string{"Simple", "Ranged"}
+	case "martial melee":
+		return []string{"Martial", "Melee"}
+	case "martial ranged":
+		return []string{"Martial", "Ranged"}
+	case "firearm":
+		return []string{"Firearm", "Ranged"}
+	}
+	return []string{raw}
+}
+
+// itemSubtypeFilterValues keeps the raw subtype for backward-compatible
+// combined filters such as "Simple Melee" alongside the split facets.
+func itemSubtypeFilterValues(it catalog.Item) []string {
+	facets := itemSubtypeFacets(it)
+	raw := strings.TrimSpace(deref(it.Subtype))
+	if raw == "" || containsString(facets, raw) {
+		return facets
+	}
+	return append([]string{raw}, facets...)
 }

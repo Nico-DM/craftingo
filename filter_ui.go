@@ -1,6 +1,7 @@
 package main
 
 import (
+	"sort"
 	"strings"
 
 	"github.com/Nico-DM/craftingo/internal/catalog"
@@ -15,10 +16,16 @@ type filterOptionView struct {
 	Count int
 }
 
-type filterGroupView struct {
-	Key     string
+type filterSectionView struct {
 	Label   string
 	Options []filterOptionView
+}
+
+type filterGroupView struct {
+	Key      string
+	Label    string
+	Options  []filterOptionView
+	Sections []filterSectionView
 }
 
 type filterPillView struct {
@@ -38,10 +45,12 @@ type filterOptionSpec struct {
 
 func buildFilterViews(items []catalog.Item, f listFilter) ([]filterGroupView, []filterPillView) {
 	categories := distinctItemValues(items, func(it catalog.Item) string { return it.Category })
+	subtypes := distinctItemSubtypes(items)
 	rarities := catalogRarities(items)
 	sources := distinctItemValues(items, func(it catalog.Item) string { return it.Source })
 
 	catSpecs := filterOptionSpecs(categories, func(v string) string { return v }, normFilterValue)
+	subSpecs := filterOptionSpecs(subtypes, func(v string) string { return v }, normFilterValue)
 	rarSpecs := filterOptionSpecs(rarities, func(v string) string { return v }, normFilterValue)
 	srcSpecs := filterOptionSpecs(sources, sourceFilterLabel, normalizeSourceFilter)
 	magicSpecs := []filterOptionSpec{
@@ -50,8 +59,11 @@ func buildFilterViews(items []catalog.Item, f listFilter) ([]filterGroupView, []
 	}
 
 	baseFilter := compileListFilter(f)
+	subtypeGroup := buildFilterGroupView(items, f, baseFilter, "subtype", "Subtype", f.Subtype, normFilterValue, subSpecs)
+	subtypeGroup.Sections = buildSubtypeSections(items, subSpecs, subtypeGroup.Options)
 	groups := []filterGroupView{
 		buildFilterGroupView(items, f, baseFilter, "category", "Category", f.Category, normFilterValue, catSpecs),
+		subtypeGroup,
 		buildFilterGroupView(items, f, baseFilter, "rarity", "Rarity", f.Rarity, normFilterValue, rarSpecs),
 		buildFilterGroupView(items, f, baseFilter, "source", "Source", f.Source, normalizeSourceFilter, srcSpecs),
 		buildFilterGroupView(items, f, baseFilter, "magic", "Magic", f.Magic, normalizeMagicFilter, magicSpecs),
@@ -59,10 +71,77 @@ func buildFilterViews(items []catalog.Item, f listFilter) ([]filterGroupView, []
 
 	var pills []filterPillView
 	pills = append(pills, buildFilterPills(f, "category", f.Category, normFilterValue, catSpecs)...)
+	pills = append(pills, buildFilterPills(f, "subtype", f.Subtype, normFilterValue, subSpecs)...)
 	pills = append(pills, buildFilterPills(f, "rarity", f.Rarity, normFilterValue, rarSpecs)...)
 	pills = append(pills, buildFilterPills(f, "source", f.Source, normalizeSourceFilter, srcSpecs)...)
 	pills = append(pills, buildFilterPills(f, "magic", f.Magic, normalizeMagicFilter, magicSpecs)...)
 	return groups, pills
+}
+
+// distinctItemSubtypes returns the split subtype facet values present in the
+// catalog, sorted alphabetically.
+func distinctItemSubtypes(items []catalog.Item) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, it := range items {
+		for _, sub := range itemSubtypeFacets(it) {
+			if sub != "" && !seen[sub] {
+				seen[sub] = true
+				out = append(out, sub)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// subtypeCategories maps each subtype facet to the categories it belongs to,
+// so the UI can group subtype options under their parent categories.
+func subtypeCategories(items []catalog.Item) map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	for _, it := range items {
+		if it.Category == "" {
+			continue
+		}
+		for _, sub := range itemSubtypeFacets(it) {
+			if sub == "" {
+				continue
+			}
+			if out[sub] == nil {
+				out[sub] = map[string]bool{}
+			}
+			out[sub][it.Category] = true
+		}
+	}
+	return out
+}
+
+func buildSubtypeSections(items []catalog.Item, specs []filterOptionSpec, options []filterOptionView) []filterSectionView {
+	assoc := subtypeCategories(items)
+	optionByKey := make(map[string]filterOptionView, len(options))
+	for _, opt := range options {
+		optionByKey[normFilterValue(opt.Value)] = opt
+	}
+	categorySpecs := map[string][]filterOptionSpec{}
+	for _, spec := range specs {
+		for category := range assoc[spec.value] {
+			categorySpecs[category] = append(categorySpecs[category], spec)
+		}
+	}
+	categories := make([]string, 0, len(categorySpecs))
+	for category := range categorySpecs {
+		categories = append(categories, category)
+	}
+	sort.Strings(categories)
+	sections := make([]filterSectionView, 0, len(categories))
+	for _, category := range categories {
+		sectionOptions := make([]filterOptionView, 0, len(categorySpecs[category]))
+		for _, spec := range categorySpecs[category] {
+			sectionOptions = append(sectionOptions, optionByKey[spec.key])
+		}
+		sections = append(sections, filterSectionView{Label: category, Options: sectionOptions})
+	}
+	return sections
 }
 
 func filterOptionSpecs(values []string, labelFn func(string) string, normalize func(string) string) []filterOptionSpec {
@@ -85,8 +164,11 @@ func buildFilterGroupView(items []catalog.Item, f listFilter, base itemFilter, k
 		}
 		count := countFilterOption(items, base, key, s.key)
 		icon := ""
-		if key == "category" {
+		switch key {
+		case "category":
 			icon = categoryGlyph(s.value)
+		case "subtype":
+			icon = subtypeGlyph(s.value)
 		}
 		opts = append(opts, filterOptionView{Value: s.value, Label: s.label, Title: s.title, Icon: icon, State: state, Count: count})
 	}
@@ -102,6 +184,8 @@ func countFilterOption(items []catalog.Item, base itemFilter, field, key string)
 	switch field {
 	case "category":
 		c.category = only
+	case "subtype":
+		c.subtype = only
 	case "rarity":
 		c.rarity = only
 	case "source":
@@ -130,11 +214,19 @@ func buildFilterPills(base listFilter, field, raw string, normalize func(string)
 		icon := ""
 		if spec, ok := byKey[normalize(term.text)]; ok {
 			label, title = spec.label, spec.title
-			if field == "category" {
+			switch field {
+			case "category":
 				icon = categoryGlyph(spec.value)
+			case "subtype":
+				icon = subtypeGlyph(spec.value)
 			}
-		} else if field == "category" {
-			icon = categoryGlyph(term.text)
+		} else {
+			switch field {
+			case "category":
+				icon = categoryGlyph(term.text)
+			case "subtype":
+				icon = subtypeGlyph(term.text)
+			}
 		}
 		remaining := make([]filterTerm, 0, len(terms)-1)
 		remaining = append(remaining, terms[:i]...)
@@ -170,6 +262,8 @@ func setFilterField(f listFilter, field, value string) listFilter {
 	switch field {
 	case "category":
 		f.Category = value
+	case "subtype":
+		f.Subtype = value
 	case "rarity":
 		f.Rarity = value
 	case "source":

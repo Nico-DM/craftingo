@@ -10,6 +10,7 @@ func TestBuildFilterViewsStates(t *testing.T) {
 	f := listFilter{
 		Q:        "x",
 		Category: "weapon, !armor",
+		Subtype:  "tattoo, !heavy",
 		Rarity:   "rare",
 		Source:   "PHB, !TCE",
 		Magic:    "magic",
@@ -36,6 +37,10 @@ func TestBuildFilterViewsStates(t *testing.T) {
 		{"category", "Weapon", "pos"},
 		{"category", "Armor", "neg"},
 		{"category", "Wand", "off"},
+		{"subtype", "Tattoo", "pos"},
+		{"subtype", "Heavy", "neg"},
+		{"subtype", "Simple", "off"},
+		{"subtype", "Melee", "off"},
 		{"rarity", "Rare", "pos"},
 		{"rarity", "Common", "off"},
 		{"source", "Player's Handbook", "pos"},
@@ -50,8 +55,8 @@ func TestBuildFilterViewsStates(t *testing.T) {
 		}
 	}
 
-	if len(pills) != 6 {
-		t.Fatalf("got %d pills, want 6: %+v", len(pills), pills)
+	if len(pills) != 8 {
+		t.Fatalf("got %d pills, want 8: %+v", len(pills), pills)
 	}
 	findPill := func(label string, negative bool) filterPillView {
 		for _, p := range pills {
@@ -85,8 +90,22 @@ func TestBuildFilterViewsStates(t *testing.T) {
 	if got := query(armor).Get("category"); got != "weapon" {
 		t.Errorf("removing Armor leaves category = %q, want weapon", got)
 	}
+	tattoo := findPill("Tattoo", false)
+	if tattoo.Icon != "" {
+		t.Errorf("Tattoo pill icon = %q, want empty", tattoo.Icon)
+	}
+	if got := query(tattoo).Get("subtype"); got != "!heavy" {
+		t.Errorf("removing Tattoo leaves subtype = %q, want !heavy", got)
+	}
+	heavy := findPill("Heavy", true)
+	if got := query(heavy).Get("subtype"); got != "tattoo" {
+		t.Errorf("removing Heavy leaves subtype = %q, want tattoo", got)
+	}
 	if got := query(weapon).Get("source"); got != "PHB, !TCE" {
 		t.Errorf("removing Weapon changes source to %q", got)
+	}
+	if got := query(weapon).Get("subtype"); got != "tattoo, !heavy" {
+		t.Errorf("removing Weapon changes subtype to %q", got)
 	}
 	if got := query(weapon); got.Get("q") != "x" || got.Get("sort") != "name" || got.Get("dir") != "desc" {
 		t.Errorf("removing Weapon loses q/sort/dir: %v", got)
@@ -103,5 +122,42 @@ func TestBuildFilterViewsStates(t *testing.T) {
 	}
 	if got := query(magic).Get("category"); got != "weapon, !armor" {
 		t.Errorf("removing magic changes category to %q", got)
+	}
+
+	subtypeGroup := groupByKey["subtype"]
+	sections := map[string][]string{}
+	for _, section := range subtypeGroup.Sections {
+		for _, opt := range section.Options {
+			sections[section.Label] = append(sections[section.Label], opt.Value)
+		}
+	}
+	if got := sections["Weapon"]; len(got) != 2 || got[0] != "Melee" || got[1] != "Simple" {
+		t.Errorf("weapon subtype section = %v, want [Melee Simple]", got)
+	}
+	if got := sections["Armor"]; len(got) != 1 || got[0] != "Heavy" {
+		t.Errorf("armor subtype section = %v, want [Heavy]", got)
+	}
+	if got := sections["Wondrous Item"]; len(got) != 1 || got[0] != "Tattoo" {
+		t.Errorf("wondrous subtype section = %v, want [Tattoo]", got)
+	}
+}
+
+func TestWeaponSubtypesSplitIntoTraits(t *testing.T) {
+	items := filterTestItems()
+	f := listFilter{Subtype: "Simple"}
+	_, pills := buildFilterViews(items, f)
+	if len(pills) != 1 || pills[0].Label != "Simple" {
+		t.Fatalf("simple subtype pill = %+v, want one Simple pill", pills)
+	}
+	groups, _ := buildFilterViews(items, listFilter{})
+	for _, g := range groups {
+		if g.Key != "subtype" {
+			continue
+		}
+		for _, opt := range g.Options {
+			if opt.Value == "Simple Melee" || opt.Value == "Martial Melee" {
+				t.Errorf("combined weapon subtype option still shown: %q", opt.Value)
+			}
+		}
 	}
 }

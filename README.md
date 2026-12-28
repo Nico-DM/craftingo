@@ -89,7 +89,9 @@ of truth for items, recipes and stats; do not hand-edit `data/build`.
 ## Features
 
 - **Campaign catalog**: card or compact list view, search/filter by name,
-  category, rarity, source and magic; grouped item pages with recipe groups,
+  category, subtype, rarity, source and magic; subtype options are grouped under
+  their categories, and weapon subtypes split into Simple, Martial, Melee,
+  Ranged and Firearm facets; grouped item pages with recipe groups,
   variants, stats and reverse "used to craft" links. Players only see items
   marked **visible** in their campaign; DMs see the full catalog. Anonymous
   visitors and unassigned players see a sign-in prompt instead of an empty

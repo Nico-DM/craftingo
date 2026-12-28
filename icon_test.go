@@ -23,8 +23,13 @@ func TestGlyphsCoverCatalogVocabulary(t *testing.T) {
 			t.Errorf("missing glyph for category %q", category)
 		}
 	}
-	if categoryGlyph("Instrument") == "" {
-		t.Error("missing glyph for Instrument base")
+	for _, subtype := range []string{"Instrument", "Gaming Set", "Tattoo"} {
+		if got := subtypeGlyph(subtype); got != "" {
+			t.Errorf("subtypeGlyph(%q) = %q, want empty", subtype, got)
+		}
+	}
+	if got := categoryGlyph("Instrument"); got != "" {
+		t.Errorf("categoryGlyph(Instrument) = %q, want empty", got)
 	}
 	if got := traitGlyph("Pyschic"); got == "" {
 		t.Error("missing glyph for legacy trait spelling")

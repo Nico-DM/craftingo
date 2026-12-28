@@ -8,13 +8,15 @@ import (
 	"github.com/Nico-DM/craftingo/internal/catalog"
 )
 
+func testSubtype(s string) *string { return &s }
+
 func filterTestItems() []catalog.Item {
 	return []catalog.Item{
-		{Name: "Mundane Blade", Category: "Weapon", Rarity: "Common", Source: "Player's Handbook"},
+		{Name: "Mundane Blade", Category: "Weapon", Subtype: testSubtype("Simple Melee"), Rarity: "Common", Source: "Player's Handbook"},
 		{Name: "Rare Wand", Category: "Wand", Rarity: "Rare", Source: "Dungeon Master's Guide", Magic: true},
 		{Name: "Uncommon Ring", Category: "Ring", Rarity: "Uncommon", Source: "Xanathar's Guide to Everything", Magic: true},
-		{Name: "Very Rare Armor", Category: "Armor", Rarity: "Very Rare", Source: "Tasha's Cauldron of Everything", Magic: true},
-		{Name: "Legendary Gear", Category: "Wondrous Item", Rarity: "Legendary", Source: "Fizban's Treasury of Dragons", Magic: true},
+		{Name: "Very Rare Armor", Category: "Armor", Subtype: testSubtype("Heavy"), Rarity: "Very Rare", Source: "Tasha's Cauldron of Everything", Magic: true},
+		{Name: "Legendary Gear", Category: "Wondrous Item", Subtype: testSubtype("Tattoo"), Rarity: "Legendary", Source: "Fizban's Treasury of Dragons", Magic: true},
 		{Name: "Crafted Thing", Category: "Gear", Rarity: "Uncommon", Source: "Crafting"},
 	}
 }
@@ -137,10 +139,110 @@ func TestQueryExpr(t *testing.T) {
 	}
 }
 
+func TestSubtypeFilter(t *testing.T) {
+	instrument := "Instrument"
+	tattoo := "Tattoo"
+	simpleMelee := "Simple Melee"
+	simpleRanged := "Simple Ranged"
+	martialMelee := "Martial Melee"
+	martialRanged := "Martial Ranged"
+	firearm := "Firearm"
+	items := []catalog.Item{
+		{Name: "Lute", Category: "Tools", Subtype: &instrument},
+		{Name: "Fiddle", Category: "Tools", Subtype: &instrument},
+		{Name: "Shadow Tattoo", Category: "Wondrous Item", Subtype: &tattoo},
+		{Name: "Sword", Category: "Weapon", Subtype: &simpleMelee},
+		{Name: "Shortbow", Category: "Weapon", Subtype: &simpleRanged},
+		{Name: "Longsword", Category: "Weapon", Subtype: &martialMelee},
+		{Name: "Longbow", Category: "Weapon", Subtype: &martialRanged},
+		{Name: "Revolver", Category: "Weapon", Subtype: &firearm},
+		{Name: "Potion", Category: "Potion"},
+	}
+	tests := []struct {
+		name   string
+		filter listFilter
+		want   []string
+	}{
+		{
+			name:   "instrument",
+			filter: listFilter{Subtype: "Instrument"},
+			want:   []string{"Lute", "Fiddle"},
+		},
+		{
+			name:   "instrument or tattoo",
+			filter: listFilter{Subtype: "instrument or tattoo"},
+			want:   []string{"Lute", "Fiddle", "Shadow Tattoo"},
+		},
+		{
+			name:   "exclude instrument keeps items without subtype",
+			filter: listFilter{Subtype: "!instrument"},
+			want:   []string{"Shadow Tattoo", "Sword", "Shortbow", "Longsword", "Longbow", "Revolver", "Potion"},
+		},
+		{
+			name:   "subtype combined with category",
+			filter: listFilter{Category: "Tools", Subtype: "Tattoo"},
+			want:   nil,
+		},
+		{
+			name:   "case insensitive subtype",
+			filter: listFilter{Subtype: "TATTOO"},
+			want:   []string{"Shadow Tattoo"},
+		},
+		{
+			name:   "simple weapons include melee and ranged",
+			filter: listFilter{Subtype: "Simple"},
+			want:   []string{"Sword", "Shortbow"},
+		},
+		{
+			name:   "martial weapons include melee and ranged",
+			filter: listFilter{Subtype: "Martial"},
+			want:   []string{"Longsword", "Longbow"},
+		},
+		{
+			name:   "melee weapons include simple and martial",
+			filter: listFilter{Subtype: "Melee"},
+			want:   []string{"Sword", "Longsword"},
+		},
+		{
+			name:   "ranged weapons include simple martial and firearm",
+			filter: listFilter{Subtype: "Ranged"},
+			want:   []string{"Shortbow", "Longbow", "Revolver"},
+		},
+		{
+			name:   "firearm weapons",
+			filter: listFilter{Subtype: "Firearm"},
+			want:   []string{"Revolver"},
+		},
+		{
+			name:   "weapon facet combined with category",
+			filter: listFilter{Category: "Weapon", Subtype: "Simple"},
+			want:   []string{"Sword", "Shortbow"},
+		},
+		{
+			name:   "legacy combined subtype still matches raw value",
+			filter: listFilter{Subtype: "Simple Melee"},
+			want:   []string{"Sword"},
+		},
+		{
+			name:   "exclude weapon facet",
+			filter: listFilter{Subtype: "!Simple"},
+			want:   []string{"Lute", "Fiddle", "Shadow Tattoo", "Longsword", "Longbow", "Revolver", "Potion"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterNames(items, tc.filter); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestCatalogURLCarriesFilterExpressions(t *testing.T) {
 	f := listFilter{
 		Q:        "ring",
 		Category: "any category",
+		Subtype:  "instrument or tattoo",
 		Rarity:   "uncommon or rare",
 		Source:   "not PHB nor TCE",
 		Magic:    "magic",
@@ -155,6 +257,7 @@ func TestCatalogURLCarriesFilterExpressions(t *testing.T) {
 	for key, want := range map[string]string{
 		"q":        "ring",
 		"category": "any category",
+		"subtype":  "instrument or tattoo",
 		"rarity":   "uncommon or rare",
 		"source":   "not PHB nor TCE",
 		"magic":    "magic",

@@ -63,12 +63,6 @@ var categoryGlyphs = map[string]string{
 	"wondrous item":    "✨",
 }
 
-var subtypeGlyphs = map[string]string{
-	"gaming set": "🎲",
-	"instrument": "🎸",
-	"tattoo":     "🖋️",
-}
-
 func glyphFor(glyphs map[string]string, name string) string {
 	return glyphs[strings.ToLower(strings.TrimSpace(name))]
 }
@@ -82,14 +76,10 @@ func traitGlyph(name string) string {
 }
 
 func subtypeGlyph(name string) string {
-	return glyphFor(subtypeGlyphs, name)
+	return ""
 }
 
-// categoryGlyph resolves an item category, falling back to a subtype glyph for
-// generic category names such as the "Instrument" base.
+// categoryGlyph resolves an item category to its glyph.
 func categoryGlyph(name string) string {
-	if g := glyphFor(categoryGlyphs, name); g != "" {
-		return g
-	}
-	return subtypeGlyph(name)
+	return glyphFor(categoryGlyphs, name)
 }

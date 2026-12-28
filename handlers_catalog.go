@@ -14,6 +14,7 @@ import (
 type listFilter struct {
 	Q        string
 	Category string
+	Subtype  string
 	Rarity   string
 	Source   string
 	Magic    string
@@ -52,6 +53,9 @@ func catalogURL(f listFilter, page int) string {
 	if f.Category != "" {
 		v.Set("category", f.Category)
 	}
+	if f.Subtype != "" {
+		v.Set("subtype", f.Subtype)
+	}
 	if f.Rarity != "" {
 		v.Set("rarity", f.Rarity)
 	}
@@ -81,9 +85,14 @@ func catalogURL(f listFilter, page int) string {
 
 func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	subtypeQuery := q["subtype"]
+	if len(subtypeQuery) == 0 {
+		subtypeQuery = q["subcategory"]
+	}
 	f := listFilter{
 		Q:        strings.TrimSpace(q.Get("q")),
 		Category: queryExpr(q["category"]),
+		Subtype:  queryExpr(subtypeQuery),
 		Rarity:   queryExpr(q["rarity"]),
 		Source:   queryExpr(q["source"]),
 		Magic:    queryExpr(q["magic"]),

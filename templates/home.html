@@ -14,6 +14,7 @@
 <form class="panel row" method="get" action="/" data-live id="catalog-form">
   <input type="hidden" name="dir" value="{{.Filter.Dir}}">
   <input type="hidden" name="category" value="{{.Filter.Category}}">
+  <input type="hidden" name="subtype" value="{{.Filter.Subtype}}">
   <input type="hidden" name="rarity" value="{{.Filter.Rarity}}">
   <input type="hidden" name="source" value="{{.Filter.Source}}">
   <input type="hidden" name="magic" value="{{.Filter.Magic}}">
@@ -50,6 +51,21 @@
         <h3>{{$g.Label}}</h3>
         <button type="button" class="small" data-clear-group="{{$g.Key}}" aria-label="Clear {{$g.Label}} filters">Clear</button>
       </div>
+      {{if $g.Sections}}
+      {{range $s := $g.Sections}}
+      <div class="filter-subgroup">
+        <h4 class="filter-subgroup-label">{{$s.Label}}</h4>
+        <div class="filter-options">
+          {{range $s.Options}}
+          <div class="filter-opt-wrap" data-option-wrap data-filter-option data-filter-group="{{$g.Key}}" data-filter-value="{{.Value}}" data-state="{{.State}}" data-initial-state="{{.State}}">
+            <button type="button" class="filter-opt include{{if eq .State "pos"}} active{{end}}" data-option-set="pos" aria-pressed="{{if eq .State "pos"}}true{{else}}false{{end}}" title="Include {{.Title}}">{{if .Icon}}<span class="icon" aria-hidden="true">{{.Icon}}</span>{{end}}{{.Label}} <span class="opt-count">{{.Count}}</span></button>
+            <button type="button" class="filter-opt exclude{{if eq .State "neg"}} active{{end}}" data-option-set="neg" aria-pressed="{{if eq .State "neg"}}true{{else}}false{{end}}" title="Exclude {{.Title}}" aria-label="Exclude {{.Title}}">−</button>
+          </div>
+          {{end}}
+        </div>
+      </div>
+      {{end}}
+      {{else}}
       <div class="filter-options">
         {{range $g.Options}}
         <div class="filter-opt-wrap" data-option-wrap data-filter-option data-filter-group="{{$g.Key}}" data-filter-value="{{.Value}}" data-state="{{.State}}" data-initial-state="{{.State}}">
@@ -58,6 +74,7 @@
         </div>
         {{end}}
       </div>
+      {{end}}
     </section>
     {{end}}
   </div>
@@ -85,7 +102,7 @@
 </dialog>
 
 {{if not .Items}}
-  <div class="panel">{{if or .Filter.Q .Filter.Category .Filter.Rarity .Filter.Source .Filter.Magic}}No items match those filters. <a href="/" data-live-nav>Clear search and filters</a>{{else}}No catalog items are visible in this campaign yet.{{if .IsDM}} <a href="/admin/items">Manage item visibility</a>{{end}}{{end}}</div>
+  <div class="panel">{{if or .Filter.Q .Filter.Category .Filter.Subtype .Filter.Rarity .Filter.Source .Filter.Magic}}No items match those filters. <a href="/" data-live-nav>Clear search and filters</a>{{else}}No catalog items are visible in this campaign yet.{{if .IsDM}} <a href="/admin/items">Manage item visibility</a>{{end}}{{end}}</div>
 {{else if eq .Filter.View "list"}}
 <div class="list-wrap">
 <table class="catalog-list">
