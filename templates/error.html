@@ -1,0 +1,12 @@
+{{template "head" .}}
+<h1>{{.StatusCode}} · {{.StatusTitle}}</h1>
+<div class="panel" role="alert">
+  <p>{{.Message}}</p>
+  <p class="small muted">If you followed a link, it may have moved or you may not have permission to view it.</p>
+</div>
+<div class="row">
+  <a class="btn primary" href="/">Back to catalog</a>
+  {{if not .User}}<a class="btn" href="/login">Sign in</a>{{end}}
+  {{if .User}}<a class="btn" href="/inventory">Inventory</a>{{end}}
+</div>
+{{template "foot" .}}

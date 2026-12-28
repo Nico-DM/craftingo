@@ -135,7 +135,7 @@ func TestMaterialChoicesStartAtZeroWithAutoAvailable(t *testing.T) {
 	}
 }
 
-func TestSelectionFromRequestAllZeroIsExplicitEmptySelection(t *testing.T) {
+func TestSelectionFromRequestAllZeroIsAutomatic(t *testing.T) {
 	form := url.Values{"sel_unit-a": {"0"}, "sel_unit-b": {""}}
 	r := httptest.NewRequest(http.MethodPost, "/craft/sword", strings.NewReader(form.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -143,8 +143,8 @@ func TestSelectionFromRequestAllZeroIsExplicitEmptySelection(t *testing.T) {
 	if errMsg != "" {
 		t.Fatalf("errMsg = %q, want none", errMsg)
 	}
-	if sel == nil || len(sel) != 0 {
-		t.Fatalf("selection = %+v, want explicit empty (non-nil) map", sel)
+	if sel != nil {
+		t.Fatalf("selection = %+v, want automatic (nil)", sel)
 	}
 }
 

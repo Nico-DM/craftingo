@@ -76,6 +76,7 @@ func main() {
 	r.Use(cfg.loadUser)
 
 	r.Get("/", cfg.handleHome)
+	r.Get("/help", cfg.handleHelp)
 	r.Get("/items/{id}", cfg.handleItem)
 	r.Get("/login", cfg.handleLoginPage)
 	r.Post("/login", cfg.handleLogin)
@@ -125,6 +126,7 @@ func main() {
 		r.Post("/admin/users/{id}/assign", cfg.handleAdminUserAssign)
 		r.Post("/admin/users/{id}/remove", cfg.handleAdminUserRemove)
 		r.Post("/admin/users/{id}/delete", cfg.handleAdminUserDelete)
+		r.Post("/admin/users/{id}/password", cfg.handleAdminUserResetPassword)
 		r.Post("/admin/reload", cfg.handleAdminReload)
 	})
 

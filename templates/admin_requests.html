@@ -57,7 +57,7 @@
 <tr>
 <td class="small muted">{{if .DecidedAt}}{{formatTime .DecidedAt}}{{else}}{{formatTime .CreatedAt}}{{end}}{{if and .DecidedAt .CreatedAt}}<br><span>submitted {{formatTime .CreatedAt}}</span>{{end}}</td>
 <td>{{.RequesterName}}</td>
-<td><span class="badge">{{.Status}}</span></td>
+<td><span class="badge status-{{.Status}}">{{.Status}}</span></td>
 <td>{{range $i, $line := .Lines}}{{if $i}} · {{end}}{{if $line.Item}}{{template "itemname" $line.Item}}{{else}}unknown{{end}}{{end}}</td>
 <td class="small muted">{{.DecisionNote}}</td>
 </tr>

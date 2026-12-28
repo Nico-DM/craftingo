@@ -6,8 +6,8 @@
 {{else}}
   {{if gt .Item.Recipe.OutputQty 1}}<p class="small muted">One craft produces {{.Item.Recipe.OutputQty}}× {{.Item.UnitName}}.</p>{{end}}
 <div class="row" style="margin-bottom:12px">
-<a class="badge" href="/inventory">Edit inventory</a>
-<a class="badge" href="/inventory#cart">Cart</a>
+<a class="btn" href="/inventory">Edit inventory</a>
+<a class="btn" href="/inventory#cart">Cart</a>
 {{if .Result.CanCraft}}<span class="badge have-ok">you have everything</span>{{else}}<span class="badge have-bad">{{.Result.MissingAll}} unit(s) missing</span>{{end}}
 </div>
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}

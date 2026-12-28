@@ -7,20 +7,21 @@
 {{if .Assigned}}<div class="flash" role="status">Player added to your campaign.</div>{{end}}
 {{if .Removed}}<div class="flash" role="status">Player removed from your campaign and returned to the unassigned pool.</div>{{end}}
 {{if .Deleted}}<div class="flash" role="status">Player account deleted.</div>{{end}}
+{{if .Reset}}<div class="flash" role="status">Player password reset.</div>{{end}}
 
 <h2>Add a player</h2>
 <form method="post" action="/admin/users" class="panel row">
 <div><label for="new-username">Username</label><input id="new-username" name="username" value="{{.NewUsername}}" required autofocus></div>
-<div><label for="new-password">Password</label><input id="new-password" name="password" type="password" required></div>
+<div><label for="new-password">Password</label><input id="new-password" name="password" type="password" required minlength="6" aria-describedby="new-password-help"></div>
 <div><button>Create player</button></div>
-<div class="small muted" style="align-self:flex-end;max-width:360px">New players join your campaign immediately. DM accounts are created with <code>cmd/createuser</code>.</div>
+<div id="new-password-help" class="small muted" style="align-self:flex-end;max-width:360px">At least 6 characters. New players join your campaign immediately. DM accounts are created with <code>cmd/createuser</code>.</div>
 </form>
 
 <h2>Players in your campaign</h2>
 <form method="get" action="/admin/users" class="panel row" data-live>
 <input type="hidden" name="dir" value="{{.Dir}}">
 <div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Username</option><option value="created" {{if eq .Sort "created"}}selected{{end}}>Created</option></select></div>
-<div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Dir "desc"}}asc{{else}}desc{{end}}">Reverse</button></div>
+<div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Dir "desc"}}asc{{else}}desc{{end}}" title="Click to switch to {{if eq .Dir "desc"}}ascending{{else}}descending{{end}} order">{{if eq .Dir "desc"}}Descending ↓{{else}}Ascending ↑{{end}}</button></div>
 </form>
 <table class="panel">
 <tr><th>Username</th><th>Created</th><th></th></tr>
@@ -29,6 +30,7 @@
 <td>{{.Username}}</td>
 <td class="small muted">{{formatTime .CreatedAt}}</td>
 <td class="row">
+<form method="post" action="/admin/users/{{.ID}}/password" class="row" data-confirm="Reset the password for {{.Username}}?"><input type="password" name="password" minlength="6" placeholder="new password" aria-label="New password for {{.Username}}" required style="width:150px"><button class="small">Reset password</button></form>
 <form method="post" action="/admin/users/{{.ID}}/remove" data-confirm="Remove {{.Username}} from this campaign? Their pending requests will be cancelled."><button class="small">Remove from campaign</button></form>
 <form method="post" action="/admin/users/{{.ID}}/delete" data-confirm="Delete {{.Username}} permanently? This cannot be undone."><button class="small">Delete</button></form>
 </td>
@@ -47,6 +49,7 @@
 <td>{{.Username}}</td>
 <td class="small muted">{{formatTime .CreatedAt}}</td>
 <td class="row">
+<form method="post" action="/admin/users/{{.ID}}/password" class="row" data-confirm="Reset the password for {{.Username}}?"><input type="password" name="password" minlength="6" placeholder="new password" aria-label="New password for {{.Username}}" required style="width:150px"><button class="small">Reset password</button></form>
 <form method="post" action="/admin/users/{{.ID}}/assign"><button class="small">Add to my campaign</button></form>
 <form method="post" action="/admin/users/{{.ID}}/delete" data-confirm="Delete {{.Username}} permanently? This cannot be undone."><button class="small">Delete</button></form>
 </td>

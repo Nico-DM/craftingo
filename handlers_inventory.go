@@ -4,8 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -124,12 +126,13 @@ func (cfg *apiConfig) loadCampaignUnits(ctx context.Context, q *database.Queries
 func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 	units, reserved, cart, err := cfg.cartState(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	campaignID, _ := cfg.currentCampaignID(r)
 	q := r.URL.Query()
 	mform, mtrait, mrarity := q.Get("mform"), q.Get("mtrait"), q.Get("mrarity")
+	mq, cq := strings.TrimSpace(q.Get("mq")), strings.TrimSpace(q.Get("cq"))
 	msort := q.Get("msort")
 	var materials, crafted []crafting.Unit
 	totalQty := 0
@@ -152,7 +155,13 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 			if mrarity != "" && !strings.EqualFold(u.Rarity, mrarity) {
 				continue
 			}
+			if !unitMatchesQuery(u, mq) {
+				continue
+			}
 			materials = append(materials, u)
+			continue
+		}
+		if !unitMatchesQuery(u, cq) {
 			continue
 		}
 		crafted = append(crafted, u)
@@ -187,10 +196,14 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 		craftable = craftable[:40]
 	}
 	cartValid := true
+	var summaryParts []string
 	for _, line := range cart {
 		if !line.Plan.Valid {
 			cartValid = false
-			break
+			continue
+		}
+		if line.Item != nil {
+			summaryParts = append(summaryParts, fmt.Sprintf("%d× %s", line.Plan.Output.Quantity, line.Plan.Output.Name))
 		}
 	}
 	cfg.render(w, r, "inventory.html", map[string]any{
@@ -209,7 +222,8 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 		"Cart":          cart,
 		"CartValid":     cartValid,
 		"CartCount":     len(cart),
-		"Filter":        map[string]string{"MForm": mform, "MTrait": mtrait, "MRarity": mrarity, "MSort": msort, "MDir": mdir, "CSort": csort, "CDir": cdir},
+		"CartSummary":   strings.Join(summaryParts, ", "),
+		"Filter":        map[string]string{"MForm": mform, "MTrait": mtrait, "MRarity": mrarity, "MSort": msort, "MDir": mdir, "CSort": csort, "CDir": cdir, "MQ": mq, "CQ": cq},
 		"AddForm":       inventoryAddFormFromQuery(q),
 		"Error":         r.URL.Query().Get("error"),
 		"CraftedOK":     r.URL.Query().Get("crafted") != "",
@@ -225,13 +239,13 @@ func (cfg *apiConfig) handleInventory(w http.ResponseWriter, r *http.Request) {
 
 func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	u, _ := currentUser(r)
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	kind := r.FormValue("kind")
@@ -239,7 +253,7 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 	formName := strings.TrimSpace(r.FormValue("form_name"))
 	rarity := r.FormValue("rarity")
 	trait := strings.TrimSpace(r.FormValue("trait"))
-	tags := splitTags(r.FormValue("tags"))
+	tags := normalizeTags(splitTags(r.FormValue("tags")))
 	quantityRaw := strings.TrimSpace(r.FormValue("quantity"))
 	if quantityRaw == "" {
 		quantityRaw = "1"
@@ -295,6 +309,7 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 				tags = append(tags, tag)
 			}
 		}
+		tags = normalizeTags(tags)
 	}
 	if rarity == "" {
 		rarity = "Common"
@@ -315,37 +330,43 @@ func (cfg *apiConfig) handleInventoryAdd(w http.ResponseWriter, r *http.Request)
 		// Materials stack by form + rarity + trait + tags.
 		existing, _ := cfg.Q.ListInventory(r.Context(), campaignID)
 		for _, row := range existing {
-			if row.Kind == "material" && row.FormName == formName && row.Rarity == rarity &&
-				row.Trait.String == trait && row.Tags == string(tagJSON) {
-				if err := cfg.Q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
-					Quantity: row.Quantity + int64(quantity), UpdatedAt: now(),
-					ID: row.ID, CampaignID: campaignID,
-				}); err != nil {
-					redirectInventoryAddError(w, r, err.Error())
-					return
-				}
-				if note != "" {
-					merged := note
-					if row.Note.Valid && row.Note.String != "" && row.Note.String != note {
-						if strings.Contains(row.Note.String, note) {
-							merged = row.Note.String
-						} else {
-							merged = row.Note.String + "; " + note
-						}
-					}
-					if merged != row.Note.String {
-						if err := cfg.Q.UpdateInventoryNote(r.Context(), database.UpdateInventoryNoteParams{
-							Note: nullString(strPtrOrNil(merged)), UpdatedAt: now(),
-							ID: row.ID, CampaignID: campaignID,
-						}); err != nil {
-							redirectInventoryAddError(w, r, err.Error())
-							return
-						}
-					}
-				}
-				http.Redirect(w, r, "/inventory?added=1#materials", http.StatusSeeOther)
+			if row.Kind != "material" || row.FormName != formName || row.Rarity != rarity ||
+				row.Trait.String != trait {
+				continue
+			}
+			var existingTags []string
+			_ = json.Unmarshal([]byte(row.Tags), &existingTags)
+			if !tagsEqual(existingTags, tags) {
+				continue
+			}
+			if err := cfg.Q.UpdateInventoryQuantity(r.Context(), database.UpdateInventoryQuantityParams{
+				Quantity: row.Quantity + int64(quantity), UpdatedAt: now(),
+				ID: row.ID, CampaignID: campaignID,
+			}); err != nil {
+				redirectInventoryAddError(w, r, err.Error())
 				return
 			}
+			if note != "" {
+				merged := note
+				if row.Note.Valid && row.Note.String != "" && row.Note.String != note {
+					if strings.Contains(row.Note.String, note) {
+						merged = row.Note.String
+					} else {
+						merged = row.Note.String + "; " + note
+					}
+				}
+				if merged != row.Note.String {
+					if err := cfg.Q.UpdateInventoryNote(r.Context(), database.UpdateInventoryNoteParams{
+						Note: nullString(strPtrOrNil(merged)), UpdatedAt: now(),
+						ID: row.ID, CampaignID: campaignID,
+					}); err != nil {
+						redirectInventoryAddError(w, r, err.Error())
+						return
+					}
+				}
+			}
+			http.Redirect(w, r, "/inventory?added=1#materials", http.StatusSeeOther)
+			return
 		}
 	}
 	_, err = cfg.Q.CreateInventoryUnit(r.Context(), database.CreateInventoryUnitParams{
@@ -386,7 +407,7 @@ func inventoryAnchor(kind string) string {
 func (cfg *apiConfig) handleInventoryQuantity(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	id := chi.URLParam(r, "id")
@@ -421,7 +442,7 @@ func (cfg *apiConfig) handleInventoryQuantity(w http.ResponseWriter, r *http.Req
 func (cfg *apiConfig) handleInventoryDelete(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	id := chi.URLParam(r, "id")
@@ -441,23 +462,23 @@ func (cfg *apiConfig) handleInventoryDelete(w http.ResponseWriter, r *http.Reque
 // the note changes; quantities stay DM-controlled.
 func (cfg *apiConfig) handleInventoryNote(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	campaignID, err := cfg.currentCampaignID(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	id := chi.URLParam(r, "id")
 	if campaignID == "" {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	if _, err := cfg.Q.GetInventoryUnit(r.Context(), database.GetInventoryUnitParams{
 		ID: id, CampaignID: campaignID,
 	}); err != nil {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	note := strings.TrimSpace(r.FormValue("note"))
@@ -480,6 +501,48 @@ func splitTags(s string) []string {
 		}
 	}
 	return out
+}
+
+// normalizeTags sorts tags case-insensitively so stack identity does not depend
+// on the order the DM typed them.
+func normalizeTags(tags []string) []string {
+	out := append([]string(nil), tags...)
+	sort.SliceStable(out, func(i, j int) bool {
+		return strings.ToLower(out[i]) < strings.ToLower(out[j])
+	})
+	return out
+}
+
+func tagsEqual(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for _, t := range a {
+		if !containsString(b, t) {
+			return false
+		}
+	}
+	for _, t := range b {
+		if !containsString(a, t) {
+			return false
+		}
+	}
+	return true
+}
+
+func unitMatchesQuery(u crafting.Unit, raw string) bool {
+	q := strings.ToLower(strings.TrimSpace(raw))
+	if q == "" {
+		return true
+	}
+	fields := []string{u.Name, u.FormName, u.Category, u.Subtype, u.Rarity, u.Trait}
+	fields = append(fields, u.Tags...)
+	for _, f := range fields {
+		if strings.Contains(strings.ToLower(f), q) {
+			return true
+		}
+	}
+	return false
 }
 
 func containsString(list []string, v string) bool {
@@ -578,14 +641,14 @@ func findCraftedBase(arch *catalog.Item, ingredients []craftIngredient, lookup f
 func (cfg *apiConfig) handleInventoryUnit(w http.ResponseWriter, r *http.Request) {
 	campaignID, err := cfg.currentCampaignID(r)
 	if err != nil || campaignID == "" {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	row, err := cfg.Q.GetInventoryUnit(r.Context(), database.GetInventoryUnitParams{
 		ID: chi.URLParam(r, "id"), CampaignID: campaignID,
 	})
 	if err != nil {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	unit := crafting.Unit{

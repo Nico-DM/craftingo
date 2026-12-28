@@ -150,6 +150,22 @@ func reverseItems(items []catalog.Item) {
 	}
 }
 
+// sortByRelevance orders catalog search results by relevance, falling back to
+// the default catalog order for equal scores.
+func sortByRelevance(items []catalog.Item, q string) {
+	q = strings.ToLower(strings.TrimSpace(q))
+	if q == "" {
+		return
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		si, sj := relevanceScore(items[i], q), relevanceScore(items[j], q)
+		if si != sj {
+			return si > sj
+		}
+		return compareDefaultItems(items[i], items[j]) < 0
+	})
+}
+
 func compareDefaultUnits(a, b crafting.Unit) int {
 	if c := compareMagic(a.Magic, b.Magic); c != 0 {
 		return c

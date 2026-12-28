@@ -5,7 +5,7 @@
   <h2 style="margin-top:0">{{if .User}}Join a campaign to use the generator{{else}}Sign in to use the generator{{end}}</h2>
   <p>{{.CatalogNotice}}</p>
   <p class="small muted">Named modifiers are built from a mundane base item. The available modifiers and bases depend on your campaign's catalog visibility.</p>
-  {{if not .User}}<a class="badge" href="/login">Sign in</a>{{end}}
+  {{if not .User}}<a class="btn primary" href="/login">Sign in</a>{{end}}
 </div>
 {{else}}
 <p class="muted">Named modifiers are built from a mundane base item. Nothing is flattened: a Vicious Greataxe is made from a mundane Greataxe.</p>
@@ -13,7 +13,7 @@
 <form class="panel row" method="get" action="/generate" data-live>
 <input type="hidden" name="dir" value="{{.Dir}}">
 <div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Default</option><option value="name" {{if eq .Sort "name"}}selected{{end}}>Name</option><option value="category" {{if eq .Sort "category"}}selected{{end}}>Category</option><option value="rarity" {{if eq .Sort "rarity"}}selected{{end}}>Rarity</option><option value="source" {{if eq .Sort "source"}}selected{{end}}>Source</option></select></div>
-<div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Dir "desc"}}asc{{else}}desc{{end}}">Reverse</button></div>
+<div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Dir "desc"}}asc{{else}}desc{{end}}" title="Click to switch to {{if eq .Dir "desc"}}ascending{{else}}descending{{end}} order">{{if eq .Dir "desc"}}Descending ↓{{else}}Ascending ↑{{end}}</button></div>
 </form>
 
 <h2>Named modifiers</h2>

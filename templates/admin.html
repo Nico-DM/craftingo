@@ -8,9 +8,14 @@
 <div class="card"><div class="muted small">recipes</div><div style="font-size:2rem">{{.Recipes}}</div></div>
 <div class="card"><div class="muted small">players in campaign</div><div style="font-size:2rem">{{.Users}}</div><a href="/admin/users">manage users</a></div>
 <div class="card"><div class="muted small">pending requests</div><div style="font-size:2rem">{{.Pending}}</div><a href="/admin/requests">review queue</a></div>
-<div class="card"><div class="muted small">unmatched stats</div><div style="font-size:2rem">{{.Unmatched}}</div><div class="small muted">items without a confident 5e.tools match</div></div>
-<div class="card"><div class="muted small">loaded in memory</div><div style="font-size:2rem">{{.Loaded}}</div></div>
 <div class="card"><div class="muted small">craft log</div><div style="font-size:2rem">{{.Crafts}}</div><a href="/admin/crafts">view history</a></div>
 </div>
-<form method="post" action="/admin/reload" class="panel"><button>Reload catalog from database</button> <span class="small muted">Use after editing the dataset externally.</span></form>
+<details class="panel">
+<summary><strong>Advanced / tools</strong></summary>
+<div class="grid" style="margin-top:12px">
+<div class="card"><div class="muted small">unmatched stats</div><div style="font-size:2rem">{{.Unmatched}}</div><div class="small muted">items without a confident 5e.tools match</div></div>
+<div class="card"><div class="muted small">loaded in memory</div><div style="font-size:2rem">{{.Loaded}}</div></div>
+</div>
+<form method="post" action="/admin/reload" style="margin-top:10px"><button>Reload catalog from database</button> <span class="small muted">Use after editing the dataset externally.</span></form>
+</details>
 {{template "foot" .}}

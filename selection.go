@@ -29,6 +29,7 @@ type materialChoice struct {
 	Unit     crafting.Unit
 	Selected int
 	Auto     int
+	Matches  []string
 }
 
 // materialPickerView renders an explicit automatic proposal next to a blank
@@ -93,7 +94,8 @@ func selectionFromForm(r *http.Request) (crafting.Selection, bool, error) {
 }
 
 // selectionFromRequest reads a selection submitted to a recipe preview page.
-// Only POST forms can carry one; a reset button falls back to automatic.
+// Only POST forms can carry one; a reset button or an all-zero selection falls
+// back to automatic planning.
 func selectionFromRequest(r *http.Request) (crafting.Selection, string) {
 	if r.Method != http.MethodPost {
 		return nil, ""
@@ -108,7 +110,7 @@ func selectionFromRequest(r *http.Request) (crafting.Selection, string) {
 	if err != nil {
 		return nil, err.Error()
 	}
-	if !present {
+	if !present || len(sel) == 0 {
 		return nil, ""
 	}
 	return sel, ""
@@ -210,10 +212,69 @@ func materialChoices(item *catalog.Item, units []crafting.Unit, selection crafti
 		}
 	}
 	out := make([]materialChoice, 0, len(usable))
+	groups := item.Recipe.Groups
 	for _, u := range usable {
-		out = append(out, materialChoice{Unit: u, Selected: selected[u.ID], Auto: auto[u.ID]})
+		out = append(out, materialChoice{
+			Unit:     u,
+			Selected: selected[u.ID],
+			Auto:     auto[u.ID],
+			Matches:  unitMatchReasons(u, groups),
+		})
 	}
 	return out
+}
+
+// unitMatchReasons explains which requirement groups/options a usable stack
+// qualifies for, so the manual picker is not a mystery list.
+func unitMatchReasons(u crafting.Unit, groups []catalog.Group) []string {
+	var out []string
+	for gi, g := range groups {
+		if g.MinRarity != "" && catalog.RarityRank(u.Rarity) < catalog.RarityRank(g.MinRarity) {
+			continue
+		}
+		label := fmt.Sprintf("group %d", gi+1)
+		if g.TraitMode == "variable" {
+			if u.Trait != "" {
+				out = append(out, label+": trait "+u.Trait)
+			}
+			continue
+		}
+		for _, opt := range g.Options {
+			if crafting.MatchOption(u, opt) {
+				out = append(out, label+": "+optionMatchLabel(opt))
+				break
+			}
+		}
+	}
+	return out
+}
+
+func optionMatchLabel(opt catalog.Option) string {
+	var parts []string
+	for _, f := range opt.Forms {
+		switch f.Kind {
+		case "raw":
+			parts = append(parts, f.Name)
+		case "generic":
+			parts = append(parts, "any "+f.Name)
+		case "item":
+			name := f.Name
+			if name == "" {
+				name = f.ID
+			}
+			parts = append(parts, name)
+		}
+	}
+	if len(parts) == 0 && opt.AnyRaw {
+		parts = append(parts, "any raw material")
+	}
+	if len(opt.Traits) > 0 {
+		parts = append(parts, "trait "+strings.Join(opt.Traits, "/"))
+	}
+	if len(parts) == 0 {
+		return "requirement"
+	}
+	return strings.Join(parts, " / ")
 }
 
 // recipeRarityRank is the minimum rarity an output can have before materials

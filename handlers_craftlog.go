@@ -79,12 +79,12 @@ func ingredientsFromPlan(consumed []crafting.Allocation) []craftIngredient {
 func (cfg *apiConfig) handleAdminCrafts(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	rows, err := cfg.Q.ListCraftLogByCampaign(r.Context(), campaignID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	crafts := make([]craftLogView, 0, len(rows))

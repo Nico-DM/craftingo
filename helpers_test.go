@@ -40,11 +40,14 @@ func TestMarkdownTextEmpty(t *testing.T) {
 }
 
 func TestFormatTime(t *testing.T) {
-	if got := formatTime("2026-01-01T00:00:00Z"); got != "Jan 1, 2026 00:00 UTC" {
+	if got := formatTime("2026-01-01T00:00:00Z"); got != `<time datetime="2026-01-01T00:00:00Z" title="2026-01-01T00:00:00Z">Jan 1, 2026 00:00 UTC</time>` {
 		t.Fatalf("formatTime() = %q", got)
 	}
 	if got := formatTime("not a time"); got != "not a time" {
 		t.Fatalf("formatTime(unparseable) = %q, want unchanged", got)
+	}
+	if got := formatTime("<b>"); got != "&lt;b&gt;" {
+		t.Fatalf("formatTime(unsafe) = %q, want escaped", got)
 	}
 	if got := formatTime(""); got != "" {
 		t.Fatalf("formatTime(empty) = %q, want empty", got)

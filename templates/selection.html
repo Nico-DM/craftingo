@@ -53,7 +53,7 @@
   {{if .HiddenItemID}}<input type="hidden" name="item_id" value="{{.HiddenItemID}}">{{end}}
   {{if .TargetRarity}}<input type="hidden" name="target_rarity" value="{{.TargetRarity}}">{{end}}
   <strong>Manual selection</strong>
-  <div class="small muted" style="margin-bottom:8px">Enter only the quantities you want to consume. These start at 0 and are separate from the proposal above. A stack counts toward every requirement it matches; extra units are still consumed and reported.</div>
+  <div class="small muted" style="margin-bottom:8px">Enter only the quantities you want to consume. These start at 0 and are separate from the proposal above; leaving every quantity at 0 submits the automatic proposal. A stack counts toward every requirement it matches; extra units are still consumed and reported.</div>
   {{range $i, $c := .Candidates}}
   <div class="row" style="align-items:center;border-bottom:1px dashed var(--line);padding:6px 0">
     <div style="width:110px">
@@ -68,6 +68,7 @@
       <span class="muted">· available {{$c.Unit.Quantity}}{{if $c.Unit.Reserved}} ({{$c.Unit.Reserved}} reserved){{end}}</span>
       {{range $c.Unit.Tags}}<span class="badge">{{.}}</span>{{end}}
       {{if gt $c.Auto 0}}<span class="muted">· proposal uses {{$c.Auto}}</span>{{end}}
+      {{if $c.Matches}}<div class="small muted">Qualifies for {{range $j, $m := $c.Matches}}{{if $j}}, {{end}}{{$m}}{{end}}</div>{{end}}
     </div>
   </div>
   {{else}}

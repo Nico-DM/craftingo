@@ -167,3 +167,17 @@ func TestCatalogURLCarriesFilterExpressions(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchMatchesDescriptionSourceAndTags(t *testing.T) {
+	desc := "A blade that hums in the dark"
+	items := []catalog.Item{
+		{Name: "Plain Blade", Category: "Weapon", Source: "Homebrew", Description: &desc, IntrinsicTags: []string{"Dragon"}},
+		{Name: "Other Thing", Category: "Gear", Source: "Player's Handbook"},
+	}
+	for _, q := range []string{"hums", "homebrew", "dragon"} {
+		got := filterNames(items, listFilter{Q: q})
+		if len(got) != 1 || got[0] != "Plain Blade" {
+			t.Fatalf("search %q = %v, want Plain Blade", q, got)
+		}
+	}
+}

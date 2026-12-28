@@ -10,12 +10,12 @@
 </div>
 {{if .Item.ShortDescription}}<p>{{.Item.ShortDescription}}</p>{{end}}
 
-{{if .Item.VariantOf}}<p class="small muted">Variant of <strong>{{.Item.VariantOf}}</strong>{{if .Item.VariantLabel}} · {{.Item.VariantLabel}}{{end}}</p>{{end}}
+{{if .Item.VariantOf}}<p class="small muted">Variant of {{if .BaseItem}}<a href="/items/{{.BaseItem.ID}}"><strong>{{.BaseItem.DisplayName}}</strong></a>{{else}}<strong>{{.Item.VariantOf}}</strong>{{end}}{{if .Item.VariantLabel}} · {{.Item.VariantLabel}}{{end}}</p>{{end}}
 
 <div class="row" style="margin:14px 0">
-{{if and .User (not .Item.Archetype) .Item.Recipe}}{{if eq .Item.Recipe.Kind "groups"}}<a class="badge" href="/craft/{{.Item.ID}}">Check if I can craft this</a>{{end}}{{end}}
-{{if .Item.Archetype}}<a class="badge" href="/generate/{{.Item.ID}}">Generate a combo</a>{{end}}
-{{if and .User (eq .User.Role "dm")}}<a class="badge" href="/admin/items/{{.Item.ID}}">Edit</a>{{end}}
+{{if and .User (not .Item.Archetype) .Item.Recipe}}{{if eq .Item.Recipe.Kind "groups"}}<a class="btn" href="/craft/{{.Item.ID}}">Check if I can craft this</a>{{end}}{{end}}
+{{if .Item.Archetype}}<a class="btn" href="/generate/{{.Item.ID}}">Generate a combo</a>{{end}}
+{{if and .User (eq .User.Role "dm")}}<a class="btn" href="/admin/items/{{.Item.ID}}">Edit</a>{{end}}
 </div>
 
 {{if .Item.Description}}<h2>Description</h2><div class="panel md">{{markdown .Item.Description}}</div>{{end}}
@@ -34,7 +34,7 @@
 
 {{if .Variants}}
 <h2>Variants</h2>
-<div class="row">{{range .Variants}}<a class="badge" href="/items/{{.ID}}">{{template "itemname" .}}</a>{{end}}</div>
+<div class="row">{{range .Variants}}<a class="btn small" href="/items/{{.ID}}">{{template "itemname" .}}</a>{{end}}</div>
 {{end}}
 
 <h2>Recipe</h2>
@@ -49,6 +49,6 @@
 
 {{if .UsedBy}}
 <h2>Used to craft</h2>
-<div class="row">{{range .UsedBy}}<a class="badge" href="/items/{{.ID}}">{{template "itemname" .}}</a>{{end}}</div>
+<div class="row">{{range .UsedBy}}<a class="btn small" href="/items/{{.ID}}">{{template "itemname" .}}</a>{{end}}</div>
 {{end}}
 {{template "foot" .}}

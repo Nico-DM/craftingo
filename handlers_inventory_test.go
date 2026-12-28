@@ -65,3 +65,11 @@ func TestRedirectInventoryAddErrorPreservesValues(t *testing.T) {
 		t.Fatalf("preserved query = %v", q)
 	}
 }
+
+func TestNormalizeTagsIgnoresOrder(t *testing.T) {
+	a := normalizeTags(splitTags("Metal, Dragon"))
+	b := normalizeTags(splitTags("Dragon, Metal"))
+	if !tagsEqual(a, b) {
+		t.Fatalf("tags should match regardless of order: %v vs %v", a, b)
+	}
+}

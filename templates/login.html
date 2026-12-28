@@ -3,9 +3,10 @@
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 <form method="post" action="/login" class="panel" style="max-width:420px">
 <input type="hidden" name="next" value="{{.Next}}">
-<label for="username">Username</label><input id="username" name="username" value="{{.Username}}" autocomplete="username" required autofocus>
-<label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required>
+{{if .Error}}<div id="login-error" class="flash err" role="alert">{{.Error}}</div>{{end}}
+<label for="username">Username</label><input id="username" name="username" value="{{.Username}}" autocomplete="username" required autofocus{{if .Error}} aria-invalid="true" aria-describedby="login-error"{{end}}>
+<label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required{{if .Error}} aria-invalid="true" aria-describedby="login-error"{{end}}>
 <div style="margin-top:14px"><button>Sign in</button></div>
-<p class="small muted">Accounts are created by the dungeon master. There is no public signup.</p>
+<p class="small muted">If you forgot your password, ask your dungeon master to reset it.</p>
 </form>
 {{template "foot" .}}

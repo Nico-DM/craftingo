@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi"
@@ -56,37 +57,114 @@ func (cfg *apiConfig) renderAdminItems(w http.ResponseWriter, r *http.Request, q
 	campaignID, _ := cfg.campaignDM(r)
 	overrides, _ := cfg.campaignVisibility(r.Context(), campaignID)
 	items := cfg.Store.Items()
+	qRaw := strings.TrimSpace(r.URL.Query().Get("q"))
+	category := r.URL.Query().Get("category")
+	rarity := r.URL.Query().Get("rarity")
+	page := 1
+	if n, err := parsePositiveInt(r.URL.Query().Get("page")); err == nil {
+		page = n
+	}
+	perPage := 50
+	var categories []string
+	seenCat := map[string]bool{}
 	for i := range items {
 		items[i].Visible = effectiveItemVisible(&items[i], overrides)
-	}
-	var out []catalog.Item
-	for _, it := range items {
-		if q == "" || strings.Contains(strings.ToLower(it.Name), strings.ToLower(q)) {
-			out = append(out, it)
+		if items[i].Category != "" && !seenCat[items[i].Category] {
+			seenCat[items[i].Category] = true
+			categories = append(categories, items[i].Category)
 		}
 	}
+	sort.Strings(categories)
+	var out []catalog.Item
+	needle := strings.ToLower(qRaw)
+	for _, it := range items {
+		if !matchesQuery(it, needle) {
+			continue
+		}
+		if category != "" && !strings.EqualFold(it.Category, category) {
+			continue
+		}
+		if rarity != "" && !strings.EqualFold(it.Rarity, rarity) {
+			continue
+		}
+		out = append(out, it)
+	}
 	sortItems(out, sortKey, dir)
+	total := len(out)
+	totalPages := 1
+	if total > 0 {
+		totalPages = (total + perPage - 1) / perPage
+	}
+	if page > totalPages {
+		page = totalPages
+	}
+	start := (page - 1) * perPage
+	if start > total {
+		start = total
+	}
+	end := start + perPage
+	if end > total {
+		end = total
+	}
+	pageURL := func(p int) string {
+		v := url.Values{}
+		if qRaw != "" {
+			v.Set("q", qRaw)
+		}
+		if category != "" {
+			v.Set("category", category)
+		}
+		if rarity != "" {
+			v.Set("rarity", rarity)
+		}
+		if sortKey != "" {
+			v.Set("sort", sortKey)
+		}
+		if dir != "" {
+			v.Set("dir", dir)
+		}
+		if p > 1 {
+			v.Set("page", strconv.Itoa(p))
+		}
+		if enc := v.Encode(); enc != "" {
+			return "/admin/items?" + enc
+		}
+		return "/admin/items"
+	}
 	cfg.render(w, r, "admin_items.html", map[string]any{
-		"Title":    "Edit items",
-		"Q":        q,
-		"Sort":     sortKey,
-		"Dir":      dir,
-		"Rarities": rarities,
-		"Items":    out,
-		"Error":    errMsg,
-		"Deleted":  deleted,
-		"Form":     form,
+		"Title":      "Edit items",
+		"Q":          qRaw,
+		"Category":   category,
+		"Rarity":     rarity,
+		"Categories": categories,
+		"Sort":       sortKey,
+		"Dir":        dir,
+		"Rarities":   rarities,
+		"Items":      out[start:end],
+		"Error":      errMsg,
+		"Deleted":    deleted,
+		"Saved":      r.URL.Query().Get("saved") == "1",
+		"Form":       form,
+		"Page":       page,
+		"TotalPages": totalPages,
+		"Total":      total,
+		"Start":      start + 1,
+		"End":        end,
+		"HasPrev":    start > 0,
+		"HasNext":    end < total,
+		"PrevURL":    pageURL(page - 1),
+		"NextURL":    pageURL(page + 1),
 	})
 }
 
 func (cfg *apiConfig) handleAdminItemCreate(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	name := strings.TrimSpace(r.FormValue("name"))
@@ -178,7 +256,7 @@ func boolFormValue(b bool) string {
 func (cfg *apiConfig) handleAdminItemDelete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if _, ok := cfg.Store.Item(id); !ok {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	tx, err := cfg.DB.BeginTx(r.Context(), nil)
@@ -210,11 +288,11 @@ func (cfg *apiConfig) handleAdminItemDelete(w http.ResponseWriter, r *http.Reque
 func (cfg *apiConfig) handleAdminItem(w http.ResponseWriter, r *http.Request) {
 	it, ok := cfg.Store.Item(chi.URLParam(r, "id"))
 	if !ok {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	view, recipeJSON, tags := cfg.adminItemView(r, it)
-	cfg.renderAdminItem(w, r, view, recipeJSON, tags, r.URL.Query().Get("error"), r.URL.Query().Get("saved") == "1")
+	cfg.renderAdminItem(w, r, view, recipeJSON, tags, r.URL.Query().Get("error"), r.URL.Query().Get("saved") == "1", "")
 }
 
 // adminItemView builds the editable copy of an item using the viewer's campaign
@@ -232,7 +310,7 @@ func (cfg *apiConfig) adminItemView(r *http.Request, it *catalog.Item) (catalog.
 	return view, recipeJSON, strings.Join(it.IntrinsicTags, ", ")
 }
 
-func (cfg *apiConfig) renderAdminItem(w http.ResponseWriter, r *http.Request, view catalog.Item, recipeJSON, tags, errMsg string, saved bool) {
+func (cfg *apiConfig) renderAdminItem(w http.ResponseWriter, r *http.Request, view catalog.Item, recipeJSON, tags, errMsg string, saved bool, errField string) {
 	cfg.render(w, r, "admin_item.html", map[string]any{
 		"Title":      "Edit " + view.Name,
 		"Item":       &view,
@@ -240,6 +318,7 @@ func (cfg *apiConfig) renderAdminItem(w http.ResponseWriter, r *http.Request, vi
 		"Tags":       tags,
 		"Rarities":   rarities,
 		"Error":      errMsg,
+		"ErrorField": errField,
 		"Saved":      saved,
 		"UsedBy":     cfg.Store.UsedBy(view.ID),
 	})
@@ -249,16 +328,16 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 	id := chi.URLParam(r, "id")
 	it, ok := cfg.Store.Item(id)
 	if !ok {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	tags := splitTags(r.FormValue("intrinsic_tags"))
@@ -320,11 +399,12 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 		submitted.Archetype = nil
 	}
 	_, recipeJSON, _ := cfg.adminItemView(r, it)
-	fail := func(msg string) {
-		cfg.renderAdminItem(w, r, submitted, recipeJSON, tagsText, msg, false)
+	failField := func(msg, field string) {
+		cfg.renderAdminItem(w, r, submitted, recipeJSON, tagsText, msg, false, field)
 	}
+	fail := func(msg string) { failField(msg, "") }
 	if params.Name == "" {
-		fail("Name is required.")
+		failField("Name is required.", "name")
 		return
 	}
 	if err := cfg.Q.UpdateItemMeta(r.Context(), params); err != nil {
@@ -350,17 +430,17 @@ func (cfg *apiConfig) handleAdminItemSave(w http.ResponseWriter, r *http.Request
 // its edit page.
 func (cfg *apiConfig) handleAdminItemVisible(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	id := chi.URLParam(r, "id")
 	if _, ok := cfg.Store.Item(id); !ok {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	visible := int64(0)
@@ -375,14 +455,13 @@ func (cfg *apiConfig) handleAdminItemVisible(w http.ResponseWriter, r *http.Requ
 	}
 	target := "/admin/items"
 	keep := url.Values{}
-	for _, key := range []string{"q", "sort", "dir"} {
+	for _, key := range []string{"q", "category", "rarity", "sort", "dir", "page"} {
 		if v := strings.TrimSpace(r.FormValue(key)); v != "" {
 			keep.Set(key, v)
 		}
 	}
-	if encoded := keep.Encode(); encoded != "" {
-		target += "?" + encoded
-	}
+	keep.Set("saved", "1")
+	target += "?" + keep.Encode()
 	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
@@ -390,18 +469,19 @@ func (cfg *apiConfig) handleAdminRecipeSave(w http.ResponseWriter, r *http.Reque
 	id := chi.URLParam(r, "id")
 	it, ok := cfg.Store.Item(id)
 	if !ok {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	raw := strings.TrimSpace(r.FormValue("recipe"))
 	view, _, tagsText := cfg.adminItemView(r, it)
-	fail := func(msg string) {
-		cfg.renderAdminItem(w, r, view, raw, tagsText, msg, false)
+	failField := func(msg, field string) {
+		cfg.renderAdminItem(w, r, view, raw, tagsText, msg, false, field)
 	}
+	fail := func(msg string) { failField(msg, "recipe") }
 	if raw == "" || raw == "null" {
 		if err := cfg.Q.DeleteRecipeForItem(r.Context(), id); err != nil {
 			fail(err.Error())
@@ -523,17 +603,17 @@ var catalogResolveName = func(string) (*catalog.Item, bool) { return nil, false 
 func (cfg *apiConfig) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	players, err := cfg.Q.ListCampaignPlayers(r.Context(), sql.NullString{String: campaignID, Valid: true})
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	unassigned, err := cfg.Q.ListUnassignedPlayers(r.Context())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	sortKey := r.URL.Query().Get("sort")
@@ -553,6 +633,7 @@ func (cfg *apiConfig) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		"Assigned":    r.URL.Query().Get("assigned") != "",
 		"Removed":     r.URL.Query().Get("removed") != "",
 		"Deleted":     r.URL.Query().Get("deleted") != "",
+		"Reset":       r.URL.Query().Get("reset") != "",
 	})
 }
 
@@ -583,11 +664,11 @@ func sortUsers(users []database.User, sortKey, dir string) {
 func (cfg *apiConfig) handleAdminUserCreate(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	username := strings.TrimSpace(r.FormValue("username"))
@@ -624,7 +705,7 @@ func (cfg *apiConfig) handleAdminUserCreate(w http.ResponseWriter, r *http.Reque
 func (cfg *apiConfig) handleAdminUserAssign(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	target, err := cfg.Q.GetUserByID(r.Context(), chi.URLParam(r, "id"))
@@ -651,7 +732,7 @@ func (cfg *apiConfig) handleAdminUserAssign(w http.ResponseWriter, r *http.Reque
 func (cfg *apiConfig) handleAdminUserRemove(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	target, err := cfg.Q.GetUserByID(r.Context(), chi.URLParam(r, "id"))
@@ -678,7 +759,7 @@ func (cfg *apiConfig) handleAdminUserDelete(w http.ResponseWriter, r *http.Reque
 	u, _ := currentUser(r)
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	target, err := cfg.Q.GetUserByID(r.Context(), chi.URLParam(r, "id"))
@@ -699,6 +780,44 @@ func (cfg *apiConfig) handleAdminUserDelete(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	http.Redirect(w, r, "/admin/users?deleted=1", http.StatusSeeOther)
+}
+
+func (cfg *apiConfig) handleAdminUserResetPassword(w http.ResponseWriter, r *http.Request) {
+	campaignID, ok := cfg.campaignDM(r)
+	if !ok {
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "Bad form")
+		return
+	}
+	target, err := cfg.Q.GetUserByID(r.Context(), chi.URLParam(r, "id"))
+	if err != nil || target.Role != "player" {
+		redirectErr(w, r, "/admin/users?error=Only+player+accounts+can+have+their+password+reset+here")
+		return
+	}
+	if target.CampaignID.Valid && target.CampaignID.String != campaignID {
+		redirectErr(w, r, "/admin/users?error=That+player+is+in+another+campaign")
+		return
+	}
+	password := r.FormValue("password")
+	if len(password) < 6 {
+		redirectErr(w, r, "/admin/users?error="+urlMsg("Password must be at least 6 characters for "+target.Username))
+		return
+	}
+	hash, err := hashPassword(password)
+	if err != nil {
+		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
+		return
+	}
+	if err := cfg.Q.UpdateUserPassword(r.Context(), database.UpdateUserPasswordParams{
+		PasswordHash: hash, UpdatedAt: now(), ID: target.ID,
+	}); err != nil {
+		redirectErr(w, r, "/admin/users?error="+urlMsg(err.Error()))
+		return
+	}
+	http.Redirect(w, r, "/admin/users?reset=1", http.StatusSeeOther)
 }
 
 func (cfg *apiConfig) handleAdminReload(w http.ResponseWriter, r *http.Request) {

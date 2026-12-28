@@ -13,7 +13,7 @@
 {{if .Checked}}
 <div class="row" style="margin:12px 0">
 {{if .Result.CanCraft}}<span class="badge have-ok">you have everything</span>{{else}}<span class="badge have-bad">{{.Result.MissingAll}} unit(s) missing</span>{{end}}
-<a class="badge" href="/inventory#cart">Cart</a>
+<a class="btn" href="/inventory#cart">Cart</a>
 </div>
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 {{else}}

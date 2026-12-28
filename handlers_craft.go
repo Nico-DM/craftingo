@@ -18,7 +18,7 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 	vis := cfg.visibilityForRequest(r)
 	it, ok := cfg.Store.Item(id)
 	if !ok || !vis.visible(it) {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	if it.Archetype != nil {
@@ -33,7 +33,7 @@ func (cfg *apiConfig) handleCraft(w http.ResponseWriter, r *http.Request) {
 	}
 	units, err := cfg.cartWorkingUnits(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	calc := vis.calculator(cfg.Store)
@@ -116,7 +116,7 @@ func (cfg *apiConfig) handleGenerateArchetype(w http.ResponseWriter, r *http.Req
 	vis := cfg.visibilityForRequest(r)
 	arch, ok := cfg.Store.Item(chi.URLParam(r, "id"))
 	if !ok || arch.Archetype == nil || !vis.visible(arch) {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	sortKey := r.URL.Query().Get("sort")
@@ -137,12 +137,12 @@ func (cfg *apiConfig) handleGenerateCombo(w http.ResponseWriter, r *http.Request
 	vis := cfg.visibilityForRequest(r)
 	arch, ok := cfg.Store.Item(chi.URLParam(r, "id"))
 	if !ok || arch.Archetype == nil || !vis.visible(arch) {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	base, ok := cfg.Store.Item(chi.URLParam(r, "base"))
 	if !ok || !vis.visible(base) {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	combo := composeCombo(arch, base)

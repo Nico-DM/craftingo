@@ -28,18 +28,21 @@ func now() string {
 }
 
 // formatTime turns stored RFC3339 timestamps into a compact, readable UTC
-// string. Unparseable values are returned unchanged so old/imported rows still
-// display something useful.
-func formatTime(raw string) string {
+// <time> element. The browser script localizes it to the viewer's timezone;
+// clients without JavaScript still get the readable UTC fallback. Unparseable
+// values are escaped and returned unchanged.
+func formatTime(raw string) template.HTML {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return ""
 	}
 	t, err := time.Parse(time.RFC3339, raw)
 	if err != nil {
-		return raw
+		return template.HTML(template.HTMLEscapeString(raw)) // #nosec G203 -- escaped above
 	}
-	return t.UTC().Format("Jan 2, 2006 15:04 UTC")
+	iso := t.UTC().Format(time.RFC3339)
+	label := t.UTC().Format("Jan 2, 2006 15:04 UTC")
+	return template.HTML(`<time datetime="` + iso + `" title="` + iso + `">` + label + `</time>`) // #nosec G203 -- parsed timestamp
 }
 
 func expiresAt() string {
@@ -81,10 +84,46 @@ func (cfg *apiConfig) render(w http.ResponseWriter, r *http.Request, page string
 	var buf bytes.Buffer
 	if err := cfg.templates.ExecuteTemplate(&buf, page, data); err != nil {
 		log.Printf("render %s: %v", page, err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, "Something went wrong while rendering this page.")
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(buf.Bytes())
+}
+
+// renderErrorPage writes a themed HTML error response with the normal site
+// navigation, falling back to plain text only if the error template itself
+// cannot be rendered.
+func (cfg *apiConfig) renderErrorPage(w http.ResponseWriter, r *http.Request, status int, message string) {
+	if message == "" {
+		message = http.StatusText(status)
+	}
+	title := http.StatusText(status)
+	if title == "" {
+		title = "Error"
+	}
+	data := map[string]any{
+		"Title":       title,
+		"Path":        r.URL.Path,
+		"StatusCode":  status,
+		"StatusTitle": title,
+		"Message":     message,
+	}
+	if u, ok := currentUser(r); ok {
+		data["User"] = u
+		data["IsDM"] = u.Role == "dm"
+		if n, err := cfg.pendingRequestCount(r.Context(), u); err == nil && n > 0 {
+			data["PendingRequests"] = n
+		}
+	}
+	var buf bytes.Buffer
+	if err := cfg.templates.ExecuteTemplate(&buf, "error.html", data); err != nil {
+		log.Printf("render error page: %v", err)
+		http.Error(w, message, status)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
 	_, _ = w.Write(buf.Bytes())
 }
 

@@ -196,13 +196,68 @@ func compileListFilter(f listFilter) itemFilter {
 	}
 }
 
-func (f itemFilter) matches(it catalog.Item) bool {
-	if f.q != "" {
-		if !strings.Contains(strings.ToLower(it.Name), f.q) &&
-			!strings.Contains(strings.ToLower(it.Category), f.q) &&
-			!strings.Contains(strings.ToLower(deref(it.Subtype)), f.q) {
-			return false
+// matchesQuery reports whether the item contains q in a searchable field:
+// name, category, subtype, source, tags, or description.
+func matchesQuery(it catalog.Item, q string) bool {
+	if q == "" {
+		return true
+	}
+	if strings.Contains(strings.ToLower(it.Name), q) ||
+		strings.Contains(strings.ToLower(it.Category), q) ||
+		strings.Contains(strings.ToLower(deref(it.Subtype)), q) ||
+		strings.Contains(strings.ToLower(it.Source), q) ||
+		strings.Contains(strings.ToLower(deref(it.Description)), q) {
+		return true
+	}
+	for _, tag := range it.IntrinsicTags {
+		if strings.Contains(strings.ToLower(tag), q) {
+			return true
 		}
+	}
+	return false
+}
+
+// relevanceScore ranks a search match: name matches beat type/tag/description
+// matches, and exact/prefix name matches beat substring matches.
+func relevanceScore(it catalog.Item, q string) int {
+	if q == "" {
+		return 0
+	}
+	name := strings.ToLower(it.Name)
+	score := 0
+	switch {
+	case name == q:
+		score = 120
+	case strings.HasPrefix(name, q):
+		score = 100
+	case strings.Contains(name, q):
+		score = 80
+	}
+	if strings.Contains(strings.ToLower(it.Category), q) {
+		score += 35
+	}
+	if strings.Contains(strings.ToLower(deref(it.Subtype)), q) {
+		score += 30
+	}
+	for _, tag := range it.IntrinsicTags {
+		if strings.EqualFold(tag, q) {
+			score += 45
+		} else if strings.Contains(strings.ToLower(tag), q) {
+			score += 25
+		}
+	}
+	if strings.Contains(strings.ToLower(it.Source), q) {
+		score += 15
+	}
+	if strings.Contains(strings.ToLower(deref(it.Description)), q) {
+		score += 10
+	}
+	return score
+}
+
+func (f itemFilter) matches(it catalog.Item) bool {
+	if !matchesQuery(it, f.q) {
+		return false
 	}
 	if !f.category.matches(it.Category) {
 		return false

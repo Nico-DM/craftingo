@@ -80,18 +80,26 @@ footer{color:var(--muted);font-size:.8rem;padding:30px 0}
 .filter-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .filter-group-head h3{margin:0;font-size:1rem;color:var(--ink)}
 .filter-options{display:flex;flex-wrap:wrap;gap:6px}
-.filter-opt{background:#15120e;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;cursor:pointer;color:var(--muted)}
-.filter-opt:hover{border-color:var(--gold)}
-.filter-opt[data-state="pos"]{border-color:var(--accent);background:#20301f;color:var(--ink)}
-.filter-opt[data-state="neg"]{border-color:#8a4a3a;background:#33201b;color:var(--ink)}
-.filter-opt[data-state="pos"]::before,
-.filter-opt[data-state="neg"]::before{display:inline-block;width:.9em;font-weight:700;text-align:center}
-.filter-opt[data-state="pos"]::before{content:"+";color:var(--accent)}
-.filter-opt[data-state="neg"]::before{content:"−";color:#e28a7a}
+.filter-opt-wrap{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:999px;background:#15120e;overflow:hidden}
+.filter-opt-wrap[data-state="pos"]{border-color:var(--accent);background:#20301f}
+.filter-opt-wrap[data-state="neg"]{border-color:#8a4a3a;background:#33201b}
+.filter-opt{border:0;border-radius:0;background:transparent;padding:4px 10px;font-size:.85rem;cursor:pointer;color:var(--muted)}
+.filter-opt:hover{border-color:transparent;color:var(--ink)}
+.filter-opt.exclude{padding:4px 9px;border-left:1px solid var(--line);font-weight:700}
+.filter-opt.include.active{color:var(--ink);font-weight:600}
+.filter-opt.include.active::before{content:"+";color:var(--accent);margin-right:3px;font-weight:700}
+.filter-opt.exclude.active{color:#e28a7a}
+.opt-count{opacity:.72;font-size:.78rem;margin-left:3px}
 .filter-confirm{max-width:460px;width:460px}
 .filter-confirm .dialog-body{padding:16px 18px}
-button.primary{background:var(--gold);color:#1b1712;border-color:var(--gold);font-weight:700}
-button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
+button.primary,.btn.primary{background:var(--gold);color:#1b1712;border-color:var(--gold);font-weight:700}
+button.primary:hover,.btn.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
+.btn{display:inline-block;border:1px solid #6a5639;border-radius:6px;padding:6px 10px;background:var(--panel2);color:var(--ink);font-family:ui-sans-serif,system-ui,sans-serif;font-size:.85rem;cursor:pointer}
+.btn:hover{text-decoration:none;border-color:var(--gold)}
+.badge.status-pending{border-color:#c9a14a;color:#f0d38a;background:#332b17}
+.badge.status-approved{border-color:#4f7a4f;color:#a9e0a9;background:#20301f}
+.badge.status-rejected{border-color:#8a4a3a;color:#f0a393;background:#33201b}
+.badge.status-cancelled{border-color:#6a5639;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -101,7 +109,7 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 {{end}}
 
 {{define "foot"}}
-<footer>Craftingo · homebrew D&amp;D 5e crafting catalog</footer>
+<footer>Craftingo · homebrew D&amp;D 5e crafting catalog · <a href="/help">How crafting works</a></footer>
 </main>
 <script>
 // Progressive enhancement: live forms swap <main> in place instead of doing a
@@ -110,6 +118,37 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 (() => {
   let debounceTimer;
   let getController = null;
+  const dirtyForms = new Set();
+  const pruneDirty = () => {
+    for (const form of dirtyForms) if (!document.contains(form)) dirtyForms.delete(form);
+  };
+  document.addEventListener('input', (event) => {
+    const form = event.target.closest && event.target.closest('form[data-guard-unsaved]');
+    if (form) dirtyForms.add(form);
+  });
+  document.addEventListener('change', (event) => {
+    const form = event.target.closest && event.target.closest('form[data-guard-unsaved]');
+    if (form) dirtyForms.add(form);
+  });
+  window.addEventListener('beforeunload', (event) => {
+    pruneDirty();
+    if (dirtyForms.size) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    pruneDirty();
+    const wasDirty = dirtyForms.has(form);
+    if (wasDirty) dirtyForms.delete(form);
+    const otherDirty = [...dirtyForms].find((f) => f !== form);
+    if (otherDirty && !window.confirm('Another form on this page has unsaved changes. Discard those changes and continue?')) {
+      if (wasDirty) dirtyForms.add(form);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
   let ticket = 0;
 
   const textSelector = 'input[type="search"], input[type="text"], input[type="number"], textarea';
@@ -188,6 +227,7 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
     document.title = doc.title;
     bindDialogCancel();
     restoreFocus(focus);
+    localizeTimes(current);
     window.scrollTo(0, scrollY);
     return finalUrl.href;
   }
@@ -214,16 +254,28 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
     }
   }
 
-  const cycleForward = { off: 'pos', pos: 'neg', neg: 'off' };
-  const cycleBackward = { off: 'neg', neg: 'pos', pos: 'off' };
-
-  function setOptionState(button, state) {
-    button.dataset.state = state;
-    button.setAttribute('aria-pressed', state === 'off' ? 'false' : 'true');
+  function setOptionState(option, state) {
+    option.dataset.state = state;
+    option.querySelectorAll('[data-option-set]').forEach((btn) => {
+      const active = btn.dataset.optionSet === state;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
   }
 
-  function cycleOption(button, cycle) {
-    setOptionState(button, cycle[button.dataset.state] || 'off');
+  // Show <time datetime="..."> values in the viewer's local timezone. The
+  // server renders a readable UTC fallback for clients without JavaScript.
+  function localizeTimes(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('time[datetime]').forEach((el) => {
+      const d = new Date(el.getAttribute('datetime'));
+      if (isNaN(d.getTime())) return;
+      el.textContent = d.toLocaleString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+      el.title = d.toISOString();
+    });
   }
 
   function closeFilterConfirm() {
@@ -398,9 +450,13 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
       return;
     }
 
-    const option = event.target.closest('[data-filter-option]');
-    if (option) {
-      cycleOption(option, event.shiftKey ? cycleBackward : cycleForward);
+    const setOption = event.target.closest('[data-option-set]');
+    if (setOption) {
+      const wrap = setOption.closest('[data-filter-option]');
+      if (wrap) {
+        const mode = setOption.dataset.optionSet;
+        setOptionState(wrap, wrap.dataset.state === mode ? 'off' : mode);
+      }
       return;
     }
 
@@ -473,7 +529,7 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
     const option = event.target.closest('[data-filter-option]');
     if (!option) return;
     event.preventDefault();
-    cycleOption(option, cycleBackward);
+    setOptionState(option, option.dataset.state === 'off' ? 'neg' : 'off');
   });
 
   function bindDialogCancel() {
@@ -543,6 +599,7 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
   if (history.state === null) {
     history.replaceState({ live: true }, '', location.href);
   }
+  localizeTimes(document.querySelector('main.wrap'));
 })();
 </script>
 </body></html>
@@ -551,12 +608,17 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 {{define "craftingHelp"}}
 <details class="panel small">
 <summary>How crafting works</summary>
-<ul style="margin:8px 0 0;padding-left:22px">
-<li><strong>Requirement groups</strong> list what one craft needs. A stack counts toward every group it qualifies for; the planner does not allocate a unit to only one group.</li>
-<li><strong>Rarity</strong> of the finished item is the recipe's rarity, or the lowest rarity among the consumed materials if that is higher. A target rarity proposal uses only materials at or above that rarity.</li>
-<li><strong>Traits</strong> come from materials (Basic materials contribute none). If several traits tie for the highest total, the crafter chooses which one the item keeps.</li>
-<li><strong>Cart order matters</strong>: each line's output can feed later lines, and materials are consumed only when the DM finalizes the cart or approves a player request.</li>
-</ul>
+<dl style="margin:8px 0 0">
+<dt><strong>Unit</strong></dt><dd>One inventory stack counts as a unit for recipes. A crafted item that has a batch size (shown as ×N) counts as N units.</dd>
+<dt><strong>Form</strong></dt><dd>The physical form of a raw material: Bone, Fluid, Food, Glass, Hide, Metal, Mineral, Textile, or Wood.</dd>
+<dt><strong>Requirement group</strong></dt><dd>A recipe lists groups of what one craft needs. A unit counts toward every group it qualifies for; the planner does not allocate a unit to only one group.</dd>
+<dt><strong>Rarity</strong></dt><dd>The finished item's rarity is the recipe's rarity, or the lowest rarity among the consumed materials if that is higher. A target-rarity proposal uses only materials at or above that rarity.</dd>
+<dt><strong>Trait and trait quantity</strong></dt><dd>Materials can carry a trait and a trait quantity (raw materials count as 1). Basic materials contribute no trait. Crafted items store how many trait units they count as for recipes.</dd>
+<dt><strong>Bound / kept trait</strong></dt><dd>If several traits tie for the highest total, the crafter chooses which one the finished item keeps ("bound" to it).</dd>
+<dt><strong>Reserved and excess</strong></dt><dd>Cart lines and pending requests reserve the units they plan to use. If a planned selection consumes more than a requirement strictly needs, the extra units are shown as excess.</dd>
+<dt><strong>Generated combo</strong></dt><dd>An archetype item combines a base category or item with a modifier into a concrete variant recipe on the generator page.</dd>
+<dt><strong>Cart and order</strong></dt><dd>Each cart line's output can feed later lines, so order matters. Materials are consumed only when the DM finalizes the cart or approves a player request.</dd>
+</dl>
 </details>
 {{end}}
 
@@ -567,7 +629,7 @@ button.primary:hover{filter:brightness(1.08);border-color:#f0cf96}
 <a href="/generate"{{if hasPrefix .Path "/generate"}} aria-current="page"{{end}}>Generator</a>
 {{if .User}}
 <a href="/inventory"{{if or (eq .Path "/inventory") (hasPrefix .Path "/inventory/") (hasPrefix .Path "/craft/")}} aria-current="page"{{end}}>Inventory</a>
-{{if eq .User.Role "dm"}}<a href="/admin/requests"{{if or (eq .Path "/admin/requests") (eq .Path "/requests")}} aria-current="page"{{end}}>Requests{{if .PendingRequests}} <span class="badge" title="{{.PendingRequests}} pending">{{.PendingRequests}}</span>{{end}}</a><a href="/admin"{{if hasPrefix .Path "/admin"}}{{if ne .Path "/admin/requests"}} aria-current="page"{{end}}{{end}}>DM</a>{{else}}<a href="/requests"{{if eq .Path "/requests"}} aria-current="page"{{end}}>Requests{{if .PendingRequests}} <span class="badge" title="{{.PendingRequests}} pending">{{.PendingRequests}}</span>{{end}}</a>{{end}}
+{{if eq .User.Role "dm"}}<a href="/admin/requests"{{if or (eq .Path "/admin/requests") (eq .Path "/requests")}} aria-current="page"{{end}}>Requests{{if .PendingRequests}} <span class="badge" title="{{.PendingRequests}} waiting for review">{{.PendingRequests}}</span>{{end}}</a><a href="/admin"{{if hasPrefix .Path "/admin"}}{{if ne .Path "/admin/requests"}} aria-current="page"{{end}}{{end}}>DM</a>{{else}}<a href="/requests"{{if eq .Path "/requests"}} aria-current="page"{{end}}>Requests</a>{{end}}
 <span class="spacer"></span>
 <span class="small muted">{{.User.Username}} ({{.User.Role}})</span>
 <form method="post" action="/logout" style="display:inline"><button class="small">Sign out</button></form>

@@ -2,16 +2,16 @@
 <p class="small"><a href="/admin/items">← items</a></p>
 <h1>Edit {{.Item.Name}}</h1>
 {{if .Saved}}<div class="flash" role="status">Saved.</div>{{end}}
-{{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
-<div class="row"><a class="badge" href="/items/{{.Item.ID}}">view page</a>{{if .Item.Archetype}}<a class="badge" href="/generate/{{.Item.ID}}">generator</a>{{end}}</div>
+{{if .Error}}<div class="flash err" role="alert" id="form-error">{{.Error}}</div>{{end}}
+<div class="row"><a class="btn small" href="/items/{{.Item.ID}}">view page</a>{{if .Item.Archetype}}<a class="btn small" href="/generate/{{.Item.ID}}">generator</a>{{end}}</div>
 
 <h2>Metadata</h2>
-<form method="post" action="/admin/items/{{.Item.ID}}" class="panel">
+<form method="post" action="/admin/items/{{.Item.ID}}" class="panel" data-guard-unsaved>
 <div class="row">
-<div style="min-width:260px"><label for="item-name">Name</label><input id="item-name" name="name" value="{{.Item.Name}}" required></div>
+<div style="min-width:260px"><label for="item-name">Name</label><input id="item-name" name="name" value="{{.Item.Name}}" required{{if eq .ErrorField "name"}} aria-invalid="true" aria-describedby="err-name"{{end}}>{{if eq .ErrorField "name"}}<div id="err-name" class="small have-bad">{{.Error}}</div>{{end}}</div>
 <div><label for="item-category">Category</label><input id="item-category" name="category" value="{{.Item.Category}}" required></div>
 <div><label for="item-subtype">Subtype</label><input id="item-subtype" name="subtype" value="{{if .Item.Subtype}}{{.Item.Subtype}}{{end}}"></div>
-<div><label for="item-type-raw">Type (raw)</label><input id="item-type-raw" name="type_raw" value="{{.Item.TypeRaw}}"></div>
+<div><label for="item-type-raw">Type (raw)</label><input id="item-type-raw" name="type_raw" value="{{.Item.TypeRaw}}" aria-describedby="item-type-raw-help"><div id="item-type-raw-help" class="small muted">Original combined type text, e.g. “Weapon, Martial”.</div></div>
 <div><label for="item-rarity">Rarity</label><select id="item-rarity" name="rarity">{{range .Rarities}}<option {{if eq . $.Item.Rarity}}selected{{end}}>{{.}}</option>{{end}}</select></div>
 <div><label for="item-source">Source</label><input id="item-source" name="source" value="{{.Item.Source}}"></div>
 <div><label for="item-magic">Magic</label><input id="item-magic" type="checkbox" name="magic" value="1" {{if .Item.Magic}}checked{{end}}></div>
@@ -24,11 +24,12 @@
 <div><label for="item-value">Value</label><input id="item-value" name="value" value="{{if .Item.Value}}{{.Item.Value}}{{end}}"></div>
 <div><label for="item-variant-of">Variant of (base name)</label><input id="item-variant-of" name="variant_of" value="{{if .Item.VariantOf}}{{.Item.VariantOf}}{{end}}"></div>
 <div><label for="item-variant-label">Variant label</label><input id="item-variant-label" name="variant_label" value="{{if .Item.VariantLabel}}{{.Item.VariantLabel}}{{end}}"></div>
-<div><label for="item-archetype-kind">Archetype kind</label><input id="item-archetype-kind" name="archetype_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Kind}}{{end}}" placeholder="modifier"></div>
+<div><label for="item-archetype-kind">Archetype kind</label><input id="item-archetype-kind" name="archetype_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Kind}}{{end}}" placeholder="modifier" aria-describedby="archetype-help"></div>
 <div><label for="item-archetype-base-kind">Archetype base kind</label><input id="item-archetype-base-kind" name="archetype_base_kind" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Kind}}{{end}}" placeholder="category or item"></div>
 <div><label for="item-archetype-base-name">Archetype base</label><input id="item-archetype-base-name" name="archetype_base_name" value="{{if .Item.Archetype}}{{.Item.Archetype.Base.Name}}{{end}}"></div>
 <div><label for="item-archetype-name-pattern">Archetype name pattern</label><input id="item-archetype-name-pattern" name="archetype_name_pattern" value="{{if .Item.Archetype}}{{.Item.Archetype.NamePattern}}{{end}}" placeholder="{name} {base}"></div>
 </div>
+<div id="archetype-help" class="small muted">Archetype fields turn this item into a generator template: <em>kind</em> is the template type (e.g. <code>modifier</code>), <em>base kind</em> is <code>category</code> or <code>item</code>, <em>base</em> names that category/item, and the name pattern builds variant names from <code>{name}</code> and <code>{base}</code>. Leave kind empty for a normal item.</div>
 <label for="item-groups">Groups</label><input id="item-groups" name="groups" value="{{if .Item.Groups}}{{.Item.Groups}}{{end}}" style="width:100%">
 <label for="item-short-description">Short description</label><input id="item-short-description" name="short_description" value="{{if .Item.ShortDescription}}{{.Item.ShortDescription}}{{end}}" style="width:100%">
 <label for="item-intrinsic-tags">Intrinsic tags (comma separated)</label><input id="item-intrinsic-tags" name="intrinsic_tags" value="{{.Tags}}" style="width:100%">
@@ -37,15 +38,44 @@
 </form>
 
 <h2>Recipe JSON</h2>
-<form method="post" action="/admin/items/{{.Item.ID}}/recipe" class="panel">
-<p class="small muted">Canonical recipe tree. Use <code>null</code> to remove the recipe. Item forms may omit <code>id</code> if <code>name</code> matches a catalog item. Save is validated.</p>
-<label for="item-recipe" class="small muted">Recipe JSON</label><textarea id="item-recipe" name="recipe" rows="28" style="width:100%;font-family:ui-monospace,monospace">{{.RecipeJSON}}</textarea>
+<form method="post" action="/admin/items/{{.Item.ID}}/recipe" class="panel" data-guard-unsaved>
+<div class="small muted" id="recipe-help">
+<p style="margin-top:0">Canonical recipe tree. Use <code>null</code> to remove the recipe. Item forms may omit <code>id</code> if <code>name</code> matches a catalog item. Save is validated; fix any error reported below and save again.</p>
+<details>
+<summary>Recipe schema and example</summary>
+<ul class="small">
+<li><code>kind</code>: <code>"groups"</code> (only supported recipe kind).</li>
+<li><code>output_quantity</code>: how many output units one craft makes (default 1).</li>
+<li><code>groups</code>: list of requirement groups. Each group has <code>quantity</code>, optional <code>min_rarity</code>, <code>trait_mode</code> (<code>"fixed"</code> or <code>"variable"</code>), <code>trait</code>, and <code>options</code>.</li>
+<li>Each option has <code>any_raw</code>, <code>forms</code>, <code>traits</code>, and optional tags. A form is <code>{"kind":"raw","name":"Metal"}</code>, <code>{"kind":"generic","name":"Material"}</code>, or <code>{"kind":"item","name":"&lt;catalog item&gt;"}</code>.</li>
+<li><code>extras</code>: optional descriptive extras, each needing a <code>kind</code>.</li>
+</ul>
+<pre>{{`{
+  "kind": "groups",
+  "output_quantity": 1,
+  "groups": [
+    {
+      "quantity": 2,
+      "min_rarity": "Common",
+      "trait_mode": "fixed",
+      "options": [
+        {"forms": [{"kind": "raw", "name": "Metal"}]}
+      ]
+    }
+  ],
+  "extras": []
+}`}}</pre>
+</details>
+</div>
+<label for="item-recipe" class="small muted">Recipe JSON</label>
+<textarea id="item-recipe" name="recipe" rows="28" style="width:100%;font-family:ui-monospace,monospace" aria-describedby="recipe-help{{if eq .ErrorField "recipe"}} err-recipe{{end}}"{{if eq .ErrorField "recipe"}} aria-invalid="true"{{end}}>{{.RecipeJSON}}</textarea>
+{{if eq .ErrorField "recipe"}}<div id="err-recipe" class="small have-bad" role="alert">{{.Error}}</div>{{end}}
 <div style="margin-top:12px"><button>Save recipe</button></div>
 </form>
 
 {{if .UsedBy}}
 <h2>Used by</h2>
-<div class="row">{{range .UsedBy}}<a class="badge" href="/admin/items/{{.ID}}">{{.Name}}</a>{{end}}</div>
+<div class="row">{{range .UsedBy}}<a class="btn small" href="/admin/items/{{.ID}}">{{.Name}}</a>{{end}}</div>
 {{end}}
 
 <h2>Delete item</h2>

@@ -91,12 +91,23 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	filterGroups, filterPills := buildFilterViews(items, f)
-	sortItems(filtered, f.Sort, f.Dir)
+	if f.Q != "" && f.Sort == "" {
+		sortByRelevance(filtered, f.Q)
+	} else {
+		sortItems(filtered, f.Sort, f.Dir)
+	}
 	f.Total = len(filtered)
 	if p := q.Get("page"); p != "" {
 		if n, err := parsePositiveInt(p); err == nil {
 			f.Page = n
 		}
+	}
+	totalPages := 1
+	if f.Total > 0 {
+		totalPages = (f.Total + f.PerPage - 1) / f.PerPage
+	}
+	if f.Page > totalPages {
+		f.Page = totalPages
 	}
 	start := (f.Page - 1) * f.PerPage
 	if start > len(filtered) {
@@ -106,11 +117,31 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 	if end > len(filtered) {
 		end = len(filtered)
 	}
+	pageItems := filtered[start:end]
+	craftStatus := map[string]int{}
+	if _, loggedIn := currentUser(r); loggedIn {
+		if working, err := cfg.cartWorkingUnits(r); err == nil && working != nil {
+			calc := vis.calculator(cfg.Store)
+			for i := range pageItems {
+				it := &pageItems[i]
+				if it.Recipe == nil || it.Recipe.Kind != "groups" || it.Archetype != nil {
+					continue
+				}
+				res := calc.Evaluate(it, working, 0)
+				if res.CanCraft {
+					craftStatus[it.ID] = -1
+				} else {
+					craftStatus[it.ID] = res.MissingAll
+				}
+			}
+		}
+	}
 	notice := catalogNotice(r)
 	cfg.render(w, r, "home.html", map[string]any{
 		"Title":         "Catalog",
 		"Filter":        f,
-		"Items":         filtered[start:end],
+		"Items":         pageItems,
+		"CraftStatus":   craftStatus,
 		"CatalogNotice": notice,
 		"CatalogHidden": notice != "",
 		"FilterGroups":  filterGroups,
@@ -121,6 +152,9 @@ func (cfg *apiConfig) handleHome(w http.ResponseWriter, r *http.Request) {
 		"NextURL":       catalogURL(f, f.Page+1),
 		"HasPrev":       start > 0,
 		"HasNext":       end < len(filtered),
+		"Start":         start + 1,
+		"End":           end,
+		"TotalPages":    totalPages,
 	})
 }
 
@@ -128,22 +162,33 @@ func (cfg *apiConfig) handleItem(w http.ResponseWriter, r *http.Request) {
 	vis := cfg.visibilityForRequest(r)
 	it, ok := cfg.Store.Item(chi.URLParam(r, "id"))
 	if !ok || !vis.visible(it) {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	usedBy := vis.filterPtrs(cfg.Store.UsedBy(it.ID))
 	var variants []*catalog.Item
-	if it.VariantOf != nil {
-		all := cfg.Store.Items()
-		for i := range all {
-			cand := &all[i]
-			if cand.ID == it.ID || cand.VariantOf == nil || *cand.VariantOf != *it.VariantOf {
-				continue
+	all := cfg.Store.Items()
+	for i := range all {
+		cand := &all[i]
+		if cand.ID == it.ID {
+			continue
+		}
+		if !vis.visible(cand) {
+			continue
+		}
+		// A variant page shows its siblings; a base page shows its variants.
+		if it.VariantOf != nil {
+			if cand.VariantOf != nil && *cand.VariantOf == *it.VariantOf {
+				variants = append(variants, cand)
 			}
-			if !vis.visible(cand) {
-				continue
-			}
+		} else if cand.VariantOf != nil && strings.EqualFold(*cand.VariantOf, it.Name) {
 			variants = append(variants, cand)
+		}
+	}
+	var baseItem *catalog.Item
+	if it.VariantOf != nil {
+		if base, ok := cfg.Store.ItemByName(*it.VariantOf); ok && vis.visible(base) {
+			baseItem = base
 		}
 	}
 	cfg.render(w, r, "item.html", map[string]any{
@@ -151,6 +196,7 @@ func (cfg *apiConfig) handleItem(w http.ResponseWriter, r *http.Request) {
 		"Item":     it,
 		"UsedBy":   usedBy,
 		"Variants": variants,
+		"BaseItem": baseItem,
 	})
 }
 

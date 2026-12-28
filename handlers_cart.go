@@ -290,7 +290,7 @@ func applyCartLines(units []crafting.Unit, lines []cartLineView) []crafting.Unit
 
 func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	itemID := strings.TrimSpace(r.FormValue("item_id"))
@@ -319,7 +319,7 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	units, reserved, lines, err := cfg.cartState(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	if units == nil {
@@ -330,10 +330,29 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	// new line against what is left.
 	calc := vis.calculator(cfg.Store)
 	working := applyCartLines(unitsWithReservations(units, reserved), lines)
+	// An absent, reset or all-zero manual selection means "use the automatic
+	// proposal", so the primary action works without editing quantities first.
 	useProposal := r.FormValue("use") == "proposal" || r.FormValue("auto") != "" || r.FormValue("reset") != ""
 	target := normalizeTargetRarity(it, r.FormValue("target_rarity"))
 	var plan crafting.Plan
 	var storedSelection string
+	if !useProposal {
+		sel, hasSel, selErr := selectionFromForm(r)
+		if selErr != nil {
+			redirectErr(w, r, "/inventory?error="+urlMsg(selErr.Error()))
+			return
+		}
+		if hasSel && len(sel) > 0 {
+			plan = calc.PlanWithSelection(it, working, sel, "")
+			if !plan.Valid {
+				redirectErr(w, r, "/inventory?error="+urlMsg("Cannot add "+it.Name+": "+plan.Error))
+				return
+			}
+			storedSelection = encodeSelection(sel)
+		} else {
+			useProposal = true
+		}
+	}
 	if useProposal {
 		autoPlan := calc.PlanWithTargetRarity(it, working, target, "")
 		if !autoPlan.Valid || len(autoPlan.Consumed) == 0 {
@@ -351,28 +370,12 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		storedSelection = encodeSelection(sel)
-	} else {
-		sel, hasSel, selErr := selectionFromForm(r)
-		if selErr != nil {
-			redirectErr(w, r, "/inventory?error="+urlMsg(selErr.Error()))
-			return
-		}
-		if !hasSel || len(sel) == 0 {
-			redirectErr(w, r, "/inventory?error="+urlMsg("Choose at least one material manually, or accept the proposed selection for "+it.Name))
-			return
-		}
-		plan = calc.PlanWithSelection(it, working, sel, "")
-		if !plan.Valid {
-			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot add "+it.Name+": "+plan.Error))
-			return
-		}
-		storedSelection = encodeSelection(sel)
 	}
 
 	u, _ := currentUser(r)
 	rows, err := cfg.Q.ListCartLines(r.Context(), u.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	if _, err := cfg.Q.CreateCartLine(r.Context(), database.CreateCartLineParams{
@@ -384,7 +387,7 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 		Selection:      storedSelection,
 		CreatedAt:      now(),
 	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/inventory?cart_added=1#cart", http.StatusSeeOther)
@@ -394,14 +397,14 @@ func (cfg *apiConfig) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 // earlier outputs can feed later lines, so moving a line re-plans the cart.
 func (cfg *apiConfig) handleCartMove(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	u, _ := currentUser(r)
 	id := chi.URLParam(r, "id")
 	rows, err := cfg.Q.ListCartLines(r.Context(), u.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	idx := -1
@@ -412,7 +415,7 @@ func (cfg *apiConfig) handleCartMove(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if idx < 0 {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	swap := idx
@@ -432,7 +435,7 @@ func (cfg *apiConfig) handleCartMove(w http.ResponseWriter, r *http.Request) {
 	rows[idx], rows[swap] = rows[swap], rows[idx]
 	tx, err := cfg.DB.BeginTx(r.Context(), nil)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
@@ -441,12 +444,12 @@ func (cfg *apiConfig) handleCartMove(w http.ResponseWriter, r *http.Request) {
 		if err := q.SetCartLinePosition(r.Context(), database.SetCartLinePositionParams{
 			Position: int64(i + 1), ID: row.ID, OwnerID: u.ID,
 		}); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 			return
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/inventory#cart", http.StatusSeeOther)
@@ -457,7 +460,7 @@ func (cfg *apiConfig) handleCartDelete(w http.ResponseWriter, r *http.Request) {
 	if err := cfg.Q.DeleteCartLine(r.Context(), database.DeleteCartLineParams{
 		ID: chi.URLParam(r, "id"), OwnerID: u.ID,
 	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/inventory?cart_removed=1#cart", http.StatusSeeOther)
@@ -471,7 +474,7 @@ func (cfg *apiConfig) handleCartTrait(w http.ResponseWriter, r *http.Request) {
 
 	_, _, lines, err := cfg.cartState(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	var line *cartLineView
@@ -482,7 +485,7 @@ func (cfg *apiConfig) handleCartTrait(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if line == nil {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	if trait != "" && !containsString(line.TiedTraits, trait) {
@@ -492,7 +495,7 @@ func (cfg *apiConfig) handleCartTrait(w http.ResponseWriter, r *http.Request) {
 	if err := cfg.Q.SetCartLineTrait(r.Context(), database.SetCartLineTraitParams{
 		PreferredTrait: trait, ID: id, OwnerID: u.ID,
 	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/inventory?cart_updated=1#cart", http.StatusSeeOther)
@@ -502,14 +505,14 @@ func (cfg *apiConfig) handleCartTrait(w http.ResponseWriter, r *http.Request) {
 // Saving an invalid selection is rejected; resetting removes the override.
 func (cfg *apiConfig) handleCartSelection(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	u, _ := currentUser(r)
 	id := chi.URLParam(r, "id")
 	_, _, lines, err := cfg.cartState(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	var line *cartLineView
@@ -520,7 +523,7 @@ func (cfg *apiConfig) handleCartSelection(w http.ResponseWriter, r *http.Request
 		}
 	}
 	if line == nil {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	if line.Item == nil {
@@ -538,53 +541,57 @@ func (cfg *apiConfig) handleCartSelection(w http.ResponseWriter, r *http.Request
 	var plan crafting.Plan
 	if reset {
 		plan = calc.PlanWithTrait(line.Item, units, line.PreferredTrait)
-	} else if useProposal {
-		target := normalizeTargetRarity(line.Item, r.FormValue("target_rarity"))
-		autoPlan := calc.PlanWithTargetRarity(line.Item, units, target, line.PreferredTrait)
-		if !autoPlan.Valid || len(autoPlan.Consumed) == 0 {
-			msg := autoPlan.Error
-			if msg == "" {
-				msg = "No materials available."
-			}
-			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use proposed selection: "+msg))
-			return
-		}
-		sel := selectionFromConsumed(autoPlan.Consumed)
-		plan = calc.PlanWithSelection(line.Item, units, sel, line.PreferredTrait)
-		if !plan.Valid {
-			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use proposed selection: "+plan.Error))
-			return
-		}
-		stored = encodeSelection(sel)
 	} else {
-		sel, present, selErr := selectionFromForm(r)
-		if selErr != nil {
-			redirectErr(w, r, "/inventory?error="+urlMsg(selErr.Error()))
-			return
+		if !useProposal {
+			sel, present, selErr := selectionFromForm(r)
+			if selErr != nil {
+				redirectErr(w, r, "/inventory?error="+urlMsg(selErr.Error()))
+				return
+			}
+			if present && len(sel) > 0 {
+				plan = calc.PlanWithSelection(line.Item, units, sel, line.PreferredTrait)
+				if !plan.Valid {
+					redirectErr(w, r, "/inventory?error="+urlMsg("Cannot save selection: "+plan.Error))
+					return
+				}
+				stored = encodeSelection(sel)
+			} else {
+				// All-zero manual submissions use the automatic proposal.
+				useProposal = true
+			}
 		}
-		if !present || len(sel) == 0 {
-			redirectErr(w, r, "/inventory?error="+urlMsg("Choose at least one material manually, or use the proposed selection"))
-			return
+		if useProposal {
+			target := normalizeTargetRarity(line.Item, r.FormValue("target_rarity"))
+			autoPlan := calc.PlanWithTargetRarity(line.Item, units, target, line.PreferredTrait)
+			if !autoPlan.Valid || len(autoPlan.Consumed) == 0 {
+				msg := autoPlan.Error
+				if msg == "" {
+					msg = "No materials available."
+				}
+				redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use proposed selection: "+msg))
+				return
+			}
+			sel := selectionFromConsumed(autoPlan.Consumed)
+			plan = calc.PlanWithSelection(line.Item, units, sel, line.PreferredTrait)
+			if !plan.Valid {
+				redirectErr(w, r, "/inventory?error="+urlMsg("Cannot use proposed selection: "+plan.Error))
+				return
+			}
+			stored = encodeSelection(sel)
 		}
-		plan = calc.PlanWithSelection(line.Item, units, sel, line.PreferredTrait)
-		if !plan.Valid {
-			redirectErr(w, r, "/inventory?error="+urlMsg("Cannot save selection: "+plan.Error))
-			return
-		}
-		stored = encodeSelection(sel)
 	}
 	if line.PreferredTrait != "" && (!plan.Valid || !containsString(tiedTraits(plan.TraitTotals), line.PreferredTrait)) {
 		if err := cfg.Q.SetCartLineTrait(r.Context(), database.SetCartLineTraitParams{
 			PreferredTrait: "", ID: id, OwnerID: u.ID,
 		}); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 			return
 		}
 	}
 	if err := cfg.Q.SetCartLineSelection(r.Context(), database.SetCartLineSelectionParams{
 		Selection: stored, ID: id, OwnerID: u.ID,
 	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/inventory?cart_updated=1#cart", http.StatusSeeOther)
@@ -593,7 +600,7 @@ func (cfg *apiConfig) handleCartSelection(w http.ResponseWriter, r *http.Request
 func (cfg *apiConfig) handleCartClear(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r)
 	if err := cfg.Q.ClearCart(r.Context(), u.ID); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/inventory?cart_cleared=1#cart", http.StatusSeeOther)
@@ -603,7 +610,7 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 	u, _ := currentUser(r)
 	campaignID, err := cfg.currentCampaignID(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	if campaignID == "" {
@@ -612,7 +619,7 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 	}
 	_, _, lines, err := cfg.cartState(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	if len(lines) == 0 {
@@ -648,7 +655,7 @@ func (cfg *apiConfig) handleCartFinalize(w http.ResponseWriter, r *http.Request)
 func (cfg *apiConfig) finalizeCartNow(w http.ResponseWriter, r *http.Request, campaignID string, u sessionUser, inputs []cartLineInput) {
 	tx, err := cfg.DB.BeginTx(r.Context(), nil)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
@@ -656,12 +663,12 @@ func (cfg *apiConfig) finalizeCartNow(w http.ResponseWriter, r *http.Request, ca
 
 	units, err := cfg.loadCampaignUnits(r.Context(), q, campaignID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	reserved, err := cfg.pendingReservations(r.Context(), q, campaignID, units, "")
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	lines := cfg.planCartLines(unitsWithReservations(units, reserved), inputs)
@@ -680,11 +687,11 @@ func (cfg *apiConfig) finalizeCartNow(w http.ResponseWriter, r *http.Request, ca
 		return
 	}
 	if err := q.ClearCart(r.Context(), u.ID); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/inventory?crafted=1", http.StatusSeeOther)
@@ -697,7 +704,7 @@ func (cfg *apiConfig) submitCraftRequest(w http.ResponseWriter, r *http.Request,
 	note := strings.TrimSpace(r.FormValue("note"))
 	tx, err := cfg.DB.BeginTx(r.Context(), nil)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
@@ -711,17 +718,17 @@ func (cfg *apiConfig) submitCraftRequest(w http.ResponseWriter, r *http.Request,
 		CreatedAt:   now(),
 	})
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	units, err := cfg.loadCampaignUnits(r.Context(), q, campaignID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	reserved, err := cfg.pendingReservations(r.Context(), q, campaignID, units, req.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	lines := cfg.planCartLines(unitsWithReservations(units, reserved), inputs)
@@ -745,16 +752,16 @@ func (cfg *apiConfig) submitCraftRequest(w http.ResponseWriter, r *http.Request,
 			Selection:      encodeSelection(in.Selection),
 			CreatedAt:      now(),
 		}); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 			return
 		}
 	}
 	if err := q.ClearCart(r.Context(), u.ID); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/requests?submitted=1", http.StatusSeeOther)

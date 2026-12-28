@@ -111,17 +111,17 @@ func (cfg *apiConfig) handleRequests(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r)
 	campaignID, err := cfg.currentCampaignID(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	rows, err := cfg.Q.ListCraftRequestsByRequester(r.Context(), u.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	views, err := cfg.craftRequestViews(r.Context(), cfg.Q, campaignID, rows, u.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	cfg.render(w, r, "requests.html", map[string]any{
@@ -139,11 +139,11 @@ func (cfg *apiConfig) handleRequestCancel(w http.ResponseWriter, r *http.Request
 	u, _ := currentUser(r)
 	req, err := cfg.Q.GetCraftRequest(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	if req.RequesterID != u.ID {
-		http.Error(w, "You can only cancel your own requests", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "You can only cancel your own requests")
 		return
 	}
 	if req.Status != "pending" {
@@ -153,7 +153,7 @@ func (cfg *apiConfig) handleRequestCancel(w http.ResponseWriter, r *http.Request
 	if err := cfg.Q.CancelCraftRequest(r.Context(), database.CancelCraftRequestParams{
 		ID: req.ID, RequesterID: u.ID, DecidedAt: sql.NullString{String: now(), Valid: true},
 	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/requests?cancelled=1", http.StatusSeeOther)
@@ -163,25 +163,25 @@ func (cfg *apiConfig) handleRequestCancel(w http.ResponseWriter, r *http.Request
 func (cfg *apiConfig) handleAdminRequests(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	u, _ := currentUser(r)
 	pendingRows, err := cfg.Q.ListPendingCraftRequests(r.Context(), campaignID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	pending, err := cfg.craftRequestViews(r.Context(), cfg.Q, campaignID, pendingRows, u.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	recentRows, err := cfg.Q.ListCraftRequestsByCampaign(r.Context(), database.ListCraftRequestsByCampaignParams{
 		CampaignID: campaignID, RowLimit: 30,
 	})
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	decided := recentRows[:0]
@@ -192,7 +192,7 @@ func (cfg *apiConfig) handleAdminRequests(w http.ResponseWriter, r *http.Request
 	}
 	recent, err := cfg.craftRequestViews(r.Context(), cfg.Q, campaignID, decided, u.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	cfg.render(w, r, "admin_requests.html", map[string]any{
@@ -212,11 +212,11 @@ func (cfg *apiConfig) handleAdminRequests(w http.ResponseWriter, r *http.Request
 func (cfg *apiConfig) handleAdminRequestDecision(w http.ResponseWriter, r *http.Request) {
 	campaignID, ok := cfg.campaignDM(r)
 	if !ok {
-		http.Error(w, "Dungeon master access only", http.StatusForbidden)
+		cfg.renderErrorPage(w, r, http.StatusForbidden, "Dungeon master access only")
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		cfg.renderErrorPage(w, r, http.StatusBadRequest, "bad form")
 		return
 	}
 	u, _ := currentUser(r)
@@ -224,7 +224,7 @@ func (cfg *apiConfig) handleAdminRequestDecision(w http.ResponseWriter, r *http.
 		ID: chi.URLParam(r, "id"), CampaignID: campaignID,
 	})
 	if err != nil {
-		http.NotFound(w, r)
+		cfg.renderErrorPage(w, r, http.StatusNotFound, "This page was not found.")
 		return
 	}
 	if req.Status != "pending" {
@@ -254,7 +254,7 @@ func (cfg *apiConfig) handleAdminRequestDecision(w http.ResponseWriter, r *http.
 func (cfg *apiConfig) approveCraftRequest(w http.ResponseWriter, r *http.Request, campaignID string, u sessionUser, req database.CraftRequest, note string) {
 	tx, err := cfg.DB.BeginTx(r.Context(), nil)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
@@ -269,17 +269,17 @@ func (cfg *apiConfig) approveCraftRequest(w http.ResponseWriter, r *http.Request
 	}
 	units, err := cfg.loadCampaignUnits(r.Context(), q, campaignID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	reserved, err := cfg.pendingReservations(r.Context(), q, campaignID, units, req.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	inputs, err := cfg.requestLineInputs(r.Context(), q, req.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	lines := cfg.planCartLines(unitsWithReservations(units, reserved), inputs)
@@ -305,7 +305,7 @@ func (cfg *apiConfig) approveCraftRequest(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		cfg.renderErrorPage(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/admin/requests?approved=1", http.StatusSeeOther)

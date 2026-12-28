@@ -11,6 +11,7 @@ type filterOptionView struct {
 	Label string
 	Title string
 	State string
+	Count int
 }
 
 type filterGroupView struct {
@@ -46,11 +47,12 @@ func buildFilterViews(items []catalog.Item, f listFilter) ([]filterGroupView, []
 		{value: "mundane", label: "Mundane", title: "Non-magical items", key: normalizeMagicFilter("mundane")},
 	}
 
+	baseFilter := compileListFilter(f)
 	groups := []filterGroupView{
-		buildFilterGroupView("category", "Category", f.Category, normFilterValue, catSpecs),
-		buildFilterGroupView("rarity", "Rarity", f.Rarity, normFilterValue, rarSpecs),
-		buildFilterGroupView("source", "Source", f.Source, normalizeSourceFilter, srcSpecs),
-		buildFilterGroupView("magic", "Magic", f.Magic, normalizeMagicFilter, magicSpecs),
+		buildFilterGroupView(items, f, baseFilter, "category", "Category", f.Category, normFilterValue, catSpecs),
+		buildFilterGroupView(items, f, baseFilter, "rarity", "Rarity", f.Rarity, normFilterValue, rarSpecs),
+		buildFilterGroupView(items, f, baseFilter, "source", "Source", f.Source, normalizeSourceFilter, srcSpecs),
+		buildFilterGroupView(items, f, baseFilter, "magic", "Magic", f.Magic, normalizeMagicFilter, magicSpecs),
 	}
 
 	var pills []filterPillView
@@ -69,7 +71,7 @@ func filterOptionSpecs(values []string, labelFn func(string) string, normalize f
 	return out
 }
 
-func buildFilterGroupView(key, label, raw string, normalize func(string) string, specs []filterOptionSpec) filterGroupView {
+func buildFilterGroupView(items []catalog.Item, f listFilter, base itemFilter, key, label, raw string, normalize func(string) string, specs []filterOptionSpec) filterGroupView {
 	vf := parseValueFilter(raw, normalize)
 	opts := make([]filterOptionView, 0, len(specs))
 	for _, s := range specs {
@@ -79,9 +81,35 @@ func buildFilterGroupView(key, label, raw string, normalize func(string) string,
 		} else if vf.include[s.key] {
 			state = "pos"
 		}
-		opts = append(opts, filterOptionView{Value: s.value, Label: s.label, Title: s.title, State: state})
+		count := countFilterOption(items, base, key, s.key)
+		opts = append(opts, filterOptionView{Value: s.value, Label: s.label, Title: s.title, State: state, Count: count})
 	}
 	return filterGroupView{Key: key, Label: label, Options: opts}
+}
+
+// countFilterOption counts items matching the other active filters when this
+// option is the only selection in its group, so the user sees the result size
+// each option would produce.
+func countFilterOption(items []catalog.Item, base itemFilter, field, key string) int {
+	c := base
+	only := valueFilter{include: map[string]bool{key: true}, exclude: map[string]bool{}}
+	switch field {
+	case "category":
+		c.category = only
+	case "rarity":
+		c.rarity = only
+	case "source":
+		c.source = only
+	case "magic":
+		c.magic = only
+	}
+	n := 0
+	for i := range items {
+		if c.matches(items[i]) {
+			n++
+		}
+	}
+	return n
 }
 
 func buildFilterPills(base listFilter, field, raw string, normalize func(string) string, specs []filterOptionSpec) []filterPillView {

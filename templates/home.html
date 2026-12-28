@@ -4,8 +4,8 @@
 <div class="panel">
   <h2 style="margin-top:0">{{if .User}}Join a campaign to browse the catalog{{else}}Sign in to browse the catalog{{end}}</h2>
   <p>{{.CatalogNotice}}</p>
-  <p class="small muted">The catalog belongs to each campaign, so its items only appear after you join a campaign. Anonymous visitors and unassigned players cannot see campaign items.</p>
-  {{if not .User}}<a class="badge" href="/login">Sign in</a>{{end}}
+  <p class="small muted">Craftingo tracks each campaign's shared materials, checks recipes against that inventory, and lets players submit craft requests for the DM to approve. The catalog belongs to each campaign, so its items only appear after you join a campaign. Anonymous visitors and unassigned players cannot see campaign items.</p>
+  {{if not .User}}<a class="btn primary" href="/login">Sign in</a>{{end}}
 </div>
 {{template "craftingHelp" .}}
 {{else}}
@@ -17,9 +17,9 @@
   <input type="hidden" name="rarity" value="{{.Filter.Rarity}}">
   <input type="hidden" name="source" value="{{.Filter.Source}}">
   <input type="hidden" name="magic" value="{{.Filter.Magic}}">
-  <div><label for="q">Search</label><input id="q" name="q" type="search" value="{{.Filter.Q}}" placeholder="name or type"></div>
+  <div><label for="q">Search</label><input id="q" name="q" type="search" value="{{.Filter.Q}}" placeholder="name, type, source, tag, description"></div>
   <div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Default</option><option value="name" {{if eq .Filter.Sort "name"}}selected{{end}}>Name</option><option value="category" {{if eq .Filter.Sort "category"}}selected{{end}}>Category</option><option value="rarity" {{if eq .Filter.Sort "rarity"}}selected{{end}}>Rarity</option><option value="source" {{if eq .Filter.Sort "source"}}selected{{end}}>Source</option><option value="magic" {{if eq .Filter.Sort "magic"}}selected{{end}}>Magic</option></select></div>
-  <div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Filter.Dir "desc"}}asc{{else}}desc{{end}}">Reverse</button></div>
+  <div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Filter.Dir "desc"}}asc{{else}}desc{{end}}" title="Click to switch to {{if eq .Filter.Dir "desc"}}ascending{{else}}descending{{end}} order">{{if eq .Filter.Dir "desc"}}Descending ↓{{else}}Ascending ↑{{end}}</button></div>
   <div><label>Filters</label><button type="button" id="open-filters">Filters{{if .FilterPills}} <span class="badge">{{len .FilterPills}}</span>{{end}}</button></div>
   <div><label>Reset</label><a class="small" href="/" data-live-nav>Reset all</a></div>
 </form>
@@ -39,7 +39,7 @@
     <button type="button" class="small" data-close-filters>Close</button>
   </header>
   <div class="dialog-body">
-    <p class="small muted">Tap or click an option to include it, again to exclude it, and once more to turn it off. Shift+click (or right-click) cycles backwards.</p>
+    <p class="small muted">Use <strong>+</strong> to include an option and <strong>−</strong> to exclude it. Click the active control again to turn it off. The number shows how many items that option would match with your other filters applied.</p>
     {{range $g := .FilterGroups}}
     <section class="filter-group">
       <div class="filter-group-head">
@@ -48,7 +48,10 @@
       </div>
       <div class="filter-options">
         {{range $g.Options}}
-        <button type="button" class="filter-opt" data-filter-option data-filter-group="{{$g.Key}}" data-filter-value="{{.Value}}" data-state="{{.State}}" data-initial-state="{{.State}}" aria-pressed="{{if ne .State "off"}}true{{else}}false{{end}}" title="{{.Title}}">{{.Label}}</button>
+        <div class="filter-opt-wrap" data-option-wrap data-filter-option data-filter-group="{{$g.Key}}" data-filter-value="{{.Value}}" data-state="{{.State}}" data-initial-state="{{.State}}">
+          <button type="button" class="filter-opt include{{if eq .State "pos"}} active{{end}}" data-option-set="pos" aria-pressed="{{if eq .State "pos"}}true{{else}}false{{end}}" title="Include {{.Title}}">{{.Label}} <span class="opt-count">{{.Count}}</span></button>
+          <button type="button" class="filter-opt exclude{{if eq .State "neg"}} active{{end}}" data-option-set="neg" aria-pressed="{{if eq .State "neg"}}true{{else}}false{{end}}" title="Exclude {{.Title}}" aria-label="Exclude {{.Title}}">−</button>
+        </div>
         {{end}}
       </div>
     </section>
@@ -85,19 +88,25 @@
       {{if gt .BatchSize 1}}<span class="qty">×{{.BatchSize}}</span>{{end}}
     </div>
     <div class="small muted">{{join .Category .Subtype}}</div>
-    <div><span class="badge {{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Magic}}<span class="badge">magic</span>{{end}}</div>
+    <div><span class="badge {{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Magic}}<span class="badge">magic</span>{{end}}
+      {{$st := index $.CraftStatus .ID}}{{if eq $st -1}}<span class="badge have-ok">craftable</span>{{else if gt $st 0}}<span class="badge have-bad">{{$st}} missing</span>{{end}}
+    </div>
     {{if .ShortDescription}}<div class="small">{{.ShortDescription}}</div>{{end}}
+    {{if and $.User (eq $st -1)}}<form method="post" action="/cart" style="margin-top:8px"><input type="hidden" name="item_id" value="{{.ID}}"><input type="hidden" name="use" value="proposal"><button class="small">Add to cart</button></form>{{end}}
   </div>
 {{else}}
   <div class="panel">{{if or .Filter.Q .Filter.Category .Filter.Rarity .Filter.Source .Filter.Magic}}No items match those filters. <a href="/" data-live-nav>Clear search and filters</a>{{else}}No catalog items are visible in this campaign yet.{{if .IsDM}} <a href="/admin/items">Manage item visibility</a>{{end}}{{end}}</div>
 {{end}}
 </div>
 
+{{if gt .Filter.Total 0}}
+<div class="small muted" style="margin-top:14px">Showing {{.Start}}–{{.End}} of {{.Filter.Total}} items</div>
+{{end}}
 {{if or .HasPrev .HasNext}}
-<div class="row" style="margin-top:18px">
-{{if .HasPrev}}<a href="{{.PrevURL}}" data-live-nav>← previous</a>{{end}}
-<span class="muted small">page {{.Filter.Page}}</span>
-{{if .HasNext}}<a href="{{.NextURL}}" data-live-nav>next →</a>{{end}}
+<div class="row" style="margin-top:10px">
+{{if .HasPrev}}<a class="small" href="{{.PrevURL}}" data-live-nav>← previous</a>{{end}}
+<span class="muted small">page {{.Filter.Page}} of {{.TotalPages}}</span>
+{{if .HasNext}}<a class="small" href="{{.NextURL}}" data-live-nav>next →</a>{{end}}
 </div>
 {{end}}
 {{template "craftingHelp" .}}
