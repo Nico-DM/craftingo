@@ -28,7 +28,7 @@
 <div class="filter-pills">
   <span class="small muted">Active filters:</span>
   {{range .FilterPills}}
-  <a class="pill {{if .Negative}}neg{{else}}pos{{end}}" href="{{.RemoveURL}}" data-live-nav title="Remove {{if .Negative}}excluded{{else}}included{{end}} filter: {{.Title}}"><span class="sign">{{if .Negative}}−{{else}}+{{end}}</span>{{.Label}}</a>
+  <a class="pill {{if .Negative}}neg{{else}}pos{{end}}" href="{{.RemoveURL}}" data-live-nav title="Remove {{if .Negative}}excluded{{else}}included{{end}} filter: {{.Title}}"><span class="sign">{{if .Negative}}−{{else}}+{{end}}</span>{{if .Icon}}<span class="icon" aria-hidden="true">{{.Icon}}</span>{{end}}{{.Label}}</a>
   {{end}}
 </div>
 {{end}}
@@ -49,7 +49,7 @@
       <div class="filter-options">
         {{range $g.Options}}
         <div class="filter-opt-wrap" data-option-wrap data-filter-option data-filter-group="{{$g.Key}}" data-filter-value="{{.Value}}" data-state="{{.State}}" data-initial-state="{{.State}}">
-          <button type="button" class="filter-opt include{{if eq .State "pos"}} active{{end}}" data-option-set="pos" aria-pressed="{{if eq .State "pos"}}true{{else}}false{{end}}" title="Include {{.Title}}">{{.Label}} <span class="opt-count">{{.Count}}</span></button>
+          <button type="button" class="filter-opt include{{if eq .State "pos"}} active{{end}}" data-option-set="pos" aria-pressed="{{if eq .State "pos"}}true{{else}}false{{end}}" title="Include {{.Title}}">{{if .Icon}}<span class="icon" aria-hidden="true">{{.Icon}}</span>{{end}}{{.Label}} <span class="opt-count">{{.Count}}</span></button>
           <button type="button" class="filter-opt exclude{{if eq .State "neg"}} active{{end}}" data-option-set="neg" aria-pressed="{{if eq .State "neg"}}true{{else}}false{{end}}" title="Exclude {{.Title}}" aria-label="Exclude {{.Title}}">−</button>
         </div>
         {{end}}
@@ -87,7 +87,7 @@
       <a href="/items/{{.ID}}">{{.DisplayName}}</a>
       {{if gt .BatchSize 1}}<span class="qty">×{{.BatchSize}}</span>{{end}}
     </div>
-    <div class="small muted">{{join .Category .Subtype}}</div>
+    <div class="small muted">{{template "categoryIcon" .Category}}{{join .Category .Subtype}}</div>
     <div><span class="badge {{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Magic}}<span class="badge">magic</span>{{end}}
       {{$st := index $.CraftStatus .ID}}{{if eq $st -1}}<span class="badge have-ok">craftable</span>{{else if gt $st 0}}<span class="badge have-bad">{{$st}} missing</span>{{end}}
     </div>

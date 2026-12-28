@@ -7,13 +7,18 @@ import (
 
 func TestTemplatesParse(t *testing.T) {
 	funcs := template.FuncMap{
-		"rarityClass": rarityClass,
-		"join":        joinNonEmpty,
-		"hasPrefix":   hasPrefix,
-		"markdown":    markdownText,
-		"add":         func(a, b int) int { return a + b },
-		"formatTime":  formatTime,
-		"unitName":    func(id, name string) string { return name },
+		"rarityClass":   rarityClass,
+		"join":          joinNonEmpty,
+		"hasPrefix":     hasPrefix,
+		"markdown":      markdownText,
+		"add":           func(a, b int) int { return a + b },
+		"formatTime":    formatTime,
+		"formGlyph":     formGlyph,
+		"traitGlyph":    traitGlyph,
+		"categoryGlyph": categoryGlyph,
+		"subtypeGlyph":  subtypeGlyph,
+		"deref":         deref,
+		"unitName":      func(id, name string) string { return name },
 	}
 	tmpl, err := template.New("").Funcs(funcs).ParseFS(templateFiles, "templates/*.html")
 	if err != nil {

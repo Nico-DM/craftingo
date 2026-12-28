@@ -13,7 +13,7 @@
 <td>{{if .ItemID}}<a href="/items/{{.ItemID}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</td>
 <td>{{.Quantity}}</td>
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
-<td>{{if .Trait}}{{.Trait}} ({{.TraitQty}}){{else}}<span class="muted">Basic</span>{{end}}</td>
+<td>{{if .Trait}}{{template "traitIcon" .Trait}}{{.Trait}} ({{.TraitQty}}){{else}}<span class="muted">Basic</span>{{end}}</td>
 <td>
 <details>
 <summary class="small muted">recipe &amp; materials</summary>
@@ -23,7 +23,7 @@
 {{end}}
 {{if .Ingredients}}
 <ul class="small muted">
-{{range .Ingredients}}<li>{{.Quantity}}× {{.Name}} ({{.Kind}}{{if .Rarity}} · {{.Rarity}}{{end}}{{if .Trait}} · {{.Trait}}{{end}})</li>{{end}}
+{{range .Ingredients}}<li>{{.Quantity}}× {{if eq .Kind "material"}}{{template "formIcon" .Name}}{{end}}{{.Name}} ({{.Kind}}{{if .Rarity}} · {{.Rarity}}{{end}}{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{end}})</li>{{end}}
 </ul>
 {{else}}<div class="small muted">No material ingredients recorded.</div>{{end}}
 {{if not .InventoryUnitID}}<div class="small muted">Output was consumed by a later cart line.</div>{{end}}

@@ -10,6 +10,7 @@ type filterOptionView struct {
 	Value string
 	Label string
 	Title string
+	Icon  string
 	State string
 	Count int
 }
@@ -23,6 +24,7 @@ type filterGroupView struct {
 type filterPillView struct {
 	Label     string
 	Title     string
+	Icon      string
 	Negative  bool
 	RemoveURL string
 }
@@ -82,7 +84,11 @@ func buildFilterGroupView(items []catalog.Item, f listFilter, base itemFilter, k
 			state = "pos"
 		}
 		count := countFilterOption(items, base, key, s.key)
-		opts = append(opts, filterOptionView{Value: s.value, Label: s.label, Title: s.title, State: state, Count: count})
+		icon := ""
+		if key == "category" {
+			icon = categoryGlyph(s.value)
+		}
+		opts = append(opts, filterOptionView{Value: s.value, Label: s.label, Title: s.title, Icon: icon, State: state, Count: count})
 	}
 	return filterGroupView{Key: key, Label: label, Options: opts}
 }
@@ -121,8 +127,14 @@ func buildFilterPills(base listFilter, field, raw string, normalize func(string)
 	out := make([]filterPillView, 0, len(terms))
 	for i, term := range terms {
 		label, title := term.text, term.text
+		icon := ""
 		if spec, ok := byKey[normalize(term.text)]; ok {
 			label, title = spec.label, spec.title
+			if field == "category" {
+				icon = categoryGlyph(spec.value)
+			}
+		} else if field == "category" {
+			icon = categoryGlyph(term.text)
 		}
 		remaining := make([]filterTerm, 0, len(terms)-1)
 		remaining = append(remaining, terms[:i]...)
@@ -131,6 +143,7 @@ func buildFilterPills(base listFilter, field, raw string, normalize func(string)
 		out = append(out, filterPillView{
 			Label:     label,
 			Title:     title,
+			Icon:      icon,
 			Negative:  term.negate,
 			RemoveURL: catalogURL(next, 1),
 		})

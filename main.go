@@ -52,12 +52,17 @@ func main() {
 	}
 
 	funcs := template.FuncMap{
-		"rarityClass": rarityClass,
-		"join":        joinNonEmpty,
-		"hasPrefix":   hasPrefix,
-		"markdown":    markdownText,
-		"add":         func(a, b int) int { return a + b },
-		"formatTime":  formatTime,
+		"rarityClass":   rarityClass,
+		"join":          joinNonEmpty,
+		"hasPrefix":     hasPrefix,
+		"markdown":      markdownText,
+		"add":           func(a, b int) int { return a + b },
+		"formatTime":    formatTime,
+		"formGlyph":     formGlyph,
+		"traitGlyph":    traitGlyph,
+		"categoryGlyph": categoryGlyph,
+		"subtypeGlyph":  subtypeGlyph,
+		"deref":         deref,
 		// Recipe lines show the unit name, so a batch item reads
 		// "2× Paper, sheet" instead of its batch size "Paper, sheet (10)".
 		"unitName": func(id, name string) string {

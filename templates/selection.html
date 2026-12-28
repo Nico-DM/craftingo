@@ -4,12 +4,12 @@
 <div class="small"><strong>Materials consumed</strong></div>
 {{if .Consumed}}
 <ul class="small" style="margin:4px 0 8px">
-{{range .Consumed}}<li>{{.Quantity}}× {{.Name}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{end}}
+{{range .Consumed}}<li>{{.Quantity}}× {{if eq .Kind "material"}}{{template "formIcon" .Name}}{{end}}{{.Name}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{end}}
 </ul>
 {{else}}
 <div class="small muted">No materials.</div>
 {{end}}
-<div class="small muted">Output: {{.Output.Quantity}}× {{.Output.Name}} · <span class="{{rarityClass .Output.Rarity}}">{{.Output.Rarity}}</span>{{if .Output.Trait}} · {{.Output.Trait}} ({{.Output.TraitQty}}){{else}} · Basic{{end}}{{range .Output.Tags}} · <span class="badge">{{.}}</span>{{end}}</div>
+<div class="small muted">Output: {{template "categoryIcon" .Output.Category}}{{.Output.Quantity}}× {{.Output.Name}} · <span class="{{rarityClass .Output.Rarity}}">{{.Output.Rarity}}</span>{{if .Output.Trait}} · {{template "traitIcon" .Output.Trait}}{{.Output.Trait}} ({{.Output.TraitQty}}){{else}} · Basic{{end}}{{range .Output.Tags}} · <span class="badge">{{.}}</span>{{end}}</div>
 {{else}}
 <div class="flash err" role="alert">{{.Error}}</div>
 {{end}}
@@ -61,10 +61,10 @@
       <input id="{{$.DOMID}}-sel-{{$i}}" name="sel_{{$c.Unit.ID}}" type="number" min="0" max="{{$c.Unit.Quantity}}" value="{{$c.Selected}}" data-proposal="{{$c.Auto}}" aria-label="Manual quantity for {{if $c.Unit.Name}}{{$c.Unit.Name}}{{else}}{{$c.Unit.FormName}}{{end}}" style="width:90px">
     </div>
     <div class="small" style="flex:1;min-width:220px">
-      <strong>{{if $c.Unit.Name}}{{$c.Unit.Name}}{{else}}{{$c.Unit.FormName}}{{end}}</strong>
-      {{if and $c.Unit.FormName (ne $c.Unit.FormName $c.Unit.Name)}}<span class="muted">· {{$c.Unit.FormName}}</span>{{end}}
+      <strong>{{if $c.Unit.Name}}{{template "categoryIcon" $c.Unit.Category}}{{$c.Unit.Name}}{{else}}{{template "formIcon" $c.Unit.FormName}}{{$c.Unit.FormName}}{{end}}</strong>
+      {{if and $c.Unit.FormName (ne $c.Unit.FormName $c.Unit.Name)}}<span class="muted">· {{template "formIcon" $c.Unit.FormName}}{{$c.Unit.FormName}}</span>{{end}}
       · <span class="{{rarityClass $c.Unit.Rarity}}">{{$c.Unit.Rarity}}</span>
-      {{if $c.Unit.Trait}}· {{$c.Unit.Trait}}{{if gt $c.Unit.TraitQty 1}} ({{$c.Unit.TraitQty}}){{end}}{{else}}· <span class="muted">Basic</span>{{end}}
+      {{if $c.Unit.Trait}}· {{template "traitIcon" $c.Unit.Trait}}{{$c.Unit.Trait}}{{if gt $c.Unit.TraitQty 1}} ({{$c.Unit.TraitQty}}){{end}}{{else}}· <span class="muted">Basic</span>{{end}}
       <span class="muted">· available {{$c.Unit.Quantity}}{{if $c.Unit.Reserved}} ({{$c.Unit.Reserved}} reserved){{end}}</span>
       {{range $c.Unit.Tags}}<span class="badge">{{.}}</span>{{end}}
       {{if gt $c.Auto 0}}<span class="muted">· proposal uses {{$c.Auto}}</span>{{end}}
@@ -93,5 +93,5 @@
 
 {{define "planExcess"}}
 {{if .Excess}}<div class="flash" role="status">This selection consumes more than the recipe requires. Extra selected units are still consumed.</div>{{end}}
-{{if .Extra}}<div class="small muted">Also consumed (not needed by any requirement): {{range $i, $a := .Extra}}{{if $i}} · {{end}}{{$a.Name}} ×{{$a.Quantity}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>{{end}}
+{{if .Extra}}<div class="small muted">Also consumed (not needed by any requirement): {{range $i, $a := .Extra}}{{if $i}} · {{end}}{{if eq $a.Kind "material"}}{{template "formIcon" $a.Name}}{{end}}{{$a.Name}} ×{{$a.Quantity}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{template "traitIcon" $a.Trait}}{{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>{{end}}
 {{end}}

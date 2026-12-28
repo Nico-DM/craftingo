@@ -1,6 +1,6 @@
 {{template "head" .}}
 <p class="small"><a href="/items/{{.Item.ID}}">← {{template "itemname" .Item}}</a></p>
-<h1>Craft {{template "itemname" .Item}}</h1>
+<h1>Craft {{template "categoryIcon" .Item.Category}}{{template "itemname" .Item}}</h1>
 {{if .NoRecipe}}
   <div class="panel muted">This item has no material recipe.</div>
 {{else}}
@@ -22,7 +22,7 @@
 </div>
 <div class="small {{if .Missing}}have-bad{{else}}have-ok{{end}}">
 have {{.Have}} / {{.Required}}{{if .Missing}} · missing {{.Missing}}{{end}}
-{{if .VariableTrait}} · bound trait: <strong>{{.VariableTrait}}</strong>{{end}}
+{{if .VariableTrait}} · bound trait: <strong>{{template "traitIcon" .VariableTrait}}{{.VariableTrait}}</strong>{{end}}
 </div>
 </div>
 {{end}}

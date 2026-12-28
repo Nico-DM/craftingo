@@ -27,6 +27,7 @@ nav.top a[aria-current="page"]{color:var(--gold);text-decoration:underline;text-
 h1,h2,h3{font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.2}
 h1{font-size:1.9rem;margin:0 0 6px} h2{font-size:1.2rem;margin:28px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .muted{color:var(--muted)} .small{font-size:.85rem}
+.icon{display:inline-block;margin-right:.18em;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:.95em;line-height:1;font-style:normal;vertical-align:-.08em}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
@@ -640,9 +641,14 @@ button.primary:hover,.btn.primary:hover{filter:brightness(1.08);border-color:#f0
 </div></nav>
 {{end}}
 
+{{define "formIcon"}}{{with formGlyph .}}<span class="icon" aria-hidden="true">{{.}}</span>{{end}}{{end}}
+{{define "traitIcon"}}{{with traitGlyph .}}<span class="icon" aria-hidden="true">{{.}}</span>{{end}}{{end}}
+{{define "categoryIcon"}}{{with categoryGlyph .}}<span class="icon" aria-hidden="true">{{.}}</span>{{end}}{{end}}
+{{define "subtypeIcon"}}{{with subtypeGlyph .}}<span class="icon" aria-hidden="true">{{.}}</span>{{end}}{{end}}
+
 {{define "itemname"}}{{.DisplayName}}{{if gt .BatchSize 1}} <span class="qty">×{{.BatchSize}}</span>{{end}}{{end}}
 
-{{define "option"}}<span class="req">{{if .GroupsAll}}[{{range $i, $g := .GroupsAll}}{{if $i}}, {{end}}{{$g}}{{end}}] {{end}}{{if .AnyRaw}}Material{{end}}{{range $i, $f := .Forms}}{{if $i}} / {{end}}{{if eq $f.Kind "generic"}}any {{end}}{{if eq $f.Kind "item"}}{{unitName $f.ID $f.Name}}{{else}}{{$f.Name}}{{end}}{{end}}{{range .Traits}}{{if $.Forms}} · {{end}}{{.}}{{end}}{{if .TagsAll}} <span class="muted">({{range $i, $t := .TagsAll}}{{if $i}}, {{end}}{{$t}}{{end}})</span>{{end}}{{if .TagsAny}} <span class="muted">({{range $i, $t := .TagsAny}}{{if $i}}/{{end}}{{$t}}{{end}})</span>{{end}}</span>{{end}}
+{{define "option"}}<span class="req">{{if .GroupsAll}}[{{range $i, $g := .GroupsAll}}{{if $i}}, {{end}}{{$g}}{{end}}] {{end}}{{if .AnyRaw}}Material{{end}}{{range $i, $f := .Forms}}{{if $i}} / {{end}}{{if eq $f.Kind "generic"}}any {{end}}{{if eq $f.Kind "raw"}}{{template "formIcon" $f.Name}}{{else if eq $f.Kind "generic"}}{{template "categoryIcon" $f.Name}}{{end}}{{if eq $f.Kind "item"}}{{unitName $f.ID $f.Name}}{{else}}{{$f.Name}}{{end}}{{end}}{{range $i, $t := .Traits}}{{if or $i $.Forms $.AnyRaw $.GroupsAll}} · {{end}}{{template "traitIcon" $t}}{{$t}}{{end}}{{if .TagsAll}} <span class="muted">({{range $i, $t := .TagsAll}}{{if $i}}, {{end}}{{$t}}{{end}})</span>{{end}}{{if .TagsAny}} <span class="muted">({{range $i, $t := .TagsAny}}{{if $i}}/{{end}}{{$t}}{{end}})</span>{{end}}</span>{{end}}
 
 {{define "formgroup"}}
 <div class="opt">

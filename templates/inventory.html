@@ -20,9 +20,9 @@
   <h3>Raw material</h3>
   <input type="hidden" name="kind" value="material">
   <div class="row">
-    <div><label for="form_name">Form</label><select id="form_name" name="form_name">{{range .Forms}}<option {{if and (eq $add.Kind "material") (eq . $add.FormName)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="form_name">Form</label><select id="form_name" name="form_name">{{range .Forms}}<option {{if and (eq $add.Kind "material") (eq . $add.FormName)}}selected{{end}}>{{formGlyph .}} {{.}}</option>{{end}}</select></div>
     <div><label for="m_rarity">Rarity</label><select id="m_rarity" name="rarity">{{range .Rarities}}<option {{if and (eq $add.Kind "material") (eq . $add.Rarity)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-    <div><label for="m_trait">Trait</label><select id="m_trait" name="trait"><option value="" {{if and (eq $add.Kind "material") (eq "" $add.Trait)}}selected{{end}}>(none / Basic)</option>{{range .Traits}}<option {{if and (eq $add.Kind "material") (eq . $add.Trait)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="m_trait">Trait</label><select id="m_trait" name="trait"><option value="" {{if and (eq $add.Kind "material") (eq "" $add.Trait)}}selected{{end}}>(none / Basic)</option>{{range .Traits}}<option {{if and (eq $add.Kind "material") (eq . $add.Trait)}}selected{{end}}>{{traitGlyph .}} {{.}}</option>{{end}}</select></div>
     <div><label for="m_tags">Tags</label><input id="m_tags" name="tags" placeholder="comma,separated" value="{{if eq $add.Kind "material"}}{{$add.Tags}}{{end}}"></div>
     <div><label for="m_quantity">Quantity</label><input id="m_quantity" name="quantity" type="number" min="1" value="{{if eq $add.Kind "material"}}{{$add.Quantity}}{{else}}1{{end}}" style="width:90px"></div>
     <div><label for="m_note">Note</label><input id="m_note" name="note" value="{{if eq $add.Kind "material"}}{{$add.Note}}{{end}}"></div>
@@ -36,7 +36,7 @@
   <div class="row">
     <div style="min-width:240px"><label for="name">Catalog item or custom name</label><input id="name" name="name" list="itemnames" placeholder="e.g. Staff" value="{{if eq $add.Kind "crafted"}}{{$add.Name}}{{end}}"><datalist id="itemnames">{{range .Items}}<option value="{{.Name}}">{{end}}</datalist></div>
     <div><label for="c_rarity">Rarity</label><select id="c_rarity" name="rarity"><option value="" {{if and (eq $add.Kind "crafted") (eq "" $add.Rarity)}}selected{{end}}>(item default)</option>{{range .Rarities}}<option {{if and (eq $add.Kind "crafted") (eq . $add.Rarity)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-    <div><label for="c_trait">Trait</label><select id="c_trait" name="trait"><option value="" {{if and (eq $add.Kind "crafted") (eq "" $add.Trait)}}selected{{end}}>(none / Basic)</option>{{range .Traits}}<option {{if and (eq $add.Kind "crafted") (eq . $add.Trait)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="c_trait">Trait</label><select id="c_trait" name="trait"><option value="" {{if and (eq $add.Kind "crafted") (eq "" $add.Trait)}}selected{{end}}>(none / Basic)</option>{{range .Traits}}<option {{if and (eq $add.Kind "crafted") (eq . $add.Trait)}}selected{{end}}>{{traitGlyph .}} {{.}}</option>{{end}}</select></div>
     <div><label for="c_trait_qty">Trait qty</label><input id="c_trait_qty" name="trait_qty" type="number" min="0" value="{{if eq $add.Kind "crafted"}}{{$add.TraitQty}}{{else}}0{{end}}" style="width:90px" aria-describedby="c_trait_qty_help"></div>
     <div style="max-width:190px"><div id="c_trait_qty_help" class="small muted" style="padding-top:26px">How many trait units this item counts as for variable-trait recipes. With a trait selected, 0 is treated as 1.</div></div>
     <div><label for="c_tags">Tags</label><input id="c_tags" name="tags" placeholder="comma,separated" value="{{if eq $add.Kind "crafted"}}{{$add.Tags}}{{end}}"></div>
@@ -63,9 +63,9 @@
 <div class="opt">
   <div class="row" style="justify-content:space-between">
     <div>
-      <strong>{{if .Item}}{{template "itemname" .Item}}{{else}}Unknown item{{end}}</strong>
+      <strong>{{if .Item}}{{template "categoryIcon" .Item.Category}}{{template "itemname" .Item}}{{else}}Unknown item{{end}}</strong>
       {{if .Plan.Valid}}
-        <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
+        <span class="small muted">→ {{template "categoryIcon" .Plan.Output.Category}}{{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{template "traitIcon" .Plan.Output.Trait}}{{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
       {{end}}
     </div>
     <div class="row">
@@ -78,7 +78,7 @@
     <div class="small have-bad">{{.Plan.Error}}</div>
   {{end}}
   {{if .Plan.Valid}}
-  <div class="small" style="margin-top:4px"><strong>Consumes:</strong> {{range $j, $a := .Plan.Consumed}}{{if $j}} · {{end}}{{$a.Quantity}}× {{$a.Name}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>
+  <div class="small" style="margin-top:4px"><strong>Consumes:</strong> {{range $j, $a := .Plan.Consumed}}{{if $j}} · {{end}}{{$a.Quantity}}× {{if eq $a.Kind "material"}}{{template "formIcon" $a.Name}}{{end}}{{$a.Name}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{template "traitIcon" $a.Trait}}{{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>
   {{end}}
   {{if .Item}}
   <details {{if or .CustomSelection (not .Plan.Valid)}}open{{end}}>
@@ -91,9 +91,9 @@
   <details>
     <summary class="small muted">requirement breakdown</summary>
     {{range .Plan.Groups}}
-      <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div>
+      <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{end}}</div>
       <ul class="small muted">
-      {{range .Consumed}}<li>{{.Name}} ×{{.Quantity}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
+      {{range .Consumed}}<li>{{if eq .Kind "material"}}{{template "formIcon" .Name}}{{end}}{{.Name}} ×{{.Quantity}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
       </ul>
     {{end}}
     {{if .Plan.Output.Tags}}<div class="small">tags: {{range .Plan.Output.Tags}}<span class="badge">{{.}}</span>{{end}}</div>{{end}}
@@ -101,7 +101,7 @@
   {{if .TiedTraits}}
   {{$line := .}}
   <form method="post" action="/cart/{{.ID}}/trait" class="row" style="margin-top:8px">
-    <div><label for="trait-{{.ID}}">Tied trait</label><select id="trait-{{.ID}}" name="trait">{{range .TiedTraits}}<option value="{{.}}" {{if eq . $line.PreferredTrait}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="trait-{{.ID}}">Tied trait</label><select id="trait-{{.ID}}" name="trait">{{range .TiedTraits}}<option value="{{.}}" {{if eq . $line.PreferredTrait}}selected{{end}}>{{traitGlyph .}} {{.}}</option>{{end}}</select></div>
     <div><button class="small">Keep trait</button></div>
     <div class="small muted" style="align-self:flex-end">Several traits have the same total; choose the one the item keeps.</div>
   </form>
@@ -127,7 +127,7 @@
 {{range .Craftable}}
 <div class="card">
   <a href="/items/{{.Item.ID}}">{{template "itemname" .Item}}</a>
-  <div class="small muted"><span class="{{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span> · <a href="/craft/{{.Item.ID}}">steps</a></div>
+  <div class="small muted">{{template "categoryIcon" .Item.Category}}<span class="{{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span> · <a href="/craft/{{.Item.ID}}">steps</a></div>
   <div style="margin-top:8px"><a class="btn small" href="/craft/{{.Item.ID}}">Review materials</a></div>
 </div>
 {{else}}
@@ -143,8 +143,8 @@
   <input type="hidden" name="cdir" value="{{.Filter.CDir}}">
   <input type="hidden" name="cq" value="{{.Filter.CQ}}">
   <div><label for="mq">Search materials</label><input id="mq" name="mq" type="search" value="{{.Filter.MQ}}" placeholder="name, form, trait, tag"></div>
-  <div><label for="mform">Form</label><select id="mform" name="mform"><option value="">All</option>{{range .Forms}}<option value="{{.}}" {{if eq . $.Filter.MForm}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-  <div><label for="mtrait">Trait</label><select id="mtrait" name="mtrait"><option value="">All</option><option value="Basic" {{if eq "Basic" .Filter.MTrait}}selected{{end}}>Basic</option>{{range .Traits}}<option value="{{.}}" {{if eq . $.Filter.MTrait}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+  <div><label for="mform">Form</label><select id="mform" name="mform"><option value="">All</option>{{range .Forms}}<option value="{{.}}" {{if eq . $.Filter.MForm}}selected{{end}}>{{formGlyph .}} {{.}}</option>{{end}}</select></div>
+  <div><label for="mtrait">Trait</label><select id="mtrait" name="mtrait"><option value="">All</option><option value="Basic" {{if eq "Basic" .Filter.MTrait}}selected{{end}}>Basic</option>{{range .Traits}}<option value="{{.}}" {{if eq . $.Filter.MTrait}}selected{{end}}>{{traitGlyph .}} {{.}}</option>{{end}}</select></div>
   <div><label for="mrarity">Rarity</label><select id="mrarity" name="mrarity"><option value="">All</option>{{range .Rarities}}<option value="{{.}}" {{if eq . $.Filter.MRarity}}selected{{end}}>{{.}}</option>{{end}}</select></div>
   <div><label for="msort">Sort</label><select id="msort" name="msort"><option value="">Default</option><option value="form" {{if eq "form" .Filter.MSort}}selected{{end}}>Form</option><option value="rarity" {{if eq "rarity" .Filter.MSort}}selected{{end}}>Rarity</option><option value="trait" {{if eq "trait" .Filter.MSort}}selected{{end}}>Trait</option><option value="qty" {{if eq "qty" .Filter.MSort}}selected{{end}}>Quantity</option><option value="name" {{if eq "name" .Filter.MSort}}selected{{end}}>Name</option></select></div>
   <div><label>Order</label><button type="button" class="small" data-reverse data-dir="{{if eq .Filter.MDir "desc"}}asc{{else}}desc{{end}}" title="Click to switch to {{if eq .Filter.MDir "desc"}}ascending{{else}}descending{{end}} order">{{if eq .Filter.MDir "desc"}}Descending ↓{{else}}Ascending ↑{{end}}</button> <a class="small" href="/inventory">reset</a></div>
@@ -155,9 +155,9 @@
 <tr><th>Material</th><th>Rarity</th><th>Trait</th><th>Tags</th><th>Qty</th><th></th></tr>
 {{range .Materials}}
 <tr>
-<td><a href="/inventory/units/{{.ID}}">{{.FormName}}</a>{{if and .Name (ne .Name .FormName)}} <span class="small muted">· {{.Name}}</span>{{end}}</td>
+<td><a href="/inventory/units/{{.ID}}">{{template "formIcon" .FormName}}{{.FormName}}</a>{{if and .Name (ne .Name .FormName)}} <span class="small muted">· {{.Name}}</span>{{end}}</td>
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
-<td>{{if .Trait}}{{.Trait}}{{else}}<span class="muted">Basic</span>{{end}}</td>
+<td>{{if .Trait}}{{template "traitIcon" .Trait}}{{.Trait}}{{else}}<span class="muted">Basic</span>{{end}}</td>
 <td>{{range .Tags}}<span class="badge">{{.}}</span>{{end}}</td>
 <td>{{if $.IsDM}}<div class="row"><form method="post" action="/inventory/units/{{.ID}}/quantity" class="row" data-confirm-zero="Setting quantity to 0 deletes this stack. Continue?"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px" aria-label="Quantity for {{.FormName}}"><button class="small">Set</button></form>{{if .Reserved}}<span class="small muted" title="Reserved for pending craft requests">({{.Reserved}} reserved)</span>{{end}}</div>{{else}}{{.Quantity}}{{if .Reserved}} <span class="small muted">({{.Reserved}} reserved)</span>{{end}}{{end}}</td>
 <td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/delete" data-confirm="Delete this stack? This cannot be undone."><button class="small">Delete</button></form>{{else}}<a class="small" href="/inventory/units/{{.ID}}">details</a>{{end}}</td>
@@ -177,9 +177,9 @@
 {{range .Crafted}}
 <tr>
 <td><a href="/inventory/units/{{.ID}}">{{.Name}}</a>{{if .ItemID}} <span class="small muted">· <a href="/items/{{.ItemID}}">catalog</a></span>{{end}}</td>
-<td>{{.Category}}</td>
+<td>{{template "categoryIcon" .Category}}{{.Category}}</td>
 <td class="{{rarityClass .Rarity}}">{{.Rarity}}</td>
-<td>{{if .Trait}}{{.Trait}} ({{.TraitQty}}){{else}}<span class="muted">Basic</span>{{end}}</td>
+<td>{{if .Trait}}{{template "traitIcon" .Trait}}{{.Trait}} ({{.TraitQty}}){{else}}<span class="muted">Basic</span>{{end}}</td>
 <td>{{range .Tags}}<span class="badge">{{.}}</span>{{end}}</td>
 <td>{{if $.IsDM}}<div class="row"><form method="post" action="/inventory/units/{{.ID}}/quantity" class="row" data-confirm-zero="Setting quantity to 0 deletes this stack. Continue?"><input type="number" name="quantity" min="0" value="{{.Quantity}}" style="width:80px" aria-label="Quantity for {{.Name}}"><button class="small">Set</button></form>{{if .Reserved}}<span class="small muted" title="Reserved for pending craft requests">({{.Reserved}} reserved)</span>{{end}}</div>{{else}}{{.Quantity}}{{if .Reserved}} <span class="small muted">({{.Reserved}} reserved)</span>{{end}}{{end}}</td>
 <td>{{if $.IsDM}}<form method="post" action="/inventory/units/{{.ID}}/delete" data-confirm="Delete this stack? This cannot be undone."><button class="small">Delete</button></form>{{else}}<a class="small" href="/inventory/units/{{.ID}}">details</a>{{end}}</td>

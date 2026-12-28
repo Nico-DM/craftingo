@@ -18,23 +18,23 @@
   <ul>
   {{range .Lines}}
     <li>
-      {{if .Item}}<strong>{{template "itemname" .Item}}</strong>{{else}}Unknown item{{end}}
+      {{if .Item}}<strong>{{template "categoryIcon" .Item.Category}}{{template "itemname" .Item}}</strong>{{else}}Unknown item{{end}}
       {{if .Plan.Valid}}
-        <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
+        <span class="small muted">→ {{template "categoryIcon" .Plan.Output.Category}}{{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{template "traitIcon" .Plan.Output.Trait}}{{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
         {{template "planExcess" .Plan}}
         <details>
           <summary class="small muted">reserved materials</summary>
           {{range .Plan.Groups}}
-            <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div>
+            <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{end}}</div>
             <ul class="small muted">
-            {{range .Consumed}}<li>{{.Name}} ×{{.Quantity}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
+            {{range .Consumed}}<li>{{if eq .Kind "material"}}{{template "formIcon" .Name}}{{end}}{{.Name}} ×{{.Quantity}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
             </ul>
           {{end}}
         </details>
       {{else}}
         <span class="small have-bad">{{.Plan.Error}} The request cannot be approved as-is.</span>
       {{end}}
-      {{if .PreferredTrait}}<span class="small muted">· keeps {{.PreferredTrait}}</span>{{end}}
+      {{if .PreferredTrait}}<span class="small muted">· keeps {{template "traitIcon" .PreferredTrait}}{{.PreferredTrait}}</span>{{end}}
     </li>
   {{end}}
   </ul>
@@ -58,7 +58,7 @@
 <td class="small muted">{{if .DecidedAt}}{{formatTime .DecidedAt}}{{else}}{{formatTime .CreatedAt}}{{end}}{{if and .DecidedAt .CreatedAt}}<br><span>submitted {{formatTime .CreatedAt}}</span>{{end}}</td>
 <td>{{.RequesterName}}</td>
 <td><span class="badge status-{{.Status}}">{{.Status}}</span></td>
-<td>{{range $i, $line := .Lines}}{{if $i}} · {{end}}{{if $line.Item}}{{template "itemname" $line.Item}}{{else}}unknown{{end}}{{end}}</td>
+<td>{{range $i, $line := .Lines}}{{if $i}} · {{end}}{{if $line.Item}}{{template "categoryIcon" $line.Item.Category}}{{template "itemname" $line.Item}}{{else}}unknown{{end}}{{end}}</td>
 <td class="small muted">{{.DecisionNote}}</td>
 </tr>
 {{end}}

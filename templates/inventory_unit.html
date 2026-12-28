@@ -1,12 +1,12 @@
 {{template "head" .}}
 <p class="small"><a href="{{.BackHref}}">← inventory</a></p>
-<h1>{{.Unit.Name}}</h1>
+<h1>{{if eq .Unit.Kind "material"}}{{template "formIcon" .Unit.FormName}}{{else}}{{template "categoryIcon" .Unit.Category}}{{end}}{{.Unit.Name}}</h1>
 {{if .Noted}}<div class="flash" role="status">Note saved.</div>{{end}}
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 <div>
 <span class="badge {{rarityClass .Unit.Rarity}}">{{.Unit.Rarity}}</span>
 <span class="badge">{{if eq .Unit.Kind "material"}}material{{else}}crafted{{end}}</span>
-{{if .Unit.Trait}}<span class="badge">{{.Unit.Trait}}{{if ne .Unit.Kind "material"}} ({{.Unit.TraitQty}}){{end}}</span>{{else}}<span class="badge">Basic</span>{{end}}
+{{if .Unit.Trait}}<span class="badge">{{template "traitIcon" .Unit.Trait}}{{.Unit.Trait}}{{if ne .Unit.Kind "material"}} ({{.Unit.TraitQty}}){{end}}</span>{{else}}<span class="badge">Basic</span>{{end}}
 </div>
 
 {{if .Item}}
@@ -27,7 +27,7 @@
 
 <h2>Instance</h2>
 <table class="panel">
-<tr><th>Form</th><td>{{.Unit.FormName}} ({{.Unit.FormKind}})</td></tr>
+<tr><th>Form</th><td>{{template "formIcon" .Unit.FormName}}{{.Unit.FormName}} ({{.Unit.FormKind}})</td></tr>
 <tr><th>Quantity</th><td>{{.Unit.Quantity}}</td></tr>
 <tr><th>Tags</th><td>{{range .Unit.Tags}}<span class="badge">{{.}}</span>{{else}}<span class="muted">none</span>{{end}}</td></tr>
 {{if .Note}}<tr><th>Note</th><td>{{.Note}}</td></tr>{{end}}
@@ -46,11 +46,11 @@
 {{range .CraftLog}}
 <div class="panel">
   <div class="small muted">{{formatTime .CreatedAt}}{{if .OwnerName}} · by {{.OwnerName}}{{end}}</div>
-  <div class="small">Made {{.Quantity}}× <strong>{{.Name}}</strong> · <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}} ({{.TraitQty}}){{else}} · Basic{{end}}</div>
+  <div class="small">Made {{.Quantity}}× <strong>{{.Name}}</strong> · <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}} ({{.TraitQty}}){{else}} · Basic{{end}}</div>
   {{if .Ingredients}}
   <h3>Consumed</h3>
   <ul class="small">
-  {{range .Ingredients}}<li>{{.Quantity}}× {{.Name}} <span class="muted">({{.Kind}}{{if .Rarity}} · {{.Rarity}}{{end}}{{if .Trait}} · {{.Trait}}{{end}})</span></li>{{end}}
+  {{range .Ingredients}}<li>{{.Quantity}}× {{if eq .Kind "material"}}{{template "formIcon" .Name}}{{end}}{{.Name}} <span class="muted">({{.Kind}}{{if .Rarity}} · {{.Rarity}}{{end}}{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{end}})</span></li>{{end}}
   </ul>
   {{end}}
   {{if .Recipe}}
@@ -67,7 +67,7 @@
 <h2>{{if .Composed}}Generated item{{else}}Catalog item{{end}}</h2>
 <div class="panel">
 <strong>{{if .Composed}}{{template "itemname" .Item}}{{else}}<a href="/items/{{.Item.ID}}">{{template "itemname" .Item}}</a>{{end}}</strong>
-<span class="small muted">{{join .Item.Category .Item.Subtype}} · <span class="{{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span></span>
+<span class="small muted">{{template "categoryIcon" .Item.Category}}{{join .Item.Category .Item.Subtype}} · <span class="{{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span></span>
 {{if .Composed}}<div class="small muted">base: <a href="/items/{{.BaseItem.ID}}">{{.BaseItem.Name}}</a></div>{{end}}
 {{if .Item.Recipe}}{{range .Item.Recipe.Groups}}{{template "formgroup" .}}{{end}}{{else}}<div class="small muted">No recipe.</div>{{end}}
 </div>

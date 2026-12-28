@@ -21,18 +21,18 @@
   <ul>
   {{range .Lines}}
     <li>
-      {{if .Item}}<strong>{{template "itemname" .Item}}</strong>{{else}}Unknown item{{end}}
+      {{if .Item}}<strong>{{template "categoryIcon" .Item.Category}}{{template "itemname" .Item}}</strong>{{else}}Unknown item{{end}}
       {{if eq $req.Status "pending"}}
         {{if .Plan.Valid}}
-          <span class="small muted">→ {{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
+          <span class="small muted">→ {{template "categoryIcon" .Plan.Output.Category}}{{.Plan.Output.Quantity}}× {{.Plan.Output.Name}} · <span class="{{rarityClass .Plan.Output.Rarity}}">{{.Plan.Output.Rarity}}</span>{{if .Plan.Output.Trait}} · {{template "traitIcon" .Plan.Output.Trait}}{{.Plan.Output.Trait}} ({{.Plan.Output.TraitQty}}){{else}} · Basic{{end}}</span>
           {{template "planExcess" .Plan}}
-          <div class="small"><strong>Consumes:</strong> {{range $j, $a := .Plan.Consumed}}{{if $j}} · {{end}}{{$a.Quantity}}× {{$a.Name}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>
+          <div class="small"><strong>Consumes:</strong> {{range $j, $a := .Plan.Consumed}}{{if $j}} · {{end}}{{$a.Quantity}}× {{if eq $a.Kind "material"}}{{template "formIcon" $a.Name}}{{end}}{{$a.Name}} <span class="{{rarityClass $a.Rarity}}">{{$a.Rarity}}</span>{{if $a.Trait}} · {{template "traitIcon" $a.Trait}}{{$a.Trait}}{{if gt $a.TraitQty 1}} ({{$a.TraitQty}}){{end}}{{end}}{{end}}</div>
           <details>
             <summary class="small muted">reserved materials by requirement</summary>
             {{range .Plan.Groups}}
-              <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{.Trait}}{{end}}</div>
+              <div class="small" style="margin-top:6px"><strong>{{.Required}}×</strong> {{template "option" .Option}}{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{end}}</div>
               <ul class="small muted">
-              {{range .Consumed}}<li>{{.Name}} ×{{.Quantity}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
+              {{range .Consumed}}<li>{{if eq .Kind "material"}}{{template "formIcon" .Name}}{{end}}{{.Name}} ×{{.Quantity}} <span class="{{rarityClass .Rarity}}">{{.Rarity}}</span>{{if .Trait}} · {{template "traitIcon" .Trait}}{{.Trait}}{{if gt .TraitQty 1}} ({{.TraitQty}}){{end}}{{end}}</li>{{else}}<li>nothing left to list</li>{{end}}
               </ul>
             {{end}}
           </details>
@@ -40,7 +40,7 @@
           <span class="small have-bad">{{.Plan.Error}}</span>
         {{end}}
       {{end}}
-      {{if .PreferredTrait}}<span class="small muted">· keeps {{.PreferredTrait}}</span>{{end}}
+      {{if .PreferredTrait}}<span class="small muted">· keeps {{template "traitIcon" .PreferredTrait}}{{.PreferredTrait}}</span>{{end}}
     </li>
   {{end}}
   </ul>

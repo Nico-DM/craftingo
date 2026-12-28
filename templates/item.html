@@ -3,8 +3,8 @@
 <h1>{{template "itemname" .Item}}</h1>
 <div>
 <span class="badge {{rarityClass .Item.Rarity}}">{{.Item.Rarity}}</span>
-<span class="badge">{{.Item.Category}}</span>
-{{if .Item.Subtype}}<span class="badge">{{.Item.Subtype}}</span>{{end}}
+<span class="badge">{{template "categoryIcon" .Item.Category}}{{.Item.Category}}</span>
+{{if .Item.Subtype}}<span class="badge">{{template "subtypeIcon" (deref .Item.Subtype)}}{{.Item.Subtype}}</span>{{end}}
 {{if .Item.Magic}}<span class="badge">magic</span>{{end}}
 {{if .Item.Attunement}}<span class="badge">attunement: {{.Item.Attunement}}</span>{{end}}
 </div>
@@ -34,7 +34,7 @@
 
 {{if .Variants}}
 <h2>Variants</h2>
-<div class="row">{{range .Variants}}<a class="btn small" href="/items/{{.ID}}">{{template "itemname" .}}</a>{{end}}</div>
+<div class="row">{{range .Variants}}<a class="btn small" href="/items/{{.ID}}">{{template "categoryIcon" .Category}}{{template "itemname" .}}</a>{{end}}</div>
 {{end}}
 
 <h2>Recipe</h2>
@@ -49,6 +49,6 @@
 
 {{if .UsedBy}}
 <h2>Used to craft</h2>
-<div class="row">{{range .UsedBy}}<a class="btn small" href="/items/{{.ID}}">{{template "itemname" .}}</a>{{end}}</div>
+<div class="row">{{range .UsedBy}}<a class="btn small" href="/items/{{.ID}}">{{template "categoryIcon" .Category}}{{template "itemname" .}}</a>{{end}}</div>
 {{end}}
 {{template "foot" .}}
